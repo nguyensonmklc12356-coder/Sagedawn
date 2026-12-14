@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
+  User as UserIcon,
   X,
 } from "lucide-react";
 import {
@@ -25,6 +26,7 @@ import {
   fetchSubjects,
   fetchUserDashboard,
   recordLessonProgress,
+  resolveMediaUrl,
 } from "./api/client";
 import { AchievementsModal } from "./components/AchievementsModal";
 import { AuthProfileModal } from "./components/AuthProfileModal";
@@ -75,6 +77,16 @@ const SimulationGalleryView = lazy(() =>
     default: m.SimulationGalleryView,
   }))
 );
+const AchievementsView = lazy(() =>
+  import("./components/AchievementsView").then((m) => ({
+    default: m.AchievementsView,
+  }))
+);
+const ProfileView = lazy(() =>
+  import("./components/ProfileView").then((m) => ({
+    default: m.ProfileView,
+  }))
+);
 import {
   BookSeries,
   CommunityRemixOut,
@@ -98,6 +110,8 @@ type Step =
   | "lessons"
   | "practice_hub"
   | "sim_gallery"
+  | "achievements"
+  | "profile"
   | "exam"
   | "community"
   | "exam_builder"
@@ -283,7 +297,7 @@ function AppShell() {
     if (step === "subjects" || showAchievements || step === "welcome") {
       void loadSubjects();
     }
-    if (step === "welcome" || showAchievements || step === "library") {
+    if (step === "welcome" || showAchievements || step === "library" || step === "profile") {
       void loadDashboard();
     }
   }, [step, showAchievements, loadSubjects, loadDashboard]);
@@ -445,6 +459,14 @@ function AppShell() {
         setStep("sim_gallery");
         return;
       }
+      if (cleanPath === "/thanh-tich") {
+        setStep("achievements");
+        return;
+      }
+      if (cleanPath === "/ho-so") {
+        setStep("profile");
+        return;
+      }
       if (cleanPath === "/") {
         setStep("welcome");
       }
@@ -544,6 +566,18 @@ function AppShell() {
     pushPath("/thu-vien");
   };
 
+  const openAchievementsPage = () => {
+    setStep("achievements");
+    setMobileMenuOpen(false);
+    pushPath("/thanh-tich");
+  };
+
+  const openProfilePage = () => {
+    setStep("profile");
+    setMobileMenuOpen(false);
+    pushPath("/ho-so");
+  };
+
   const userInitials = user
     ? user.full_name
         .trim()
@@ -620,11 +654,8 @@ function AppShell() {
       id: "achievements",
       label: "Thành tích",
       icon: <ShieldCheck className="w-4 h-4 shrink-0" />,
-      active: showAchievements,
-      onClick: () => {
-        setShowAchievements(true);
-        setMobileMenuOpen(false);
-      },
+      active: step === "achievements" || showAchievements,
+      onClick: openAchievementsPage,
     },
     {
       id: "settings",
@@ -867,6 +898,24 @@ function AppShell() {
               )}
             </div>
 
+            {/* Dedicated Profile Page Button (next to Auth Pill) */}
+            <button
+              type="button"
+              data-testid="open-profile-page-btn"
+              onClick={openProfilePage}
+              title="Trang Hồ sơ cá nhân & Tùy chỉnh Avatar/Banner"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${
+                step === "profile"
+                  ? "btn-3d-primary bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white"
+                  : isOverlayTopbar
+                  ? "pill-3d-glass text-[#0F2152]"
+                  : "bg-white border border-slate-200 text-slate-800 hover:bg-slate-100 transition-colors"
+              }`}
+            >
+              <UserIcon className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Hồ sơ</span>
+            </button>
+
             {/* Real Auth / Profile Pill (replaces hardcoded HS pill) */}
             <button
               type="button"
@@ -879,7 +928,7 @@ function AppShell() {
             >
               {user?.avatar_url ? (
                 <img
-                  src={user.avatar_url}
+                  src={resolveMediaUrl(user.avatar_url)}
                   alt={user.full_name}
                   className="w-7 h-7 rounded-full object-cover shrink-0 border border-indigo-200"
                 />
@@ -1106,6 +1155,39 @@ function AppShell() {
                   setStep("welcome");
                   pushPath("/");
                 }}
+              />
+            )}
+
+            {step === "achievements" && (
+              <AchievementsView
+                grade={grade}
+                subjects={subjects}
+                initialDashboard={dashboard}
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+                onOpenAuth={() => setShowAuthModal(true)}
+                onOpenSubject={(subjId, targetGrade) => {
+                  setSelectedSubject(subjId);
+                  if (targetGrade) setGrade(targetGrade);
+                  setStudyMode("theory");
+                  setStep("lessons");
+                  pushPath("/");
+                }}
+                onOpenExamHub={openExamHub}
+              />
+            )}
+
+            {step === "profile" && (
+              <ProfileView
+                dashboard={dashboard}
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+                onOpenAuth={() => setShowAuthModal(true)}
+                onOpenAchievements={openAchievementsPage}
               />
             )}
 

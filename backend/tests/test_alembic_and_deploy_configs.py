@@ -98,10 +98,23 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path: Path, repo_root: P
     assert M3_TABLES.issubset(tables_after_up)
     assert "alembic_version" in tables_after_up
 
-    assert "onboarding_completed" in _sqlite_columns(fresh_db, "users")
+    assert {"onboarding_completed", "banner_url", "bio"}.issubset(_sqlite_columns(fresh_db, "users"))
     assert {"user_id", "client_session_id"}.issubset(_sqlite_columns(fresh_db, "quiz_attempts"))
     assert {"user_id", "client_session_id", "is_system"}.issubset(_sqlite_columns(fresh_db, "lesson_resources"))
     assert {"user_id", "client_session_id", "is_system"}.issubset(_sqlite_columns(fresh_db, "saved_simulations"))
+
+    # Step 0: downgrade 0005 -> 0004
+    down_m4 = subprocess.run(
+        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "-1"],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert down_m4.returncode == 0, f"alembic downgrade 0005->0004 failed:\n{down_m4.stdout}\n{down_m4.stderr}"
+    assert "banner_url" not in _sqlite_columns(fresh_db, "users")
+    assert "bio" not in _sqlite_columns(fresh_db, "users")
+    assert "onboarding_completed" in _sqlite_columns(fresh_db, "users")
 
     # Step 1: downgrade 0004 -> 0003
     down_m3 = subprocess.run(

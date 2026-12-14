@@ -15,6 +15,7 @@ import {
   setOnUnauthorizedHandler,
   skipOnboarding as skipOnboardingApi,
   updateMe,
+  uploadProfileMedia as uploadProfileMediaApi,
 } from "../api/client";
 import { AuthConfigOut, DevLoginPayload, UserOut, UserUpdatePayload } from "../types";
 
@@ -29,6 +30,7 @@ interface AuthContextValue {
   loginWithGoogleIdToken: (idToken: string) => Promise<UserOut>;
   loginDev: (payload?: DevLoginPayload) => Promise<UserOut>;
   updateProfile: (payload: UserUpdatePayload) => Promise<UserOut>;
+  uploadProfileMedia: (kind: "avatar" | "banner", file: File) => Promise<UserOut>;
   skipOnboarding: () => Promise<UserOut>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -170,6 +172,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [bumpSessionVersion]
   );
 
+  const uploadProfileMedia = useCallback(
+    async (kind: "avatar" | "banner", file: File): Promise<UserOut> => {
+      setAuthError(null);
+      const updated = await uploadProfileMediaApi(kind, file);
+      setUser(updated);
+      bumpSessionVersion();
+      return updated;
+    },
+    [bumpSessionVersion]
+  );
+
   const skipOnboarding = useCallback(async (): Promise<UserOut> => {
     setAuthError(null);
     const updated = await skipOnboardingApi();
@@ -200,6 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithGoogleIdToken,
         loginDev,
         updateProfile,
+        uploadProfileMedia,
         skipOnboarding,
         logout,
         refreshUser,

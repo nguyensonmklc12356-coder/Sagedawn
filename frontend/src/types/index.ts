@@ -230,6 +230,8 @@ export interface UserOut {
   email: string;
   full_name: string;
   avatar_url: string | null;
+  banner_url?: string | null;
+  bio?: string | null;
   role: UserRole;
   grade: 10 | 11 | 12 | null;
   school: string | null;
@@ -265,6 +267,9 @@ export interface UserUpdatePayload {
   school?: string | null;
   province?: string | null;
   role?: "student" | "teacher";
+  avatar_url?: string | null;
+  banner_url?: string | null;
+  bio?: string | null;
   onboarding_completed?: boolean;
 }
 
@@ -677,4 +682,31 @@ export interface CommunityRemixOut {
   attachment_name: string | null;
   attachment_mime: string | null;
   exam_draft: CommunityExamDraft;
+}
+
+export interface LeaderboardEntryOut {
+  rank: number;
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  role: string;
+  grade: number | null;
+  school: string | null;
+  province: string | null;
+  xp: number;
+  current_streak: number;
+  longest_streak: number;
+  completed_lessons: number;
+  exams_submitted: number;
+  avg_exam_score: number | null;
+  badges_unlocked: number;
+  is_current_user: boolean;
+}
+
+export interface LeaderboardOut {
+  total_users: number;
+  sort_by: "xp" | "streak";
+  grade_filter: number | null;
+  current_user_entry: LeaderboardEntryOut | null;
+  entries: LeaderboardEntryOut[];
 }

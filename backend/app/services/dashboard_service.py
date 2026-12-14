@@ -25,6 +25,8 @@ from ..schemas import (
     DashboardOverviewOut,
     ExamAttemptSummaryOut,
     GradeProgressOut,
+    LeaderboardEntryOut,
+    LeaderboardOut,
     LessonResourceOut,
     RecentQuizAttemptOut,
     SavedSimulationOut,
@@ -637,4 +639,166 @@ def build_user_dashboard(
         bookmarks=bookmarks_out,
         personal_resources=personal_res_outs,
         achievements=achievements,
+    )
+
+
+def build_leaderboard(
+    db: Session,
+    current_user: Optional[User] = None,
+    *,
+    grade: Optional[int] = None,
+    sort_by: str = "xp",
+    limit: int = 50,
+) -> LeaderboardOut:
+    """Compute real-user leaderboard ranked by composite XP or active streak."""
+    users_q = db.query(User).filter(User.is_active.is_(True))
+    if grade in (10, 11, 12):
+        users_q = users_q.filter(User.grade == grade)
+    users = users_q.all()
+
+    if not users:
+        return LeaderboardOut(
+            total_users=0,
+            sort_by="streak" if sort_by == "streak" else "xp",
+            grade_filter=grade if grade in (10, 11, 12) else None,
+            current_user_entry=None,
+            entries=[],
+        )
+
+    user_ids = [u.id for u in users]
+
+    progress_rows = (
+        db.query(UserLessonProgress)
+        .filter(UserLessonProgress.user_id.in_(user_ids))
+        .all()
+    )
+    quiz_rows = (
+        db.query(QuizAttempt)
+        .filter(QuizAttempt.user_id.in_(user_ids))
+        .all()
+    )
+    exam_rows = (
+        db.query(ExamAttempt)
+        .filter(ExamAttempt.user_id.in_(user_ids), ExamAttempt.status == "submitted")
+        .all()
+    )
+    sim_counts: Dict[str, int] = dict(
+        db.query(SavedSimulation.user_id, func.count(SavedSimulation.id))
+        .filter(SavedSimulation.user_id.in_(user_ids), SavedSimulation.is_system.is_(False))
+        .group_by(SavedSimulation.user_id)
+        .all()
+    )
+
+    progress_by_user: Dict[str, List[UserLessonProgress]] = {}
+    for row in progress_rows:
+        if row.user_id:
+            progress_by_user.setdefault(row.user_id, []).append(row)
+
+    quiz_by_user: Dict[str, List[QuizAttempt]] = {}
+    for row in quiz_rows:
+        if row.user_id:
+            quiz_by_user.setdefault(row.user_id, []).append(row)
+
+    exam_by_user: Dict[str, List[ExamAttempt]] = {}
+    for row in exam_rows:
+        if row.user_id:
+            exam_by_user.setdefault(row.user_id, []).append(row)
+
+    scored_rows: List[Tuple[tuple, User, LeaderboardEntryOut]] = []
+    for u in users:
+        u_prog = progress_by_user.get(u.id, [])
+        u_quiz = quiz_by_user.get(u.id, [])
+        u_exam = exam_by_user.get(u.id, [])
+
+        completed_lessons = sum(1 for p in u_prog if p.is_completed)
+        timestamps: List[Optional[datetime]] = []
+        for p in u_prog:
+            timestamps.append(p.last_studied_at)
+            if p.completed_at:
+                timestamps.append(p.completed_at)
+        for q in u_quiz:
+            timestamps.append(q.submitted_at)
+        for ex in u_exam:
+            timestamps.append(ex.submitted_at or ex.started_at)
+
+        streak = _compute_streak(timestamps)
+        exam_scores = [float(ex.score) for ex in u_exam if ex.score is not None]
+        avg_exam_score = round(sum(exam_scores) / len(exam_scores), 2) if exam_scores else None
+        best_exam_score = round(max(exam_scores), 2) if exam_scores else 0.0
+
+        badges = _build_achievements(
+            total_completed_lessons=completed_lessons,
+            longest_streak=streak.longest_streak,
+            total_exam_attempts=len(u_exam),
+            best_exam_score=best_exam_score,
+            saved_simulations_count=sim_counts.get(u.id, 0),
+        )
+        badges_unlocked = sum(1 for b in badges if b.unlocked)
+
+        quiz_xp = sum(max(0.0, float(q.score or 0.0)) * 5.0 for q in u_quiz)
+        exam_xp = sum(max(0.0, float(ex.score or 0.0)) * 10.0 for ex in u_exam)
+        xp = int(
+            round(
+                completed_lessons * 20
+                + streak.current_streak * 15
+                + badges_unlocked * 30
+                + quiz_xp
+                + exam_xp
+            )
+        )
+
+        entry = LeaderboardEntryOut(
+            rank=0,
+            user_id=u.id,
+            full_name=u.full_name,
+            avatar_url=u.avatar_url,
+            role=u.role or "student",
+            grade=u.grade,
+            school=u.school,
+            province=u.province,
+            xp=xp,
+            current_streak=streak.current_streak,
+            longest_streak=streak.longest_streak,
+            completed_lessons=completed_lessons,
+            exams_submitted=len(u_exam),
+            avg_exam_score=avg_exam_score,
+            badges_unlocked=badges_unlocked,
+            is_current_user=bool(current_user and current_user.id == u.id),
+        )
+
+        if sort_by == "streak":
+            sort_key = (
+                -streak.current_streak,
+                -streak.longest_streak,
+                -xp,
+                -completed_lessons,
+                u.created_at,
+            )
+        else:
+            sort_key = (
+                -xp,
+                -streak.current_streak,
+                -completed_lessons,
+                -(avg_exam_score or 0.0),
+                u.created_at,
+            )
+        scored_rows.append((sort_key, u, entry))
+
+    scored_rows.sort(key=lambda item: item[0])
+
+    ranked_entries: List[LeaderboardEntryOut] = []
+    current_entry: Optional[LeaderboardEntryOut] = None
+    for idx, (_, _, entry) in enumerate(scored_rows, start=1):
+        entry.rank = idx
+        if entry.is_current_user:
+            current_entry = entry
+        if len(ranked_entries) < limit:
+            ranked_entries.append(entry)
+
+    return LeaderboardOut(
+        total_users=len(scored_rows),
+        sort_by="streak" if sort_by == "streak" else "xp",
+        grade_filter=grade if grade in (10, 11, 12) else None,
+        current_user_entry=current_entry,
+        entries=ranked_entries,
     )

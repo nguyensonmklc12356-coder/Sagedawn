@@ -238,6 +238,8 @@ def user_to_out(user: User) -> UserOut:
         email=user.email,
         full_name=user.full_name,
         avatar_url=user.avatar_url,
+        banner_url=getattr(user, "banner_url", None),
+        bio=getattr(user, "bio", None),
         role=role,
         grade=user.grade,
         school=user.school,
@@ -343,6 +345,12 @@ def update_user_profile(
         current_user.province = payload.province.strip() if payload.province else None
     if "role" in fields and payload.role in ("student", "teacher"):
         current_user.role = payload.role
+    if "avatar_url" in fields:
+        current_user.avatar_url = payload.avatar_url.strip() if payload.avatar_url else None
+    if "banner_url" in fields:
+        current_user.banner_url = payload.banner_url.strip() if payload.banner_url else None
+    if "bio" in fields:
+        current_user.bio = payload.bio.strip() if payload.bio else None
     if "onboarding_completed" in fields and payload.onboarding_completed is not None:
         current_user.onboarding_completed = bool(payload.onboarding_completed)
 

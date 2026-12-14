@@ -27,6 +27,7 @@ import {
   ExamType,
   GeometryParseResponse,
   GlobalSearchResponse,
+  LeaderboardOut,
   LessonCreatePayload,
   LessonDetail,
   LessonListItem,
@@ -466,6 +467,19 @@ export async function updateMe(payload: UserUpdatePayload): Promise<UserOut> {
   });
 }
 
+export async function uploadProfileMedia(
+  kind: "avatar" | "banner",
+  file: File
+): Promise<UserOut> {
+  const form = new FormData();
+  form.append("kind", kind);
+  form.append("file", file);
+  return apiFetch<UserOut>("/api/users/me/media", {
+    method: "POST",
+    body: form,
+  });
+}
+
 export async function skipOnboarding(): Promise<UserOut> {
   return apiFetch<UserOut>("/api/auth/onboarding/skip", {
     method: "POST",
@@ -482,6 +496,25 @@ export async function claimGuestData(): Promise<ClaimGuestDataOut> {
 
 export async function fetchUserDashboard(): Promise<DashboardOut> {
   return apiFetch<DashboardOut>("/api/users/me/dashboard");
+}
+
+export async function fetchLeaderboard(params?: {
+  grade?: 10 | 11 | 12 | "all";
+  sort_by?: "xp" | "streak";
+  limit?: number;
+}): Promise<LeaderboardOut> {
+  const qs = new URLSearchParams();
+  if (params?.grade && params.grade !== "all") {
+    qs.set("grade", String(params.grade));
+  }
+  if (params?.sort_by) {
+    qs.set("sort_by", params.sort_by);
+  }
+  if (params?.limit) {
+    qs.set("limit", String(params.limit));
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiFetch<LeaderboardOut>(`/api/users/leaderboard${suffix}`);
 }
 
 export async function logoutAuth(): Promise<void> {

@@ -238,6 +238,8 @@ class UserOut(BaseModel):
     email: str
     full_name: str
     avatar_url: Optional[str] = None
+    banner_url: Optional[str] = None
+    bio: Optional[str] = None
     role: Literal["student", "teacher", "admin"]
     grade: Optional[int] = None
     school: Optional[str] = None
@@ -285,6 +287,9 @@ class UserProfilePatchIn(BaseModel):
     school: Optional[str] = Field(default=None, max_length=255)
     province: Optional[str] = Field(default=None, max_length=128)
     role: Optional[Literal["student", "teacher"]] = None
+    avatar_url: Optional[str] = Field(default=None, max_length=512)
+    banner_url: Optional[str] = Field(default=None, max_length=512)
+    bio: Optional[str] = Field(default=None, max_length=600)
     onboarding_completed: Optional[bool] = None
 
 
@@ -723,3 +728,30 @@ class DashboardOut(BaseModel):
     bookmarks: List[CommunityResourceSummaryOut]
     personal_resources: List[LessonResourceOut]
     achievements: List[AchievementBadgeOut]
+
+
+class LeaderboardEntryOut(BaseModel):
+    rank: int
+    user_id: str
+    full_name: str
+    avatar_url: Optional[str] = None
+    role: str = "student"
+    grade: Optional[int] = None
+    school: Optional[str] = None
+    province: Optional[str] = None
+    xp: int
+    current_streak: int
+    longest_streak: int
+    completed_lessons: int
+    exams_submitted: int
+    avg_exam_score: Optional[float] = None
+    badges_unlocked: int
+    is_current_user: bool = False
+
+
+class LeaderboardOut(BaseModel):
+    total_users: int
+    sort_by: Literal["xp", "streak"] = "xp"
+    grade_filter: Optional[int] = None
+    current_user_entry: Optional[LeaderboardEntryOut] = None
+    entries: List[LeaderboardEntryOut]
