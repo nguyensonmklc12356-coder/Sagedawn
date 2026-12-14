@@ -1,7 +1,7 @@
 """Milestone 3: per-user & per-guest data isolation and onboarding
 
-Revision ID: 0004_milestone3_user_isolation_and_onboarding
-Revises: 0003_milestone2_community_and_modes
+Revision ID: 0004_m3_user_isolation
+Revises: 0003_m2_community_modes
 Create Date: 2026-12-14 00:00:00
 
 """
@@ -11,8 +11,8 @@ from alembic import context, op
 import sqlalchemy as sa
 
 
-revision: str = "0004_milestone3_user_isolation_and_onboarding"
-down_revision: Union[str, None] = "0003_milestone2_community_and_modes"
+revision: str = "0004_m3_user_isolation"
+down_revision: Union[str, None] = "0003_m2_community_modes"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

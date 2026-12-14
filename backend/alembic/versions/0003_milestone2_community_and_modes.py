@@ -1,6 +1,6 @@
 """Milestone 2: exam modes, 3-format lesson quizzes, and community marketplace
 
-Revision ID: 0003_milestone2_community_and_modes
+Revision ID: 0003_m2_community_modes
 Revises: 0002_auth_and_exams
 Create Date: 2026-12-13 00:02:00
 
@@ -11,7 +11,7 @@ from alembic import context, op
 import sqlalchemy as sa
 
 
-revision: str = "0003_milestone2_community_and_modes"
+revision: str = "0003_m2_community_modes"
 down_revision: Union[str, None] = "0002_auth_and_exams"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
