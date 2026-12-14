@@ -374,9 +374,9 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
   const displayedList = activeTab === "discover" ? items : collections;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-7 py-6 space-y-6 min-w-0">
+    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
       {/* Header Hero */}
-      <div className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#132476] via-[#2740B0] to-[#3B82F6] text-white p-5 sm:p-7 relative overflow-hidden">
+      <div className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#132476] via-[#2740B0] to-[#3B82F6] text-white p-4 sm:p-7 relative overflow-hidden">
         <div
           className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-30"
           style={{ background: "radial-gradient(circle, #38BDF8 0%, transparent 70%)" }}
@@ -425,7 +425,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
 
       {/* Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="glass-card-3d inline-flex p-1 rounded-2xl">
+        <div className="glass-card-3d inline-flex flex-wrap p-1 rounded-2xl max-w-full">
           <button
             type="button"
             onClick={() => setActiveTab("discover")}
@@ -790,7 +790,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
             if (e.target === e.currentTarget) setSelectedDetail(null);
           }}
         >
-          <div className="w-full max-w-3xl rounded-3xl bg-white border border-indigo-100 shadow-2xl p-5 sm:p-6 text-slate-900 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+          <div className="w-full max-w-3xl rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto max-h-[92vh] overflow-y-auto min-w-0 break-words">
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1.5 min-w-0">
@@ -1151,7 +1151,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
                   </div>
                 </form>
               ) : (
-                <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between gap-2">
+                <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs text-indigo-900">
                     Đăng nhập để bình luận hoặc báo lỗi câu hỏi cho tác giả.
                   </span>

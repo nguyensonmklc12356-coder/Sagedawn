@@ -223,7 +223,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
       <div
         className={`w-full ${
           user ? "max-w-xl" : "max-w-md"
-        } max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-6 text-slate-900 space-y-5 my-auto`}
+        } max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0`}
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-3">
@@ -336,7 +336,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                     />
                   </label>
 
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <label className="block space-y-1">
                       <span className="text-[11px] font-bold text-slate-600">Vai trò</span>
                       <select
@@ -377,7 +377,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
         ) : (
           <div className="space-y-4">
             {/* Profile Tabs */}
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200">
               {(
                 [
                   { id: "profile", label: "Hồ sơ & Cài đặt", icon: <UserIcon className="w-3.5 h-3.5" /> },
@@ -431,7 +431,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                   />
                 </label>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <label className="block space-y-1">
                     <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
                       <GraduationCap className="w-3 h-3 text-indigo-500" />
@@ -464,7 +464,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                   </label>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <label className="block space-y-1">
                     <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
                       <School className="w-3 h-3 text-indigo-500" />
@@ -494,7 +494,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                   </label>
                 </div>
 
-                <div className="pt-2 flex items-center gap-2.5">
+                <div className="pt-2 flex flex-wrap items-center gap-2.5">
                   <button
                     type="submit"
                     disabled={busy}
@@ -517,8 +517,8 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
 
             {activeTab === "activity" && (
               <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-2.5">
-                  <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 min-w-0">
                     <div className="text-[11px] font-bold text-amber-800 flex items-center gap-1">
                       <Flame className="w-3.5 h-3.5 text-orange-500" />
                       Chuỗi học

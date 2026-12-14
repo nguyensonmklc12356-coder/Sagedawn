@@ -122,7 +122,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
   );
 
   return (
-    <div className="max-w-[1320px] mx-auto px-4 sm:px-7 py-6 space-y-5">
+    <div className="max-w-[1320px] mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
       {/* Vibrant Practice Arena Header */}
       <section className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#312E81] via-[#4F46E5] to-[#F59E0B] text-white p-5 sm:p-7 relative overflow-hidden">
         <div
@@ -155,16 +155,16 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
           </div>
 
           {/* Live Stats Mini Cards */}
-          <div className="grid grid-cols-3 gap-2.5 shrink-0">
-            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-3 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0 min-w-0">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-3 text-center min-w-0">
               <div className="font-mono-num text-xl sm:text-2xl font-extrabold">{totalQuiz}</div>
               <div className="text-[11px] text-indigo-100 font-semibold">Câu Trắc nghiệm</div>
             </div>
-            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-3 text-center">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-3 text-center min-w-0">
               <div className="font-mono-num text-xl sm:text-2xl font-extrabold">{labBackedCount}</div>
               <div className="text-[11px] text-indigo-100 font-semibold">Bài có Lab</div>
             </div>
-            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-3 text-center">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-3 text-center min-w-0">
               <div className="font-mono-num text-xl sm:text-2xl font-extrabold">
                 {completedCount}/{lessons.length}
               </div>
@@ -259,13 +259,13 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full md:w-auto min-w-0">
             <Layers className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
             <select
               aria-label="Lọc theo chương"
               value={selectedChapter}
               onChange={(e) => setSelectedChapter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 max-w-xs"
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 w-full sm:w-auto max-w-full sm:max-w-xs min-w-0"
             >
               <option value="all">Tất cả chương ({chapters.length})</option>
               {chapters.map((ch) => (
@@ -300,9 +300,9 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
           {filteredLessons.map((lesson, idx) => (
             <div
               key={lesson.id}
-              className="course-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 perf-list-item"
+              className="course-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 perf-list-item min-w-0"
             >
-              <div className="space-y-2.5">
+              <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-700 truncate max-w-[75%]">
                     Lớp {lesson.grade} · {lesson.chapter}
@@ -342,7 +342,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/70">
                 <button
                   type="button"
                   onClick={() => onSelectLesson(lesson.id, "practice", difficulty, "quiz")}

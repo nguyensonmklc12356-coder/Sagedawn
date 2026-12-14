@@ -123,7 +123,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-5 sm:p-6 text-slate-900 space-y-5 my-auto">
+      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -153,7 +153,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
 
         {/* Streak & Overview Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200">
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 min-w-0 break-words">
             <div className="flex items-center justify-between text-[11px] font-bold text-orange-700">
               <span>Chuỗi hiện tại</span>
               <Flame className="w-4 h-4 text-orange-500" />
@@ -166,7 +166,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 min-w-0 break-words">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
               <span>Kỷ lục chuỗi</span>
               <CalendarCheck className="w-4 h-4 text-indigo-500" />
@@ -179,7 +179,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+          <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 min-w-0 break-words">
             <div className="flex items-center justify-between text-[11px] font-bold text-indigo-700">
               <span>Hoàn thành bài</span>
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -192,7 +192,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 min-w-0 break-words">
             <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
               <span>Điểm TB đề thi</span>
               <GraduationCap className="w-4 h-4 text-emerald-600" />

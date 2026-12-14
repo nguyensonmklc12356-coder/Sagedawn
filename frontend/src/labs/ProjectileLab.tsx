@@ -299,7 +299,7 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
         </div>
       }
       controls={
-        <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-2 sm:grid-cols-5 gap-3 items-center shrink-0">
+        <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center shrink-0 min-w-0">
           <label className="block space-y-1">
             <div className="flex justify-between text-xs font-mono-num"><span>v₀</span><span className="font-bold text-orange-600">{v0} m/s</span></div>
             <input type="range" min={10} max={50} step={1} value={v0} onChange={(e) => setV0(Number(e.target.value))} className="w-full accent-orange-500" />

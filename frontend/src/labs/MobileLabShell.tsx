@@ -50,21 +50,21 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
 
       {/* Mobile Tab Switcher + Bottom Sheet Trigger (< lg only) */}
       {!isFullscreen && (
-        <div className="lg:hidden px-2.5 py-2 border-b border-slate-200 bg-slate-100/90 flex items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl bg-white border border-slate-200 p-0.5 gap-0.5">
+        <div className="lg:hidden px-2.5 py-2 border-b border-slate-200 bg-slate-100/90 flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className="inline-flex flex-wrap rounded-xl bg-white border border-slate-200 p-0.5 gap-0.5 min-w-0 max-w-full">
             <button
               type="button"
               onClick={() => {
                 setMobileTab("canvas");
               }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors min-w-0 ${
                 mobileTab === "canvas"
                   ? "bg-indigo-600 text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Eye className="w-3.5 h-3.5" />
-              Mô phỏng
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Mô phỏng</span>
             </button>
             <button
               type="button"
@@ -72,18 +72,18 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
                 setSheetOpen(false);
                 setMobileTab("controls");
               }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors min-w-0 ${
                 mobileTab === "controls"
                   ? "bg-indigo-600 text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              {controlsLabel}
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{controlsLabel}</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {mobileTab === "canvas" && (
               <button
                 type="button"
@@ -123,7 +123,7 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
         className={
           isFullscreen
             ? "fixed inset-0 z-50 bg-slate-950 p-2 sm:p-4 flex flex-col gap-2"
-            : `${showCanvasOnMobile ? "flex" : "hidden lg:flex"} flex-col relative min-h-[52vh] lg:min-h-0 ${desktopViewportHeightClass} shrink-0 min-w-0`
+            : `${showCanvasOnMobile ? "flex" : "hidden lg:flex"} flex-col relative max-lg:min-h-[300px] max-lg:h-[46vh] max-lg:max-h-[440px] lg:min-h-0 ${desktopViewportHeightClass} shrink-0 min-w-0`
         }
       >
         {isFullscreen && (
@@ -159,10 +159,17 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
       </div>
 
       {/* Controls & Extra: inline on desktop (>= lg) or mobile controls tab, or collapsible bottom-sheet on mobile */}
+      {showBottomSheetMobile && (
+        <div
+          className="lg:hidden fixed inset-0 z-40 bg-slate-900/25 backdrop-blur-[1px]"
+          onClick={() => setSheetOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <div
         className={
           showBottomSheetMobile
-            ? "lg:static lg:block fixed inset-x-0 bottom-0 z-40 max-h-[62vh] overflow-y-auto rounded-t-3xl bg-white border-t-2 border-indigo-200 shadow-[0_-16px_40px_rgba(15,23,42,0.28)]"
+            ? "lg:static lg:block fixed inset-x-0 bottom-0 z-50 max-h-[62vh] overflow-y-auto rounded-t-3xl bg-white border-t-2 border-indigo-200 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(15,23,42,0.28)]"
             : showControlsInlineMobile
               ? "block min-w-0"
               : "hidden lg:block min-w-0"

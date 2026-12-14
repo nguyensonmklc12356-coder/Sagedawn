@@ -121,10 +121,10 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
   const bookSummary = "Chuẩn GDPT 2018";
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-7 py-6 space-y-5">
+    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
       {/* Top Header + Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
+        <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -135,7 +135,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
               Quay lại Trang chủ
             </button>
 
-            <div className="inline-flex items-center p-1 rounded-full bg-white/90 border border-white shadow-[0_3px_0_#C2D3FA,0_8px_18px_-6px_rgba(52,85,204,0.2)] gap-1">
+            <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-white/90 border border-white shadow-[0_3px_0_#C2D3FA,0_8px_18px_-6px_rgba(52,85,204,0.2)] gap-1 max-w-full">
               {(["theory", "practice", "simulation"] as StudyMode[]).map((m) => {
                 const active = studyMode === m;
                 return (
@@ -209,7 +209,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
                   type="button"
                   onClick={() => onSelectSubject(sub.id)}
                   onDoubleClick={() => onEnterStudy(sub.id)}
-                  className={`group text-left rounded-2xl overflow-hidden flex flex-col justify-between course-card-3d p-2.5 ${
+                  className={`group text-left rounded-2xl overflow-hidden flex flex-col justify-between course-card-3d p-2.5 min-w-0 w-full ${
                     isSelected ? meta.accentRing : ""
                   }`}
                 >
@@ -277,7 +277,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
       </section>
 
       {/* STEP 2 (BELOW): CHOOSE GRADE + BOOK SERIES + ENTER BUTTON */}
-      <section className="glass-card-3d rounded-[24px] p-5 space-y-4">
+      <section className="glass-card-3d rounded-[24px] p-4 sm:p-5 space-y-4 min-w-0">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#635BFF] text-white text-xs font-extrabold flex items-center justify-center shadow-xs">
             2
@@ -291,7 +291,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
           <div className="lg:col-span-8 space-y-3.5">
             {/* Grade Row */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 w-24 shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 w-full sm:w-24 shrink-0">
                 <GraduationCap className="w-4 h-4 text-indigo-600" />
                 Khối lớp:
               </span>
@@ -318,7 +318,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
 
             {/* Program Row */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 w-24 shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 w-full sm:w-24 shrink-0">
                 <Layers className="w-4 h-4 text-violet-600" />
                 Chương trình:
               </span>

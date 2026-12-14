@@ -142,7 +142,7 @@ export const OmrShortAnswerInput: React.FC<OmrShortAnswerInputProps> = ({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-1 sm:min-w-[200px] min-w-0">
           <input
             type="text"
             inputMode="decimal"
@@ -206,7 +206,7 @@ export const OmrShortAnswerInput: React.FC<OmrShortAnswerInputProps> = ({
 
       {/* Compact Mobile/Toggleable Quick Numeric Keypad */}
       {showKeypad && !disabled && (
-        <div className="max-w-xs rounded-2xl border border-indigo-100 bg-slate-50 p-2.5 space-y-1.5 shadow-2xs">
+        <div className="w-full max-w-xs rounded-2xl border border-indigo-100 bg-slate-50 p-2.5 space-y-1.5 shadow-2xs">
           <div className="grid grid-cols-3 gap-1.5">
             {KEYPAD_KEYS.map((k) => (
               <button

@@ -68,7 +68,7 @@ function renderMarkdownWithMath(input: string): string {
   const blockTokens: string[] = [];
   const withPlaceholders = input.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
     const idx = blockTokens.length;
-    blockTokens.push(renderKatex(tex, true));
+    blockTokens.push(`<div class="max-w-full overflow-x-auto">${renderKatex(tex, true)}</div>`);
     return `\n@@MATH_BLOCK_${idx}@@\n`;
   });
 
@@ -105,9 +105,9 @@ function renderMarkdownWithMath(input: string): string {
           ? `<figcaption class="mt-1.5 text-xs italic text-slate-500 text-center">${formatInlineMarkdown(altText)}</figcaption>`
           : "";
         htmlParts.push(
-          `<figure class="my-3.5 flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 shadow-2xs"><img src="${escapeHtml(
+          `<figure class="my-3.5 max-w-full flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 shadow-2xs"><img src="${escapeHtml(
             rawUrl
-          )}" alt="${escapeHtml(altText)}" loading="lazy" class="max-h-72 w-auto max-w-full object-contain rounded-lg" />${capHtml}</figure>`
+          )}" alt="${escapeHtml(altText)}" loading="lazy" class="max-h-72 w-auto max-w-full h-auto object-contain rounded-lg" />${capHtml}</figure>`
         );
       }
       i++;
@@ -154,7 +154,7 @@ function renderMarkdownWithMath(input: string): string {
         )
         .join("");
       htmlParts.push(
-        `<div class="my-3 overflow-x-auto rounded-xl border border-slate-200"><table class="w-full border-collapse bg-white"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
+        `<div class="my-3 max-w-full overflow-x-auto rounded-xl border border-slate-200"><table class="w-full border-collapse bg-white"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
       );
       continue;
     }
@@ -177,7 +177,7 @@ function renderMarkdownWithMath(input: string): string {
         .replace(/[^a-z0-9\u00C0-\u1EF9]+/g, "-")
         .replace(/^-|-$/g, "");
       htmlParts.push(
-        `<h3 id="sec-${slug}" class="scroll-mt-4 font-display text-base font-bold text-slate-900 mt-5 mb-2.5 pb-1.5 border-b border-slate-200">${formatInlineMarkdown(
+        `<h3 id="sec-${slug}" class="scroll-mt-20 font-display text-base font-bold text-slate-900 mt-5 mb-2.5 pb-1.5 border-b border-slate-200">${formatInlineMarkdown(
           rawHeading
         )}</h3>`
       );
@@ -254,6 +254,11 @@ function renderMarkdownCached(input: string): string {
 
 export const MathText: React.FC<MathTextProps> = React.memo(({ text, className = "" }) => {
   const html = useMemo(() => renderMarkdownCached(text), [text]);
-  return <div className={`text-[14.5px] ${className}`} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <div
+      className={`text-[15px] leading-[1.72] break-words min-w-0 max-w-full overflow-x-clip [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto ${className}`}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
 });
 MathText.displayName = "MathText";

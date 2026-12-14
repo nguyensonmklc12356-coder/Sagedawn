@@ -5,7 +5,8 @@ import { chromium } from 'playwright';
 
 const FRONTEND_URL = (process.env.E2E_FRONTEND_URL || 'http://127.0.0.1:4173').replace(/\/+$/, '');
 const API_URL = (process.env.E2E_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
-const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR || path.join(os.tmpdir(), 'sagedawn-e2e-shots');
+const DEFAULT_TEAMWORK_SHOTS = 'C:\\Users\\nguye\\.gemini\\antigravity\\scratch\\teamwork\\08b381a8-1dfc-4b03-8293-bbd1c13b3784\\screenshots';
+const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR || (fs.existsSync(path.dirname(DEFAULT_TEAMWORK_SHOTS)) ? DEFAULT_TEAMWORK_SHOTS : path.join(os.tmpdir(), 'sagedawn-e2e-shots'));
 
 function assert(condition, message) {
   if (!condition) {
@@ -87,6 +88,92 @@ async function checkNoHorizontalOverflow(page, routeLabel) {
   assert(
     metrics.scrollWidth <= metrics.innerWidth + 1,
     `Horizontal overflow on ${routeLabel}: scrollWidth=${metrics.scrollWidth} > innerWidth=${metrics.innerWidth}`
+  );
+}
+
+async function assertMinCardWidths(page, contextLabel, selectors, minWidth = 120) {
+  const violations = await page.evaluate(
+    ({ sels, minW }) => {
+      const bad = [];
+      for (const sel of sels) {
+        const els = Array.from(document.querySelectorAll(sel));
+        for (const el of els) {
+          const style = getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden') continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (rect.width < minW) {
+            bad.push({
+              selector: sel,
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+              text: (el.innerText || '').trim().slice(0, 60),
+            });
+          }
+        }
+      }
+      return bad;
+    },
+    { sels: selectors, minW: minWidth }
+  );
+  assert(
+    violations.length === 0,
+    `[${contextLabel}] Narrow-column squeezing (< ${minWidth}px) detected: ${JSON.stringify(violations)}`
+  );
+}
+
+async function checkHeroAmbientCanvas(page, label) {
+  const canvas = page.locator('[data-testid="hero-ambient-canvas"]').first();
+  await canvas.waitFor({ state: 'visible', timeout: 8000 });
+  const metrics = await canvas.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      rectWidth: rect.width,
+      rectHeight: rect.height,
+      clientWidth: el.clientWidth,
+      clientHeight: el.clientHeight,
+      bufferWidth: el.width,
+      bufferHeight: el.height,
+      dpr: window.devicePixelRatio || 1,
+    };
+  });
+  assert(
+    metrics.rectWidth >= 300 && metrics.rectHeight >= 200,
+    `[${label}] HeroAmbientCanvas dimensions too small: ${JSON.stringify(metrics)}`
+  );
+  const maxAllowedBufferWidth = Math.ceil(metrics.clientWidth * 1.5 + 2);
+  assert(
+    metrics.bufferWidth > 0 && metrics.bufferWidth <= maxAllowedBufferWidth,
+    `[${label}] HeroAmbientCanvas backing buffer width ${metrics.bufferWidth} exceeds 1.5x clientWidth cap (${maxAllowedBufferWidth})`
+  );
+  console.log(
+    `[E2E] HeroAmbientCanvas verified (${label}): css=${Math.round(metrics.rectWidth)}x${Math.round(metrics.rectHeight)}, buffer=${metrics.bufferWidth}x${metrics.bufferHeight}`
+  );
+}
+
+async function assertBottomCtaAboveMobileNav(page, ctaLocator, label) {
+  const nav = page.locator('[data-testid="mobile-bottom-nav"]').first();
+  await nav.waitFor({ state: 'visible', timeout: 5000 });
+  await ctaLocator.waitFor({ state: 'visible', timeout: 6000 });
+  await ctaLocator.scrollIntoViewIfNeeded();
+  // Settle any content-visibility: auto (.perf-list-item) height expansion while scrolling to bottom
+  for (let i = 0; i < 4; i += 1) {
+    const prevHeight = await page.evaluate(() => {
+      const h = document.documentElement.scrollHeight;
+      window.scrollTo(0, h);
+      return h;
+    });
+    await page.waitForTimeout(120);
+    const nextHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    if (nextHeight === prevHeight) break;
+  }
+  await page.waitForTimeout(150);
+
+  const [ctaBox, navBox] = await Promise.all([ctaLocator.boundingBox(), nav.boundingBox()]);
+  assert(ctaBox && navBox, `[${label}] Missing boundingBox for CTA or MobileBottomNav`);
+  assert(
+    ctaBox.y + ctaBox.height <= navBox.y + 1,
+    `[${label}] Bottom CTA is obscured by MobileBottomNav: ctaBottom=${(ctaBox.y + ctaBox.height).toFixed(1)} > navTop=${navBox.y.toFixed(1)}`
   );
 }
 
@@ -226,6 +313,13 @@ async function runLaptopSidebarChecks(browser) {
     );
 
     assert(errors.length === 0, `Laptop sidebar errors encountered:\n${errors.join('\n')}`);
+  } catch (err) {
+    if (errors.length > 0) {
+      console.error('[E2E] Laptop sidebar collected errors:\n' + errors.join('\n'));
+    }
+    const bodySnap = await page.locator('body').innerText().catch(() => '');
+    console.error('[E2E] Laptop sidebar body snippet at failure:', bodySnap.slice(0, 400));
+    throw err;
   } finally {
     await context.close();
   }
@@ -248,6 +342,17 @@ async function runDesktopChecks(browser) {
     assert(!homeText.includes('260 Trắc nghiệm'), 'Found hardcoded placeholder "260 Trắc nghiệm"');
     assert(/Hoàn thành\s+\d+\/\d+\s+bài/i.test(homeText), 'Home missing real "Hoàn thành X/Y bài" metric');
     assert(/Chuỗi học:\s*\d+\s*ngày/i.test(homeText), 'Home missing real "Chuỗi học: N ngày" metric');
+    await page.locator('[data-testid="flagship-pilot-card"]').first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.getByRole('button', { name: /Xem chi tiết/i }).first().waitFor({ state: 'visible', timeout: 5000 });
+    await checkHeroAmbientCanvas(page, 'desktop-1440x900');
+
+    const bottomNavCountDesktop = await page.locator('[data-testid="mobile-bottom-nav"]').count();
+    if (bottomNavCountDesktop > 0) {
+      const bottomNavVisibleDesktop = await page.locator('[data-testid="mobile-bottom-nav"]').first().isVisible();
+      assert(!bottomNavVisibleDesktop, 'MobileBottomNav must be hidden on desktop (1440x900)');
+    }
+    await checkNoHorizontalOverflow(page, 'Desktop Home');
+
     await checkSidebarLayout(
       page,
       'desktop-1440x900',
@@ -255,10 +360,8 @@ async function runDesktopChecks(browser) {
     );
 
     // 2. Dev Login & Profile Update + Reload Persistence
-    const profileTrigger = page
-      .locator('[data-testid="auth-profile-trigger"], header button, aside button')
-      .filter({ hasText: /đăng nhập|hồ sơ|tài khoản|^hs$|học sinh/i })
-      .first();
+    const profileTrigger = page.locator('[data-testid="auth-profile-trigger"]').first();
+    await profileTrigger.waitFor({ state: 'visible', timeout: 5000 });
     await profileTrigger.click();
 
     const devLoginBtn = page
@@ -649,60 +752,283 @@ async function runDesktopChecks(browser) {
   }
 }
 
-async function runMobileChecks(browser) {
-  console.log('\n[E2E] === Mobile (390x844) Verification ===');
+async function assertNoNarrowCardsOnMobile(page, contextLabel, minCardWidth = 120, minPrimaryWidth = 240) {
+  const violations = await page.evaluate(
+    ({ minW, minPrimaryW }) => {
+      const bad = [];
+      const primarySelectors = [
+        '[data-testid="flagship-pilot-card"]',
+        'main .course-card-3d',
+        'main .glass-card-3d',
+        'main [data-question-type]',
+        'main [data-question-id]',
+      ];
+
+      for (const sel of primarySelectors) {
+        for (const el of document.querySelectorAll(sel)) {
+          const style = getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (rect.width < minPrimaryW) {
+            bad.push({
+              kind: 'primary',
+              selector: sel,
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+              text: (el.innerText || '').trim().slice(0, 60),
+            });
+          }
+        }
+      }
+
+      const cardEls = Array.from(document.querySelectorAll('main .rounded-2xl, main .rounded-xl, main article'));
+      for (const el of cardEls) {
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height < 72) continue;
+        if (rect.width < minW) {
+          bad.push({
+            kind: 'card',
+            tag: el.tagName.toLowerCase(),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            text: (el.innerText || '').trim().slice(0, 60),
+          });
+        }
+      }
+      return bad;
+    },
+    { minW: minCardWidth, minPrimaryW: minPrimaryWidth }
+  );
+  assert(
+    violations.length === 0,
+    `[${contextLabel}] Narrow-column squeezing detected: ${JSON.stringify(violations)}`
+  );
+}
+
+async function runReducedMotionHeroCheck(browser) {
+  console.log('\n[E2E] === HeroAmbientCanvas Reduced-Motion Check (375x812) ===');
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  const errors = attachErrorCollectors(page, 'reduced-motion');
+
+  try {
+    await page.goto(FRONTEND_URL, { waitUntil: 'networkidle' });
+    await checkHeroAmbientCanvas(page, 'reduced-motion-375x812');
+
+    const canvas = page.locator('[data-testid="hero-ambient-canvas"]').first();
+    const snap1 = await canvas.evaluate((el) => {
+      const ctx = el.getContext('2d');
+      let hasInk = false;
+      if (ctx && el.width > 0 && el.height > 0) {
+        const data = ctx.getImageData(0, 0, el.width, el.height).data;
+        for (let i = 3; i < data.length; i += 16) {
+          if (data[i] > 0) {
+            hasInk = true;
+            break;
+          }
+        }
+      }
+      return {
+        hasInk,
+        dataAttr: el.getAttribute('data-reduced-motion'),
+        dataUrl: el.toDataURL(),
+      };
+    });
+    assert(snap1.hasInk, 'Reduced-motion HeroAmbientCanvas rendered blank buffer');
+
+    await page.waitForTimeout(350);
+    const snap2Url = await canvas.evaluate((el) => el.toDataURL());
+    assert(
+      snap1.dataUrl === snap2Url,
+      `HeroAmbientCanvas continued animating under prefers-reduced-motion: reduce (attr=${snap1.dataAttr})`
+    );
+    assert(errors.length === 0, `Reduced-motion errors:\n${errors.join('\n')}`);
+    console.log('[E2E] HeroAmbientCanvas static reduced-motion frame verified (no RAF churn)');
+  } finally {
+    await context.close();
+  }
+}
+
+async function runMobileViewportSuite(browser, { width, height, label, captureIphoneShots }) {
+  console.log(`\n[E2E] === Mobile (${label}: ${width}x${height}, hasTouch) Verification ===`);
+  const context = await browser.newContext({
+    viewport: { width, height },
     hasTouch: true,
     isMobile: true,
   });
   const page = await context.newPage();
-  const errors = attachErrorCollectors(page, 'mobile');
+  const errors = attachErrorCollectors(page, label);
 
   try {
-    // 1. Home overflow check & mobile drawer sidebar check
+    // 1. Home: 3-block decluttered WelcomeView, HeroAmbientCanvas, card widths, Spotlight search, BottomNav CTA clearance
     await page.goto(FRONTEND_URL, { waitUntil: 'networkidle' });
-    assertCleanBrand(await page.locator('body').innerText(), 'Mobile Home');
-    await checkNoHorizontalOverflow(page, 'Mobile Home');
+    const homeText = await page.locator('body').innerText();
+    assertCleanBrand(homeText, `${label} Home`);
+    assert(!homeText.includes('0 đề thi thử'), `[${label}] Found legacy placeholder "0 đề thi thử"`);
+    assert(!homeText.includes('Chưa có đề luyện tập'), `[${label}] Found legacy placeholder "Chưa có đề luyện tập"`);
+    assert(/Hoàn thành\s+\d+\/\d+\s+bài/i.test(homeText), `[${label}] Home missing "Hoàn thành X/Y bài"`);
+    assert(/Chuỗi học:\s*\d+\s*ngày/i.test(homeText), `[${label}] Home missing "Chuỗi học: N ngày"`);
 
+    await page.locator('[data-testid="flagship-pilot-card"]').first().waitFor({ state: 'visible', timeout: 6000 });
+    const featuredLabCount = await page.locator('main .course-card-3d').count();
+    assert(featuredLabCount >= 3, `[${label}] Expected >= 3 featured lab cards on Home, got ${featuredLabCount}`);
+
+    await checkHeroAmbientCanvas(page, label);
+    await checkNoHorizontalOverflow(page, `${label} Home`);
+    await assertNoNarrowCardsOnMobile(page, `${label} Home`, 120, 240);
+
+    if (captureIphoneShots) {
+      const shotHome = path.join(SCREENSHOT_DIR, 'iphone-375-home.png');
+      fs.mkdirSync(path.dirname(shotHome), { recursive: true });
+      await page.screenshot({ path: shotHome, fullPage: false });
+      console.log(`[E2E] Saved iPhone Home screenshot: ${shotHome}`);
+    }
+
+    // Spotlight Search dropdown check on mobile
+    const searchInput = page.locator('header input[role="combobox"]').first();
+    await searchInput.waitFor({ state: 'visible', timeout: 5000 });
+    await searchInput.click();
+    const spotlightBox = page.locator('[role="listbox"]').first();
+    await spotlightBox.waitFor({ state: 'visible', timeout: 4000 });
+    const sbRect = await spotlightBox.boundingBox();
+    assert(sbRect && sbRect.width >= 280, `[${label}] Spotlight dropdown too narrow on mobile: ${JSON.stringify(sbRect)}`);
+    await checkNoHorizontalOverflow(page, `${label} Spotlight open`);
+    await page.keyboard.press('Escape');
+    await page.locator('main').click({ position: { x: 10, y: 10 } }).catch(() => {});
+
+    // Topbar notification popover bounds check (no left-edge clip on 375x812)
+    const notifBtn = page.locator('button[aria-label="Thông báo cập nhật"]').first();
+    await notifBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await notifBtn.click();
+    const notifTitle = page.getByText(/Cập nhật mới trên Sagedawn/i).first();
+    await notifTitle.waitFor({ state: 'visible', timeout: 4000 });
+    const notifPopover = notifTitle.locator('xpath=ancestor::div[contains(@class,"z-50")][1]');
+    const notifBox = await notifPopover.boundingBox();
+    assert(
+      notifBox && notifBox.x >= 8 && notifBox.x + notifBox.width <= width - 8,
+      `[${label}] Notification popover clipped/out-of-bounds: ${JSON.stringify(notifBox)} (viewportWidth=${width})`
+    );
+    await notifBtn.click();
+
+    // Bottom CTA clearance on WelcomeView
+    await assertBottomCtaAboveMobileNav(
+      page,
+      page.getByRole('button', { name: /Xem chi tiết/i }).first(),
+      `${label} Home Xem chi tiết`
+    );
+
+    // Mobile drawer sidebar check
     const navToggleBtn = page.locator('button[aria-label="Mở thanh điều hướng"]').first();
     await navToggleBtn.waitFor({ state: 'visible', timeout: 5000 });
     await navToggleBtn.click();
     await checkSidebarLayout(
       page,
-      'mobile-390x844',
-      path.join(SCREENSHOT_DIR, 'sidebar-mobile-390x844.png')
+      label,
+      width === 390 ? path.join(SCREENSHOT_DIR, 'sidebar-mobile-390x844.png') : null
     );
     const drawerBackdrop = page.locator('.fixed.inset-0.z-50 > div.flex-1').first();
     if (await drawerBackdrop.isVisible({ timeout: 2000 }).catch(() => false)) {
       await drawerBackdrop.click();
     }
 
-    // 2. Exam Hub & Exam Room (/de-thi/:slug timed_mock countdown) overflow check
-    await page.goto(`${FRONTEND_URL}/de-thi`, { waitUntil: 'networkidle' });
-    await checkNoHorizontalOverflow(page, 'Mobile Exam Hub');
+    // 2. MobileBottomNav 5-tab navigation + overflow/card-width check across core routes
+    const bottomNav = page.locator('[data-testid="mobile-bottom-nav"]').first();
+    await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
+    const bottomTabLabels = ['Trang chủ', 'Lý thuyết', 'Mô phỏng', 'Thi thử', 'Thành tích'];
+    for (const tabLabel of bottomTabLabels) {
+      const tabBtn = bottomNav.getByRole('button', { name: new RegExp(tabLabel, 'i') }).first();
+      await tabBtn.waitFor({ state: 'visible', timeout: 4000 });
+      const tb = await tabBtn.boundingBox();
+      assert(tb && tb.width >= 48 && tb.height >= 44, `[${label}] Bottom tab "${tabLabel}" too small: ${JSON.stringify(tb)}`);
+    }
 
+    // Tab: Lý thuyết -> SubjectView -> LessonListView
+    await bottomNav.getByRole('button', { name: /Lý thuyết/i }).first().click();
+    await page.waitForTimeout(300);
+    await checkNoHorizontalOverflow(page, `${label} Lý thuyết (Subjects)`);
+    await assertNoNarrowCardsOnMobile(page, `${label} Lý thuyết (Subjects)`, 120, 240);
+    const physicsSubjectCard = page.locator('main').getByText(/Vật lí/i).first();
+    if (await physicsSubjectCard.isVisible({ timeout: 2500 }).catch(() => false)) {
+      await physicsSubjectCard.click();
+      await page.waitForTimeout(300);
+      await checkNoHorizontalOverflow(page, `${label} Lý thuyết (Lessons)`);
+      await assertNoNarrowCardsOnMobile(page, `${label} Lý thuyết (Lessons)`, 120, 240);
+    }
+
+    // Tab: Mô phỏng -> SimulationGalleryView (/mo-phong)
+    await bottomNav.getByRole('button', { name: /Mô phỏng/i }).first().click();
+    await page.waitForURL((u) => u.pathname.includes('/mo-phong'), { timeout: 6000 });
+    await page.waitForTimeout(300);
+    await checkNoHorizontalOverflow(page, `${label} /mo-phong`);
+    await assertNoNarrowCardsOnMobile(page, `${label} /mo-phong`, 120, 240);
+
+    // Tab: Thi thử -> ExamHubView (/de-thi)
+    await bottomNav.getByRole('button', { name: /Thi thử/i }).first().click();
+    await page.waitForURL((u) => u.pathname.includes('/de-thi'), { timeout: 6000 });
+    await page.waitForTimeout(300);
+    await checkNoHorizontalOverflow(page, `${label} /de-thi`);
+    await assertNoNarrowCardsOnMobile(page, `${label} /de-thi`, 120, 240);
+
+    // Tab: Thành tích -> AchievementsView (/thanh-tich)
+    await bottomNav.getByRole('button', { name: /Thành tích/i }).first().click();
+    await page.waitForURL((u) => u.pathname.includes('/thanh-tich'), { timeout: 6000 });
+    await page.waitForTimeout(300);
+    await checkNoHorizontalOverflow(page, `${label} /thanh-tich`);
+    await assertNoNarrowCardsOnMobile(page, `${label} /thanh-tich`, 120, 240);
+
+    // Tab: Trang chủ -> /
+    await bottomNav.getByRole('button', { name: /Trang chủ/i }).first().click();
+    await page.locator('[data-testid="flagship-pilot-card"]').first().waitFor({ state: 'visible', timeout: 6000 });
+    console.log(`[E2E] (${label}) MobileBottomNav 5-tab navigation verified`);
+
+    // 3. Remaining Secondary Routes Zero-Overflow & Card-Width Checks
+    // /bai-tap (PracticeHubView)
+    await page.goto(`${FRONTEND_URL}/bai-tap`, { waitUntil: 'networkidle' });
+    await checkNoHorizontalOverflow(page, `${label} /bai-tap`);
+    await assertNoNarrowCardsOnMobile(page, `${label} /bai-tap`, 120, 240);
+
+    // /thu-vien (MyLibraryView)
+    await page.goto(`${FRONTEND_URL}/thu-vien`, { waitUntil: 'networkidle' });
+    await checkNoHorizontalOverflow(page, `${label} /thu-vien`);
+    await assertNoNarrowCardsOnMobile(page, `${label} /thu-vien`, 120, 240);
+
+    // /ho-so (ProfileView)
+    await page.goto(`${FRONTEND_URL}/ho-so`, { waitUntil: 'networkidle' });
+    await checkNoHorizontalOverflow(page, `${label} /ho-so`);
+    await assertNoNarrowCardsOnMobile(page, `${label} /ho-so`, 120, 240);
+
+    // Active Exam Room (/de-thi/:slug)
     const exam = await pickThptqgExamWithLab();
     await page.goto(`${FRONTEND_URL}/de-thi/${exam.slug}`, { waitUntil: 'networkidle' });
     await page.locator('[data-testid="exam-countdown"]').first().waitFor({ state: 'visible', timeout: 10000 });
-    await checkNoHorizontalOverflow(page, 'Mobile Exam Room');
+    await checkNoHorizontalOverflow(page, `${label} Exam Room`);
+    await assertNoNarrowCardsOnMobile(page, `${label} Exam Room`, 120, 240);
 
-    // 3. Community Marketplace & Split-Screen Builder mobile overflow checks
+    // /cong-dong & /cong-dong/tao-de
     await page.goto(`${FRONTEND_URL}/cong-dong`, { waitUntil: 'networkidle' });
-    await checkNoHorizontalOverflow(page, 'Mobile /cong-dong');
+    await checkNoHorizontalOverflow(page, `${label} /cong-dong`);
+    await assertNoNarrowCardsOnMobile(page, `${label} /cong-dong`, 120, 240);
 
     await page.goto(`${FRONTEND_URL}/cong-dong/tao-de`, { waitUntil: 'networkidle' });
-    await checkNoHorizontalOverflow(page, 'Mobile /cong-dong/tao-de (editor)');
+    await checkNoHorizontalOverflow(page, `${label} /cong-dong/tao-de (editor)`);
     const sourceTabBtn = page.getByRole('button', { name: /^File gốc$/i }).first();
     await sourceTabBtn.waitFor({ state: 'visible', timeout: 5000 });
     await sourceTabBtn.click();
-    await checkNoHorizontalOverflow(page, 'Mobile /cong-dong/tao-de (source)');
-    console.log('[E2E] Mobile Community & Split Builder zero-overflow verified');
+    await checkNoHorizontalOverflow(page, `${label} /cong-dong/tao-de (source)`);
+    console.log(`[E2E] (${label}) All secondary routes zero-overflow & card widths verified`);
 
     // 4. 3D Lab mobile layout, bottom-sheet/tab toggle, and touch-action: none
     await page.goto(`${FRONTEND_URL}/lab/geometry_3d`, { waitUntil: 'networkidle' });
     await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 10000 });
-    await checkNoHorizontalOverflow(page, 'Mobile /lab/geometry_3d');
+    await checkNoHorizontalOverflow(page, `${label} /lab/geometry_3d`);
 
     const hasTouchActionNone = await page.evaluate(() => {
       const canvases = Array.from(document.querySelectorAll('canvas'));
@@ -715,8 +1041,7 @@ async function runMobileChecks(browser) {
         return false;
       });
     });
-    assert(hasTouchActionNone, '3D Lab canvas or its wrapper must have touch-action: none on mobile');
-    console.log('[E2E] 3D Lab touch-action: none verified');
+    assert(hasTouchActionNone, `[${label}] 3D Lab canvas or its wrapper must have touch-action: none on mobile`);
 
     const controlsToggle = page
       .getByRole('button', { name: /Thông số & Điều khiển|Thông số|Điều khiển/i })
@@ -724,18 +1049,182 @@ async function runMobileChecks(browser) {
     await controlsToggle.waitFor({ state: 'visible', timeout: 6000 });
     await controlsToggle.click();
     await page.waitForTimeout(300);
-    await checkNoHorizontalOverflow(page, 'Mobile /lab/geometry_3d (controls open)');
-    console.log('[E2E] Mobile Lab bottom-sheet/tab toggle verified');
+    await checkNoHorizontalOverflow(page, `${label} /lab/geometry_3d (controls open)`);
 
-    // 5. Physics 2D/3D Lab check
+    // Physics standalone lab route
     await page.goto(`${FRONTEND_URL}/lab/spring_pendulum`, { waitUntil: 'networkidle' });
     await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 10000 });
-    await checkNoHorizontalOverflow(page, 'Mobile /lab/spring_pendulum');
+    await checkNoHorizontalOverflow(page, `${label} /lab/spring_pendulum`);
 
-    assert(errors.length === 0, `Mobile errors encountered:\n${errors.join('\n')}`);
+    // 5. Flagship Pilot Full End-to-End Flow: Home -> /bai-hoc/phys-11-kntt-bai-01 -> Theory -> Lab -> 3-Format Quiz
+    await page.goto(FRONTEND_URL, { waitUntil: 'networkidle' });
+    const flagshipCard = page.locator('[data-testid="flagship-pilot-card"]').first();
+    await flagshipCard.waitFor({ state: 'visible', timeout: 6000 });
+    const flagshipOpenBtn = flagshipCard.getByRole('button', { name: /Vào học ngay/i }).first();
+    if (await flagshipOpenBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await flagshipOpenBtn.click();
+    } else {
+      await flagshipCard.click();
+    }
+
+    await page.waitForURL((u) => u.pathname.includes('/bai-hoc/phys-11-kntt-bai-01'), { timeout: 10000 });
+    await page.locator('.katex').first().waitFor({ state: 'visible', timeout: 10000 });
+    await checkNoHorizontalOverflow(page, `${label} Flagship Theory`);
+    await assertNoNarrowCardsOnMobile(page, `${label} Flagship Theory`, 120, 240);
+
+    // Verify theory reading fontSize >= 15px
+    const theoryFontPx = await page.evaluate(() => {
+      const katex = document.querySelector('.katex');
+      const container = katex?.closest('.rounded-2xl') || document.querySelector('main .rounded-2xl');
+      if (!container) return 0;
+      const p = container.querySelector('p') || container;
+      return parseFloat(getComputedStyle(p).fontSize || '0');
+    });
+    assert(theoryFontPx >= 15, `[${label}] Theory reading font-size ${theoryFontPx}px < 15px`);
+
+    // Mobile TOC toggle + anchor jump clearance check (item #2 -> #sec-1-... not scrolled under sticky header)
+    const tocToggleBtn = page.locator('main button').filter({ hasText: /Mục lục bài học/i }).first();
+    if (await tocToggleBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await tocToggleBtn.click();
+      await page.waitForTimeout(200);
+      await checkNoHorizontalOverflow(page, `${label} Flagship Theory (TOC open)`);
+      const tocSectionBtns = page.locator('main aside .flex.flex-col.gap-1 button');
+      const tocCount = await tocSectionBtns.count();
+      const targetTocBtn = tocCount >= 2 ? tocSectionBtns.nth(1) : tocSectionBtns.first();
+      if (await targetTocBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await targetTocBtn.click();
+        await page.waitForTimeout(450);
+        const secHeading = page.locator('main h3[id^="sec-"]').first();
+        if (await secHeading.isVisible({ timeout: 2000 }).catch(() => false)) {
+          const secRect = await secHeading.evaluate((el) => el.getBoundingClientRect());
+          assert(
+            secRect.top >= 56,
+            `[${label}] Mobile TOC anchor jump scrolled heading under sticky header: rect.top=${secRect.top.toFixed(1)} < 56`
+          );
+        }
+      }
+    }
+
+    if (captureIphoneShots) {
+      const shotTheory = path.join(SCREENSHOT_DIR, 'iphone-375-dao-dong-theory.png');
+      await page.screenshot({ path: shotTheory, fullPage: false });
+      console.log(`[E2E] Saved iPhone Flagship Theory screenshot: ${shotTheory}`);
+    }
+
+    // Switch to Mô phỏng 2D / 3D (SpringPendulumLab)
+    const labTabBtn = page.locator('main').getByRole('button', { name: /Mô phỏng 2D \/ 3D/i }).first();
+    await labTabBtn.waitFor({ state: 'visible', timeout: 6000 });
+    await labTabBtn.click();
+    const labCanvas = page.locator('canvas').first();
+    await labCanvas.waitFor({ state: 'visible', timeout: 10000 });
+    await checkNoHorizontalOverflow(page, `${label} Flagship Lab (2D)`);
+
+    // SpringPendulumLab narration strip must wrap full-width (not squeezed beside [x][v][a])
+    const narrationEl = page.locator('main').getByText(/Chế độ chạy liên tục|Vectơ Xanh lá/i).first();
+    await narrationEl.waitFor({ state: 'visible', timeout: 4000 });
+    const narrationBox = await narrationEl.boundingBox();
+    assert(
+      narrationBox && narrationBox.width >= 240,
+      `[${label}] SpringPendulumLab narration strip squeezed: ${JSON.stringify(narrationBox)}`
+    );
+
+    // 2D canvas must use touch-pan-y so vertical iPhone scrolling is not trapped
+    const touchAction2D = await labCanvas.evaluate((el) => getComputedStyle(el).touchAction);
+    assert(
+      touchAction2D === 'pan-y' || touchAction2D.includes('pan-y'),
+      `[${label}] SpringPendulumLab 2D canvas expected touch-action: pan-y, got '${touchAction2D}'`
+    );
+
+    if (captureIphoneShots) {
+      const shotLab = path.join(SCREENSHOT_DIR, 'iphone-375-dao-dong-lab.png');
+      await page.screenshot({ path: shotLab, fullPage: false });
+      console.log(`[E2E] Saved iPhone Flagship Lab screenshot: ${shotLab}`);
+    }
+
+    // Adjust slider (switch to Controls tab if hidden on mobile shell)
+    const labControlsTab = page.locator('main').getByRole('button', { name: /Thông số & Điều khiển/i }).first();
+    if (await labControlsTab.isVisible({ timeout: 2500 }).catch(() => false)) {
+      await labControlsTab.click();
+      await page.waitForTimeout(200);
+    }
+    const rangeSlider = page.locator('main input[type="range"]').first();
+    await rangeSlider.waitFor({ state: 'visible', timeout: 5000 });
+    await rangeSlider.evaluate((el) => {
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      const next = Math.min(max, Math.max(min, Number(el.value) + Number(el.step || 1) * 2));
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(el, String(next));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    // Switch back to Canvas tab on MobileLabShell if applicable, then switch to Đường tròn pha & Mô hình 3D
+    const labCanvasTab = page.locator('main').getByRole('button', { name: /^Mô phỏng$/i }).first();
+    if (await labCanvasTab.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await labCanvasTab.click();
+      await page.waitForTimeout(200);
+    }
+    await page.locator('main').getByRole('button', { name: /Đường tròn pha/i }).first().click();
+    await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 5000 });
+    await checkNoHorizontalOverflow(page, `${label} Flagship Lab (Phase)`);
+
+    await page.locator('main').getByRole('button', { name: /Mô hình 3D/i }).first().click();
+    await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 8000 });
+    await checkNoHorizontalOverflow(page, `${label} Flagship Lab (3D)`);
+
+    // Switch to Bài tập -> Trắc nghiệm (all 3 GDPT 2018 formats + Kiểm tra câu này + BottomNav CTA clearance)
+    const practiceTabBtn = page.locator('main').getByRole('button', { name: /^Bài tập\s*\(/i }).first();
+    await practiceTabBtn.waitFor({ state: 'visible', timeout: 6000 });
+    await practiceTabBtn.click();
+    const quizSubTab = page.locator('main').getByRole('button', { name: /^Trắc nghiệm\s*\(/i }).first();
+    await quizSubTab.waitFor({ state: 'visible', timeout: 6000 });
+    await quizSubTab.click();
+
+    await page.locator('[data-question-type="multiple_choice"]').first().waitFor({ state: 'visible', timeout: 6000 });
+    await page.locator('[data-question-type="true_false"]').first().waitFor({ state: 'visible', timeout: 6000 });
+    await page.locator('[data-question-type="short_answer"]').first().waitFor({ state: 'visible', timeout: 6000 });
+    await checkNoHorizontalOverflow(page, `${label} Flagship Quiz`);
+    await assertNoNarrowCardsOnMobile(page, `${label} Flagship Quiz`, 120, 240);
+
+    const firstMcCard = page.locator('[data-question-type="multiple_choice"]').first();
+    await firstMcCard.locator('button').filter({ hasNotText: /Kiểm tra câu này/i }).first().click();
+    await firstMcCard.getByRole('button', { name: /Kiểm tra câu này/i }).first().click();
+    await firstMcCard.getByText(/Chính xác|Chưa đúng|Giải thích/i).first().waitFor({ state: 'visible', timeout: 4000 });
+
+    await assertBottomCtaAboveMobileNav(
+      page,
+      page.getByRole('button', { name: /Nộp bài & Lưu kết quả/i }).first(),
+      `${label} Flagship Quiz Submit`
+    );
+
+    if (captureIphoneShots) {
+      const shotQuiz = path.join(SCREENSHOT_DIR, 'iphone-375-dao-dong-quiz.png');
+      await page.screenshot({ path: shotQuiz, fullPage: false });
+      console.log(`[E2E] Saved iPhone Flagship Quiz screenshot: ${shotQuiz}`);
+    }
+
+    console.log(`[E2E] (${label}) Flagship Pilot flow (Theory -> Lab 2D/Phase/3D -> 3-Format Quiz) verified`);
+    assert(errors.length === 0, `[${label}] Mobile errors encountered:\n${errors.join('\n')}`);
   } finally {
     await context.close();
   }
+}
+
+async function runMobileChecks(browser) {
+  await runReducedMotionHeroCheck(browser);
+  await runMobileViewportSuite(browser, {
+    width: 375,
+    height: 812,
+    label: 'iphone-375x812',
+    captureIphoneShots: true,
+  });
+  await runMobileViewportSuite(browser, {
+    width: 390,
+    height: 844,
+    label: 'iphone-390x844',
+    captureIphoneShots: false,
+  });
 }
 
 async function runMilestone3OnboardingAndClaimChecks(browser) {

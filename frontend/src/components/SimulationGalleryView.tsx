@@ -71,7 +71,7 @@ const LAB_CATALOG: LabCardItem[] = [
     coverImg: "/card-physics-lab.png",
     highlights: ["Đường tròn pha", "Đồ thị x-v-a", "Cộng hưởng"],
     preset: { apparatus: "horizontal", viewFocus: "model2d", k: 50, m: 0.4, amplitude: 0.1 },
-    sampleLessonId: "phys-11-kntt-1",
+    sampleLessonId: "phys-11-kntt-bai-01",
     icon: <Activity className="w-4 h-4" />,
   },
   {
@@ -224,15 +224,15 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
   }, [subjectFilter, dimFilter, query]);
 
   return (
-    <div className="max-w-[1320px] mx-auto px-4 sm:px-7 py-6 space-y-5">
+    <div className="max-w-[1320px] mx-auto px-3.5 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
       {/* Futuristic Lab Gallery Hero */}
-      <section className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#06B6D4] text-white p-5 sm:p-7 relative overflow-hidden">
+      <section className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#06B6D4] text-white p-4 sm:p-7 relative overflow-hidden">
         <div
           className="pointer-events-none absolute -right-10 -top-10 w-64 h-64 rounded-full opacity-35"
           style={{ background: "radial-gradient(circle, #38BDF8 0%, transparent 70%)" }}
         />
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-2.5 max-w-2xl">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+          <div className="space-y-2.5 max-w-2xl min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -259,7 +259,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
           <button
             type="button"
             onClick={() => onLaunchLab("spring_pendulum", null)}
-            className="btn-3d-white px-5 py-3 rounded-2xl bg-white text-[#0F2152] font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 shrink-0"
+            className="btn-3d-white w-full sm:w-auto px-5 py-3 rounded-2xl bg-white text-[#0F2152] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0"
           >
             <FlaskConical className="w-4 h-4 text-cyan-600" />
             Mở Xưởng Lab Tự Do
@@ -268,8 +268,8 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
       </section>
 
       {/* Filter Bar */}
-      <section className="glass-card-3d rounded-3xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <section className="glass-card-3d rounded-3xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           {SUBJECT_FILTERS.map((f) => (
             <button
               key={f.id}
@@ -304,7 +304,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
           ))}
         </div>
 
-        <div className="relative w-full lg:w-72">
+        <div className="relative w-full lg:w-72 min-w-0">
           <Search className="w-4 h-4 text-cyan-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
           <input
             type="text"
@@ -317,11 +317,11 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
       </section>
 
       {/* Lab Gallery Cards */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {filteredLabs.map((lab) => (
           <div
             key={lab.id}
-            className="course-card-3d rounded-3xl overflow-hidden flex flex-col justify-between group"
+            className="course-card-3d rounded-3xl overflow-hidden flex flex-col justify-between group min-w-0"
           >
             <div>
               {/* Visual Cover */}
@@ -345,9 +345,9 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
                       : "Hóa học"}
                   </span>
                 </div>
-                <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center gap-2 text-white">
-                  <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-md">{lab.icon}</span>
-                  <h3 className="font-display font-extrabold text-sm sm:text-base leading-tight line-clamp-1">
+                <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center gap-2 text-white min-w-0">
+                  <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-md shrink-0">{lab.icon}</span>
+                  <h3 className="font-display font-extrabold text-sm sm:text-base leading-tight line-clamp-1 min-w-0">
                     {lab.title}
                   </h3>
                 </div>
@@ -371,13 +371,13 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
               </div>
             </div>
 
-            <div className="px-4 pb-4 pt-1 flex items-center gap-2">
+            <div className="px-4 pb-4 pt-1 flex flex-wrap sm:flex-nowrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onLaunchLab(lab.simType, lab.preset ?? null)}
-                className="btn-3d-primary flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#0284C7] via-[#2563EB] to-[#4F46E5] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                className="btn-3d-primary flex-1 min-w-[140px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#0284C7] via-[#2563EB] to-[#4F46E5] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
               >
-                <Play className="w-3.5 h-3.5 fill-white" />
+                <Play className="w-3.5 h-3.5 fill-white shrink-0" />
                 Chạy Lab ngay
               </button>
               {lab.sampleLessonId && (

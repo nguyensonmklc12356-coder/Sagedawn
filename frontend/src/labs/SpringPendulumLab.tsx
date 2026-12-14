@@ -279,9 +279,12 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
       ctx.closePath();
       ctx.fill();
 
-      ctx.font = "bold 12px 'JetBrains Mono', monospace";
-      const tx = dx >= 0 ? x2 + 6 : x2 - ctx.measureText(label).width - 6;
-      const ty = dy === 0 ? y2 + labelOffsetY : dy > 0 ? y2 + 14 : y2 - 6;
+      ctx.font = size.width < 480 ? "bold 11px 'JetBrains Mono', monospace" : "bold 12px 'JetBrains Mono', monospace";
+      const labelW = ctx.measureText(label).width;
+      const rawTx = dx >= 0 ? x2 + 6 : x2 - labelW - 6;
+      const tx = Math.max(8, Math.min(Math.max(8, size.width - labelW - 8), rawTx));
+      const rawTy = dy === 0 ? y2 + labelOffsetY : dy > 0 ? y2 + 14 : y2 - 6;
+      const ty = Math.max(14, Math.min(Math.max(14, size.height - 8), rawTy));
       ctx.fillText(label, tx, ty);
       ctx.restore();
     };
@@ -383,17 +386,19 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
       // SINGLE-FOCUS VIEW 1: MÔ HÌNH 2D & VECTƠ (100% CANVAS)
       // ============================================================
       if (viewFocus === "model2d") {
+        const isNarrow2d = w < 480;
         if (apparatus === "pendulum") {
           const alpha0Rad = (pendulumAngleDeg * Math.PI) / 180;
           const dampAmpAngle = isDampingActive ? alpha0Rad * Math.exp(-gamma * t) : alpha0Rad;
           const alpha = dampAmpAngle * Math.cos(phase);
-          const pivotX = w / 2;
+          const pivotX = isNarrow2d ? w * 0.64 : w / 2;
           const pivotY = 44;
-          const cordPx = Math.min(h - 110, Math.max(130, pendulumLen * 125));
+          const cordPx = Math.min(h - 110, Math.max(isNarrow2d ? 105 : 130, pendulumLen * (isNarrow2d ? 95 : 125)));
 
           // Ceiling support
+          const ceilW = isNarrow2d ? 110 : 180;
           ctx.fillStyle = "#475569";
-          ctx.fillRect(pivotX - 90, pivotY - 8, 180, 8);
+          ctx.fillRect(pivotX - ceilW / 2, pivotY - 8, ceilW, 8);
 
           // Equilibrium vertical axis
           ctx.save();
@@ -495,7 +500,7 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
             }
           }
         } else if (apparatus === "vertical") {
-          const cxV = w * 0.44;
+          const cxV = isNarrow2d ? w * 0.64 : w * 0.44;
           const ceilY = 38;
           const naturalPx = Math.max(54, h * 0.2);
           const naturalEndY = ceilY + naturalPx;
@@ -507,31 +512,37 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           const blockY = Math.max(ceilY + 42, Math.min(h - 46, eqY + normX * ampPx));
 
           // Ceiling
+          const ceilVW = isNarrow2d ? 100 : 150;
           ctx.fillStyle = "#475569";
-          ctx.fillRect(cxV - 75, ceilY - 8, 150, 8);
+          ctx.fillRect(cxV - ceilVW / 2, ceilY - 8, ceilVW, 8);
 
           // Vertical ruler scale
+          const rulerEndX = isNarrow2d ? w - 12 : w * 0.76;
           ctx.save();
           ctx.setLineDash([5, 4]);
           ctx.strokeStyle = "#94A3B8";
           ctx.beginPath();
-          ctx.moveTo(cxV + 30, naturalEndY);
-          ctx.lineTo(w * 0.76, naturalEndY);
+          ctx.moveTo(cxV + 26, naturalEndY);
+          ctx.lineTo(rulerEndX, naturalEndY);
           ctx.stroke();
 
           ctx.strokeStyle = "#10B981";
           ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(cxV + 30, eqY);
-          ctx.lineTo(w * 0.76, eqY);
+          ctx.moveTo(cxV + 26, eqY);
+          ctx.lineTo(rulerEndX, eqY);
           ctx.stroke();
           ctx.restore();
 
-          ctx.font = "bold 12px 'JetBrains Mono', monospace";
+          ctx.font = isNarrow2d ? "bold 10.5px 'JetBrains Mono', monospace" : "bold 12px 'JetBrains Mono', monospace";
           ctx.fillStyle = "#64748B";
-          ctx.fillText("Chiều dài tự nhiên l₀", cxV + 38, naturalEndY - 6);
+          ctx.fillText(isNarrow2d ? "l₀" : "Chiều dài tự nhiên l₀", cxV + (isNarrow2d ? 30 : 38), naturalEndY - 6);
           ctx.fillStyle = "#059669";
-          ctx.fillText(`VTCB O (Δl₀ = ${(deltaL0 * 100).toFixed(1)} cm)`, cxV + 38, eqY - 6);
+          ctx.fillText(
+            isNarrow2d ? `O (Δl₀=${(deltaL0 * 100).toFixed(1)})` : `VTCB O (Δl₀ = ${(deltaL0 * 100).toFixed(1)} cm)`,
+            cxV + (isNarrow2d ? 30 : 38),
+            eqY - 6
+          );
 
           // Spring coils
           ctx.strokeStyle = "#334155";
@@ -574,37 +585,40 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           }
 
           const isCompressed = deltaL0 + x < 0;
-          ctx.font = "bold 13px 'Be Vietnam Pro', sans-serif";
+          ctx.font = isNarrow2d ? "bold 11.5px 'Be Vietnam Pro', sans-serif" : "bold 13px 'Be Vietnam Pro', sans-serif";
           ctx.fillStyle = isCompressed ? "#DC2626" : "#059669";
           ctx.fillText(
             isCompressed ? "⚠ Lò xo đang bị NÉN (vượt lên trên l₀)" : "Trạng thái: Lò xo đang DÃN",
-            w * 0.56,
-            h - 24
+            isNarrow2d ? 12 : w * 0.56,
+            h - 18
           );
         } else {
           // Horizontal spring or resonance (SINGLE BIG APPARATUS)
-          const eqX = w * 0.54;
-          const trackY = h * 0.52;
-          const scalePx = Math.min(w * 0.3, 180) / Math.max(0.05, amplitude * (apparatus === "resonance" ? 1.8 : 1));
-          const blockX = Math.max(85, Math.min(w - 50, eqX + x * scalePx));
+          const eqX = isNarrow2d ? w * 0.58 : w * 0.54;
+          const trackY = isNarrow2d ? h * 0.62 : h * 0.52;
+          const scalePx = Math.min(w * (isNarrow2d ? 0.24 : 0.3), 180) / Math.max(0.05, amplitude * (apparatus === "resonance" ? 1.8 : 1));
+          const wallX = isNarrow2d ? 18 : 36;
+          const springStart = wallX + 12;
+          const blockX = Math.max(springStart + 38, Math.min(w - (isNarrow2d ? 34 : 50), eqX + x * scalePx));
 
           // Floor & Wall (rough textured amber track when friction/damping is active)
           ctx.fillStyle = "#475569";
-          ctx.fillRect(36, trackY - 58, 12, 116);
+          ctx.fillRect(wallX, trackY - 58, 12, 116);
+          const trackSpan = Math.max(80, w - springStart - (isNarrow2d ? 16 : 30));
           if (isDampingActive) {
             ctx.fillStyle = "#B45309";
-            ctx.fillRect(48, trackY + 27, w - 78, 6);
+            ctx.fillRect(springStart, trackY + 27, trackSpan, 6);
             ctx.strokeStyle = "#F59E0B";
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            for (let tx = 54; tx < w - 34; tx += 10) {
+            for (let tx = springStart + 6; tx < springStart + trackSpan - 4; tx += 10) {
               ctx.moveTo(tx, trackY + 27);
               ctx.lineTo(tx - 5, trackY + 34);
             }
             ctx.stroke();
           } else {
             ctx.fillStyle = "#CBD5E1";
-            ctx.fillRect(48, trackY + 28, w - 78, 4);
+            ctx.fillRect(springStart, trackY + 28, trackSpan, 4);
           }
 
           // Ruler, initial ±A0 reference & live decaying ±A(t) markers (non-overlapping)
@@ -615,7 +629,7 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           ctx.strokeStyle = "#10B981";
           ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(eqX, 46);
+          ctx.moveTo(eqX, isNarrow2d ? trackY - 54 : 46);
           ctx.lineTo(eqX, trackY + 78);
           ctx.stroke();
 
@@ -651,7 +665,6 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           }
 
           // Smooth metallic shaded coil spring
-          const springStart = 48;
           const springEnd = blockX - 28;
           const coils = 14;
           const span = Math.max(24, springEnd - springStart);
@@ -699,9 +712,9 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
             const vScale = 85 / Math.max(0.1, omega * Math.max(0.02, curA));
             const aScale = 85 / Math.max(0.2, omega * omega * Math.max(0.02, curA));
             drawArrow(blockX, trackY - 40, v * vScale, 0, "#10B981", `v = ${v.toFixed(2)} m/s`, -10);
-            drawArrow(blockX, trackY + 46, aAcc * aScale, 0, "#DC2626", `a = ${aAcc.toFixed(2)} m/s²`, 16);
+            drawArrow(blockX, trackY + 42, aAcc * aScale, 0, "#DC2626", `a = ${aAcc.toFixed(2)} m/s²`, 14);
             if (!isDampingActive) {
-              drawArrow(blockX, trackY + 76, (-k * x / Math.max(0.5, k * curA)) * 70, 0, "#2563EB", "F_kv", 14);
+              drawArrow(blockX, trackY + 64, (-k * x / Math.max(0.5, k * curA)) * 70, 0, "#2563EB", "F_kv", 13);
             } else if (Math.abs(v) > 0.015) {
               const fSign = v >= 0 ? -1 : 1;
               const fLen = Math.max(26, Math.min(72, (dampingGamma / 0.8) * 58 + 22));
@@ -715,14 +728,15 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
 
           if (apparatus === "resonance") {
             ctx.fillStyle = "#0F172A";
-            ctx.font = "bold 12.5px 'Be Vietnam Pro', sans-serif";
-            ctx.fillText(
-              isForcedResonance
+            ctx.font = isNarrow2d ? "bold 11px 'Be Vietnam Pro', sans-serif" : "bold 12.5px 'Be Vietnam Pro', sans-serif";
+            const resText = isNarrow2d
+              ? isForcedResonance
+                ? `Cưỡng bức f=${driveFreq.toFixed(2)}Hz · f₀=${f0.toFixed(2)}Hz → A=${(curA * 100).toFixed(1)}cm`
+                : `Tắt dần γ=${dampingGamma.toFixed(2)}/s: A₀=${(maxLinearAmp * 100).toFixed(1)}→${(curA * 100).toFixed(1)}cm`
+              : isForcedResonance
                 ? `Cưỡng bức f = ${driveFreq.toFixed(2)} Hz · f₀ = ${f0.toFixed(2)} Hz → Biên độ ổn định A = ${(curA * 100).toFixed(1)} cm`
-                : `Dao động tắt dần (γ = ${dampingGamma.toFixed(2)}/s): A₀ = ${(maxLinearAmp * 100).toFixed(1)} cm → A(t) = ${(curA * 100).toFixed(1)} cm`,
-              20,
-              28
-            );
+                : `Dao động tắt dần (γ = ${dampingGamma.toFixed(2)}/s): A₀ = ${(maxLinearAmp * 100).toFixed(1)} cm → A(t) = ${(curA * 100).toFixed(1)} cm`;
+            ctx.fillText(resText, isNarrow2d ? 10 : 20, isNarrow2d ? 22 : 28);
           }
         }
 
@@ -730,46 +744,58 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
         const wMaxHud = Math.max(0.0005, 0.5 * effK * Math.max(maxLinearAmp, curA) ** 2);
         const heatLoss = Math.max(0, wMaxHud - wTotal);
         const showLossBar = isDampingActive && !isForcedResonance;
-        const cardH = showLossBar ? 94 : 74;
-        const cardX = 16;
-        const cardY = apparatus === "resonance" ? 42 : 16;
+        const hudW = isNarrow2d ? Math.min(182, w - 32) : 218;
+        const cardH = showLossBar ? (isNarrow2d ? 78 : 94) : (isNarrow2d ? 62 : 74);
+        const cardX = isNarrow2d ? 10 : 16;
+        const cardY = apparatus === "resonance" ? (isNarrow2d ? 32 : 42) : (isNarrow2d ? 10 : 16);
         ctx.save();
         ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
         ctx.strokeStyle = showLossBar ? "#F59E0B" : "#CBD5E1";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(cardX, cardY, 218, cardH, 12);
+        ctx.roundRect(cardX, cardY, hudW, cardH, 12);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = "#0F172A";
-        ctx.font = "bold 11px 'Be Vietnam Pro', sans-serif";
-        ctx.fillText(`Chuyển hóa Cơ năng (W = ${wTotal.toFixed(3)} J)`, cardX + 10, cardY + 17);
+        ctx.font = isNarrow2d ? "bold 10px 'Be Vietnam Pro', sans-serif" : "bold 11px 'Be Vietnam Pro', sans-serif";
+        ctx.fillText(
+          isNarrow2d ? `Cơ năng (W=${wTotal.toFixed(2)}J)` : `Chuyển hóa Cơ năng (W = ${wTotal.toFixed(3)} J)`,
+          cardX + 9,
+          cardY + (isNarrow2d ? 15 : 17)
+        );
 
+        const barX = cardX + (isNarrow2d ? 33 : 38);
+        const barW = isNarrow2d ? Math.max(48, hudW - 86) : 114;
+        const valX = barX + barW + (isNarrow2d ? 5 : 6);
         const drawMiniBar = (label: string, val: number, color: string, by: number) => {
           ctx.fillStyle = "#475569";
-          ctx.font = "bold 10px 'JetBrains Mono', monospace";
-          ctx.fillText(label, cardX + 10, by + 9);
+          ctx.font = isNarrow2d ? "bold 9.5px 'JetBrains Mono', monospace" : "bold 10px 'JetBrains Mono', monospace";
+          ctx.fillText(label, cardX + 9, by + 9);
           ctx.fillStyle = "#E2E8F0";
           ctx.beginPath();
-          ctx.roundRect(cardX + 38, by + 1, 114, 9, 4);
+          ctx.roundRect(barX, by + 1, barW, isNarrow2d ? 8 : 9, 4);
           ctx.fill();
           ctx.fillStyle = color;
-          const bw = Math.max(2, Math.min(114, (val / wMaxHud) * 114));
+          const bw = Math.max(2, Math.min(barW, (val / wMaxHud) * barW));
           ctx.beginPath();
-          ctx.roundRect(cardX + 38, by + 1, bw, 9, 4);
+          ctx.roundRect(barX, by + 1, bw, isNarrow2d ? 8 : 9, 4);
           ctx.fill();
           ctx.fillStyle = "#0F172A";
-          ctx.fillText(`${val.toFixed(2)}J`, cardX + 158, by + 9);
+          ctx.fillText(`${val.toFixed(2)}J`, valX, by + 9);
         };
-        drawMiniBar("Wđ", wKin, "#10B981", cardY + 26);
-        drawMiniBar("Wt", wPot, "#2563EB", cardY + 46);
+        const rowStep = isNarrow2d ? 17 : 20;
+        const firstBarY = cardY + (isNarrow2d ? 22 : 26);
+        drawMiniBar("Wđ", wKin, "#10B981", firstBarY);
+        drawMiniBar("Wt", wPot, "#2563EB", firstBarY + rowStep);
         if (showLossBar) {
-          drawMiniBar("Q_ms", heatLoss, "#D97706", cardY + 66);
+          drawMiniBar("Qms", heatLoss, "#D97706", firstBarY + rowStep * 2);
         }
 
         // Angular frequency speed badge card right below Energy HUD
-        const wCardY = cardY + cardH + 10;
+        const wCardY = cardY + cardH + (isNarrow2d ? 7 : 10);
+        const wCardW = isNarrow2d ? hudW : 212;
+        const wCardH = isNarrow2d ? 52 : 64;
         const vMaxCur = omega * curA;
         const paceLabel = omega < 4.5 ? "Chậm" : omega < 10.5 ? "Vừa" : "Nhanh";
         const paceClr = omega < 4.5 ? "#0284C7" : omega < 10.5 ? "#059669" : "#E11D48";
@@ -777,29 +803,38 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
         ctx.strokeStyle = "#C7D2FE";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(cardX, wCardY, 212, 64, 12);
+        ctx.roundRect(cardX, wCardY, wCardW, wCardH, 12);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = "#312E81";
-        ctx.font = "bold 11px 'Be Vietnam Pro', sans-serif";
-        ctx.fillText(`Tần số góc ω = ${omega.toFixed(2)} rad/s`, cardX + 10, wCardY + 17);
+        ctx.font = isNarrow2d ? "bold 10px 'Be Vietnam Pro', sans-serif" : "bold 11px 'Be Vietnam Pro', sans-serif";
+        ctx.fillText(
+          isNarrow2d ? `ω = ${omega.toFixed(2)} rad/s` : `Tần số góc ω = ${omega.toFixed(2)} rad/s`,
+          cardX + 9,
+          wCardY + (isNarrow2d ? 15 : 17)
+        );
         ctx.fillStyle = paceClr;
-        ctx.font = "bold 10px 'Be Vietnam Pro', sans-serif";
-        ctx.fillText(paceLabel, cardX + 166, wCardY + 17);
+        ctx.font = isNarrow2d ? "bold 9.5px 'Be Vietnam Pro', sans-serif" : "bold 10px 'Be Vietnam Pro', sans-serif";
+        ctx.fillText(paceLabel, cardX + wCardW - (isNarrow2d ? 40 : 46), wCardY + (isNarrow2d ? 15 : 17));
 
+        const wBarW = wCardW - 18;
         ctx.fillStyle = "#E2E8F0";
         ctx.beginPath();
-        ctx.roundRect(cardX + 10, wCardY + 25, 192, 7, 3.5);
+        ctx.roundRect(cardX + 9, wCardY + (isNarrow2d ? 21 : 25), wBarW, isNarrow2d ? 6 : 7, 3.5);
         ctx.fill();
         ctx.fillStyle = paceClr;
         ctx.beginPath();
-        ctx.roundRect(cardX + 10, wCardY + 25, Math.max(10, Math.min(192, (omega / 20) * 192)), 7, 3.5);
+        ctx.roundRect(cardX + 9, wCardY + (isNarrow2d ? 21 : 25), Math.max(10, Math.min(wBarW, (omega / 20) * wBarW)), isNarrow2d ? 6 : 7, 3.5);
         ctx.fill();
 
         ctx.fillStyle = "#475569";
-        ctx.font = "600 10px 'JetBrains Mono', monospace";
-        ctx.fillText(`T=${(2 * Math.PI / Math.max(0.1, omega)).toFixed(2)}s · v_max=${vMaxCur.toFixed(2)} m/s`, cardX + 10, wCardY + 50);
+        ctx.font = isNarrow2d ? "600 9px 'JetBrains Mono', monospace" : "600 10px 'JetBrains Mono', monospace";
+        ctx.fillText(
+          `T=${(2 * Math.PI / Math.max(0.1, omega)).toFixed(2)}s · vmax=${vMaxCur.toFixed(2)}m/s`,
+          cardX + 9,
+          wCardY + (isNarrow2d ? 42 : 50)
+        );
         ctx.restore();
       }
 
@@ -807,9 +842,10 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
       // SINGLE-FOCUS VIEW 2: ĐƯỜNG TRÒN PHA (100% CANVAS)
       // ============================================================
       if (viewFocus === "phase") {
+        const isNarrowPhase = w < 480;
         const cx = w / 2;
-        const cy = h * 0.48;
-        const R = Math.max(60, Math.min(w, h) * 0.31);
+        const cy = isNarrowPhase ? h * 0.54 : h * 0.48;
+        const R = Math.max(52, Math.min(w, h) * (isNarrowPhase ? 0.27 : 0.31));
 
         ctx.strokeStyle = "#CBD5E1";
         ctx.lineWidth = 2;
@@ -905,32 +941,47 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
         ctx.restore();
 
         ctx.fillStyle = "#0F172A";
-        ctx.font = "bold 13px 'JetBrains Mono', monospace";
-        ctx.fillText(`+A`, cx + R + 10, cy + 5);
-        ctx.fillText(`-A`, cx - R - 28, cy + 5);
-        ctx.fillText(
-          `x = ${(x * 100).toFixed(1)} cm · Pha Φ = ${(((phase * 180) / Math.PI) % 360).toFixed(0)}° · ω = ${omega.toFixed(2)} rad/s (v_max = ${(omega * curA).toFixed(2)} m/s)`,
-          20,
-          28
-        );
+        ctx.font = isNarrowPhase ? "bold 11.5px 'JetBrains Mono', monospace" : "bold 13px 'JetBrains Mono', monospace";
+        ctx.fillText(`+A`, cx + R + 8, cy + 5);
+        ctx.fillText(`-A`, cx - R - 24, cy + 5);
+        if (isNarrowPhase) {
+          ctx.font = "bold 11px 'JetBrains Mono', monospace";
+          ctx.fillText(
+            `x = ${(x * 100).toFixed(1)} cm · Φ = ${(((phase * 180) / Math.PI) % 360).toFixed(0)}°`,
+            12,
+            20
+          );
+          ctx.fillText(
+            `ω = ${omega.toFixed(2)} rad/s · v_max = ${(omega * curA).toFixed(2)} m/s`,
+            12,
+            36
+          );
+        } else {
+          ctx.fillText(
+            `x = ${(x * 100).toFixed(1)} cm · Pha Φ = ${(((phase * 180) / Math.PI) % 360).toFixed(0)}° · ω = ${omega.toFixed(2)} rad/s (v_max = ${(omega * curA).toFixed(2)} m/s)`,
+            20,
+            28
+          );
+        }
       }
 
       // ============================================================
       // SINGLE-FOCUS VIEW 3: ĐỒ THỊ x - v - a KẾT HỢP CƠ NĂNG Wđ - Wt (SYNCHRONIZED)
       // ============================================================
       if (viewFocus === "graph") {
-        const padL = 56;
-        const padR = 24;
+        const isNarrowGraph = w < 460;
+        const padL = isNarrowGraph ? 38 : 56;
+        const padR = isNarrowGraph ? 12 : 24;
         const plotW = Math.max(120, w - padL - padR);
 
         // Top Panel (54%): x(t), v(t), a(t)
         const topZeroY = h * 0.28;
-        const topAmpPx = h * 0.2;
+        const topAmpPx = h * 0.19;
 
         // Bottom Panel (42%): Wđ(t), Wt(t), W(t) on the EXACT SAME time axis!
-        const eTopY = h * 0.58;
-        const eBotY = h - 26;
-        const eHeight = Math.max(60, eBotY - eTopY);
+        const eTopY = isNarrowGraph ? h * 0.60 : h * 0.58;
+        const eBotY = h - 22;
+        const eHeight = Math.max(56, eBotY - eTopY);
 
         // Subtle Panel Dividers & Axes
         ctx.fillStyle = "#F8FAFC";
@@ -1045,34 +1096,54 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
         }
 
         // Legends
-        ctx.font = "bold 11.5px 'Be Vietnam Pro', sans-serif";
-        ctx.fillStyle = "#F97316";
-        ctx.fillText("━━ Li độ x(t)", 64, 24);
-        ctx.fillStyle = "#10B981";
-        ctx.fillText("━━ Vận tốc v(t)", 168, 24);
-        ctx.fillStyle = "#DC2626";
-        ctx.fillText("━━ Gia tốc a(t)", 280, 24);
+        if (isNarrowGraph) {
+          ctx.font = "bold 10.5px 'Be Vietnam Pro', sans-serif";
+          ctx.fillStyle = "#F97316";
+          ctx.fillText("━━ x(t)", padL, 20);
+          ctx.fillStyle = "#10B981";
+          ctx.fillText("━━ v(t)", padL + 68, 20);
+          ctx.fillStyle = "#DC2626";
+          ctx.fillText("━━ a(t)", padL + 136, 20);
 
-        ctx.fillStyle = "#0F172A";
-        ctx.fillText("Cơ năng đồng bộ theo t (chu kì T/2):", 64, eTopY - 14);
-        ctx.fillStyle = "#10B981";
-        ctx.fillText("━━ Wđ(t)", 295, eTopY - 14);
-        ctx.fillStyle = "#2563EB";
-        ctx.fillText("━━ Wt(t)", 370, eTopY - 14);
-        ctx.fillStyle = "#EA580C";
-        ctx.fillText("- - W = Wđ + Wt", 442, eTopY - 14);
+          ctx.fillStyle = "#0F172A";
+          ctx.fillText("Cơ năng theo t (chu kì T/2):", padL, eTopY - 24);
+          ctx.fillStyle = "#10B981";
+          ctx.fillText("━━ Wđ(t)", padL, eTopY - 10);
+          ctx.fillStyle = "#2563EB";
+          ctx.fillText("━━ Wt(t)", padL + 74, eTopY - 10);
+          ctx.fillStyle = "#EA580C";
+          ctx.fillText("- - W = Wđ+Wt", padL + 148, eTopY - 10);
+        } else {
+          ctx.font = "bold 11.5px 'Be Vietnam Pro', sans-serif";
+          ctx.fillStyle = "#F97316";
+          ctx.fillText("━━ Li độ x(t)", 64, 24);
+          ctx.fillStyle = "#10B981";
+          ctx.fillText("━━ Vận tốc v(t)", 168, 24);
+          ctx.fillStyle = "#DC2626";
+          ctx.fillText("━━ Gia tốc a(t)", 280, 24);
+
+          ctx.fillStyle = "#0F172A";
+          ctx.fillText("Cơ năng đồng bộ theo t (chu kì T/2):", 64, eTopY - 14);
+          ctx.fillStyle = "#10B981";
+          ctx.fillText("━━ Wđ(t)", 295, eTopY - 14);
+          ctx.fillStyle = "#2563EB";
+          ctx.fillText("━━ Wt(t)", 370, eTopY - 14);
+          ctx.fillStyle = "#EA580C";
+          ctx.fillText("- - W = Wđ + Wt", 442, eTopY - 14);
+        }
       }
 
       // ============================================================
       // SINGLE-FOCUS VIEW 4: CƠ NĂNG Wđ - Wt & ĐỒ THỊ PARABOL THEO LI ĐỘ x
       // ============================================================
       if (viewFocus === "energy") {
+        const isNarrowEnergy = w < 480;
         const wMax = Math.max(0.0005, 0.5 * effK * Math.max(maxLinearAmp, curA) ** 2);
         const effAmp = Math.max(0.005, curA);
 
-        // Left 54%: Parabolic Energy vs Displacement W(x)
-        const gx0 = 56;
-        const gxSpan = Math.max(160, w * 0.52 - 70);
+        // Left 50-54%: Parabolic Energy vs Displacement W(x)
+        const gx0 = isNarrowEnergy ? 24 : 56;
+        const gxSpan = isNarrowEnergy ? Math.max(106, w * 0.46 - 24) : Math.max(160, w * 0.52 - 70);
         const gMidX = gx0 + gxSpan / 2;
         const gTopY = 50;
         const gBotY = h - 46;
@@ -1151,19 +1222,19 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
         ctx.fill();
 
         ctx.fillStyle = "#0F172A";
-        ctx.font = "bold 12px 'Be Vietnam Pro', sans-serif";
-        ctx.fillText("Đồ thị Cơ năng theo li độ x", gx0, 26);
-        ctx.font = "bold 11px 'JetBrains Mono', monospace";
+        ctx.font = isNarrowEnergy ? "bold 11px 'Be Vietnam Pro', sans-serif" : "bold 12px 'Be Vietnam Pro', sans-serif";
+        ctx.fillText(isNarrowEnergy ? "Cơ năng W(x)" : "Đồ thị Cơ năng theo li độ x", isNarrowEnergy ? 12 : gx0, 26);
+        ctx.font = isNarrowEnergy ? "bold 10px 'JetBrains Mono', monospace" : "bold 11px 'JetBrains Mono', monospace";
         ctx.fillStyle = "#64748B";
         ctx.fillText("-A", gMidX - gxSpan * 0.45 - 8, gBotY + 18);
         ctx.fillText("O", gMidX - 4, gBotY + 18);
         ctx.fillText("+A", gMidX + gxSpan * 0.45 - 8, gBotY + 18);
         ctx.fillStyle = "#EA580C";
-        ctx.fillText(`W = ${wTotal.toFixed(3)} J`, gx0 + 4, Math.max(38, wLineY - 6));
+        ctx.fillText(`W = ${wTotal.toFixed(isNarrowEnergy ? 2 : 3)} J`, gx0 + 2, Math.max(38, wLineY - 6));
 
         // Right 44%: Live Instantaneous Energy Bars + Heat Loss (when damped)
-        const rightX0 = w * 0.57;
-        const rightW = w - rightX0 - 24;
+        const rightX0 = isNarrowEnergy ? w * 0.53 : w * 0.57;
+        const rightW = Math.max(108, w - rightX0 - (isNarrowEnergy ? 8 : 24));
         const baseY = h - 46;
         const maxBarH = h - 115;
         const qHeat = Math.max(0, wMax - wTotal);
@@ -1172,7 +1243,7 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
             { label: "Wđ", sub: `${wMax > 0 ? ((wKin / wMax) * 100).toFixed(0) : 0}%`, val: wKin, color: "#10B981" },
             { label: "Wt", sub: `${wMax > 0 ? ((wPot / wMax) * 100).toFixed(0) : 0}%`, val: wPot, color: "#2563EB" },
             { label: "W(t)", sub: `${wMax > 0 ? ((wTotal / wMax) * 100).toFixed(0) : 0}%`, val: wTotal, color: "#EA580C" },
-            { label: "Q_ms", sub: `${wMax > 0 ? ((qHeat / wMax) * 100).toFixed(0) : 0}%`, val: qHeat, color: "#B45309" },
+            { label: "Qms", sub: `${wMax > 0 ? ((qHeat / wMax) * 100).toFixed(0) : 0}%`, val: qHeat, color: "#B45309" },
           ]
           : [
             { label: "Wđ", sub: `${wTotal > 0 ? ((wKin / wTotal) * 100).toFixed(0) : 0}%`, val: wKin, color: "#10B981" },
@@ -1181,8 +1252,8 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           ];
         const colW = rightW / bars.length;
         bars.forEach((b, i) => {
-          const bx = rightX0 + i * colW + colW * 0.22;
-          const bw = Math.min(64, colW * 0.56);
+          const bx = rightX0 + i * colW + colW * 0.2;
+          const bw = Math.min(64, colW * 0.6);
           const bh = Math.max(4, Math.min(maxBarH, (b.val / wMax) * maxBarH));
           ctx.fillStyle = b.color;
           ctx.beginPath();
@@ -1190,13 +1261,13 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           ctx.fill();
 
           ctx.fillStyle = "#0F172A";
-          ctx.font = "bold 11px 'JetBrains Mono', monospace";
-          ctx.fillText(`${b.val.toFixed(3)}J`, bx - 2, baseY - bh - 8);
+          ctx.font = isNarrowEnergy ? "bold 9.5px 'JetBrains Mono', monospace" : "bold 11px 'JetBrains Mono', monospace";
+          ctx.fillText(isNarrowEnergy ? `${b.val.toFixed(2)}` : `${b.val.toFixed(3)}J`, bx - 2, baseY - bh - 7);
           ctx.fillStyle = "#475569";
-          ctx.fillText(b.sub, bx + bw / 2 - 12, baseY - bh - 23);
+          ctx.fillText(b.sub, bx + bw / 2 - (isNarrowEnergy ? 9 : 12), baseY - bh - (isNarrowEnergy ? 19 : 23));
           ctx.fillStyle = "#0F172A";
-          ctx.font = "bold 12px 'Be Vietnam Pro', sans-serif";
-          ctx.fillText(b.label, bx + bw / 2 - 9, baseY + 18);
+          ctx.font = isNarrowEnergy ? "bold 10.5px 'Be Vietnam Pro', sans-serif" : "bold 12px 'Be Vietnam Pro', sans-serif";
+          ctx.fillText(b.label, bx + bw / 2 - (isNarrowEnergy ? 8 : 9), baseY + 18);
         });
       }
 
@@ -1484,7 +1555,7 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
       }
       strip={
         <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 shrink-0">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-start sm:items-center gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
             <Activity className="w-4 h-4 text-blue-600 shrink-0" />
             <div ref={narrationRef} className="font-medium leading-snug text-slate-700">
               Chế độ chạy liên tục: Vectơ Xanh lá là vận tốc v⃗ · Vectơ Đỏ là gia tốc a⃗ (luôn hướng về O). Nhấn Dừng để phân tích chi tiết.
@@ -1538,9 +1609,9 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
               </div>
             ) : (
               <>
-                <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block touch-none" />
+                <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block touch-pan-y" />
                 {viewFocus === "model2d" && (
-                  <div className="pointer-events-none absolute top-3 right-3 flex items-center gap-3 px-3 py-1.5 rounded-xl bg-white/95 border border-slate-200 text-[11px] font-semibold text-slate-700 shadow-xs flex-wrap max-w-[60%] justify-end">
+                  <div className="pointer-events-none hidden sm:flex absolute top-3 right-3 items-center gap-3 px-3 py-1.5 rounded-xl bg-white/95 border border-slate-200 text-[11px] font-semibold text-slate-700 shadow-xs flex-wrap max-w-[60%] justify-end">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                       v (Vận tốc)
@@ -1569,12 +1640,12 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
       }
       controls={
         <>
-          <div className="border-t border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-[200px]">
-              <span className="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-mono-num font-bold">
+          <div className="border-t border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 min-w-0">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto sm:min-w-[200px] min-w-0">
+              <span className="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-mono-num font-bold shrink-0">
                 ω (rad/s)
               </span>
-              <div>
+              <div className="min-w-0">
                 <div className="text-xs font-bold text-slate-900">
                   {isForcedResonance ? "Tần số góc ngoại lực ω" : "Tần số góc dao động ω"} ={" "}
                   <span className="text-indigo-700 font-mono-num">{activeOmega.toFixed(2)} rad/s</span>
@@ -1589,7 +1660,7 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 min-w-[180px] max-w-md flex items-center gap-2.5">
+            <div className="w-full sm:flex-1 sm:min-w-[180px] min-w-0 max-w-md flex items-center gap-2.5">
               <span className="text-[10px] font-semibold text-sky-700 shrink-0">Chậm</span>
               <input
                 type="range"
@@ -1632,7 +1703,7 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-center shrink-0">
+          <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center shrink-0">
         {apparatus === "pendulum" ? (
           <>
             <label className="block space-y-1">

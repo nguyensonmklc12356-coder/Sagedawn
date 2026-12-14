@@ -151,7 +151,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       data-testid="onboarding-modal"
       className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-6 text-slate-900 space-y-5 my-auto">
+      <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0">
         <div className="flex items-start gap-3">
           <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-md shrink-0">
             <Sparkles className="w-5 h-5" />
@@ -178,7 +178,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
               Khối lớp đang theo học / giảng dạy
             </span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {([10, 11, 12] as const).map((g) => (
                 <button
                   key={g}
@@ -202,7 +202,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
               Vai trò
             </span>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {(
                 [
                   { id: "student", label: "Học sinh" },
@@ -262,7 +262,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </label>
           </div>
 
-          <div className="pt-2 flex items-center gap-2.5">
+          <div className="pt-2 flex flex-wrap items-center gap-2.5">
             <button
               type="submit"
               disabled={busy}

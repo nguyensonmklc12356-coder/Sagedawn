@@ -34,6 +34,7 @@ import { ExamHubView } from "./components/ExamHubView";
 import { FpsMonitor } from "./components/FpsMonitor";
 import { GlobalSearchBar } from "./components/GlobalSearchBar";
 import { LessonListView } from "./components/LessonListView";
+import { MobileBottomNav, MobileNavTabId } from "./components/MobileBottomNav";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
 import { SubjectView } from "./components/SubjectView";
@@ -671,6 +672,25 @@ function AppShell() {
 
   const isOverlayTopbar = step === "welcome";
 
+  const activeMobileTab: MobileNavTabId | null =
+    step === "achievements" || showAchievements
+      ? "achievements"
+      : step === "welcome"
+        ? "welcome"
+        : step === "exam"
+          ? "exam"
+          : step === "sim_gallery" ||
+              step === "sandbox" ||
+              ((step === "lessons" || step === "subjects") && studyMode === "simulation") ||
+              (step === "workspace" && workspaceInitialMode === "lab")
+            ? "simulation"
+            : ((step === "lessons" || step === "subjects") && studyMode === "theory") ||
+                (step === "workspace" &&
+                  workspaceInitialMode !== "practice" &&
+                  workspaceInitialMode !== "lab")
+              ? "theory"
+              : null;
+
   const sidebarContent = (
     <div className="flex flex-col justify-between h-full min-h-[608px] pt-0 pb-0 px-3 select-none relative overflow-x-hidden">
       <div
@@ -788,12 +808,12 @@ function AppShell() {
       <div className="flex-1 min-w-0 flex flex-col relative">
         {/* Top Floating Translucent Search, PWA & Auth Bar */}
         <header
-          className={`z-40 h-16 px-3 sm:px-7 flex items-center justify-between gap-2 sm:gap-4 ${isOverlayTopbar
+          className={`z-40 h-16 px-2.5 sm:px-7 flex items-center justify-between gap-1.5 sm:gap-4 ${isOverlayTopbar
             ? "absolute top-0 inset-x-0"
             : "sticky top-0 bg-[#E6ECFF]/85 backdrop-blur-md border-b border-white/60"
             }`}
         >
-          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -861,7 +881,7 @@ function AppShell() {
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 text-xs text-slate-700 space-y-2.5 z-50">
+                <div className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 text-xs text-slate-700 space-y-2.5 z-50">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
@@ -904,7 +924,7 @@ function AppShell() {
               data-testid="open-profile-page-btn"
               onClick={openProfilePage}
               title="Trang Hồ sơ cá nhân & Tùy chỉnh Avatar/Banner"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${
+              className={`inline-flex items-center justify-center gap-1.5 w-9 h-9 p-0 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-full text-xs font-bold shrink-0 ${
                 step === "profile"
                   ? "btn-3d-primary bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white"
                   : isOverlayTopbar
@@ -921,7 +941,7 @@ function AppShell() {
               type="button"
               data-testid="auth-profile-trigger"
               onClick={() => setShowAuthModal(true)}
-              className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full max-w-[165px] ${isOverlayTopbar
+              className={`inline-flex items-center justify-center gap-0 w-9 h-9 p-0 sm:w-auto sm:h-auto sm:gap-1.5 sm:pl-1 sm:pr-2.5 sm:py-1 rounded-full max-w-[165px] shrink-0 ${isOverlayTopbar
                 ? "pill-3d-glass text-[#0F2152]"
                 : "bg-slate-100 border border-slate-200 text-slate-800 hover:bg-slate-200 transition-colors"
                 }`}
@@ -940,7 +960,7 @@ function AppShell() {
               <span className="hidden sm:inline text-xs font-bold truncate">
                 {authLoading ? "..." : user ? user.full_name : "Đăng nhập"}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 opacity-90 shrink-0" />
+              <ChevronDown className="hidden sm:inline w-3.5 h-3.5 opacity-90 shrink-0" />
             </button>
           </div>
         </header>
@@ -968,7 +988,7 @@ function AppShell() {
           </div>
         )}
 
-        <main className="flex-1 min-w-0">
+        <main className="flex-1 min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
           {step === "welcome" && (
             <WelcomeView
               grade={grade}
@@ -1274,6 +1294,32 @@ function AppShell() {
             )}
           </Suspense>
         </main>
+
+        <MobileBottomNav
+          activeTab={activeMobileTab}
+          onSelectHome={() => {
+            setShowAchievements(false);
+            setStep("welcome");
+            setMobileMenuOpen(false);
+            pushPath("/");
+          }}
+          onSelectTheory={() => {
+            setShowAchievements(false);
+            navigateToStudyMode("theory");
+          }}
+          onSelectSimulation={() => {
+            setShowAchievements(false);
+            navigateToStudyMode("simulation");
+          }}
+          onSelectExam={() => {
+            setShowAchievements(false);
+            openExamHub();
+          }}
+          onSelectAchievements={() => {
+            setShowAchievements(false);
+            openAchievementsPage();
+          }}
+        />
       </div>
 
       {/* Achievements Modal */}
@@ -1310,7 +1356,7 @@ function AppShell() {
             </div>
             <div>
               <div className="text-xs font-bold text-slate-500 mb-2">Chọn khối lớp</div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {([10, 11, 12, "all"] as GradeFilter[]).map((g) => (
                   <button
                     key={String(g)}

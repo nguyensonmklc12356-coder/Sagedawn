@@ -260,9 +260,9 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
       : 0;
 
   return (
-    <div className="max-w-[1320px] mx-auto px-4 sm:px-7 py-5 space-y-4">
+    <div className="max-w-[1320px] mx-auto px-3 sm:px-7 py-5 space-y-4 min-w-0">
       {/* SUNLIT DAYLIGHT GLASS SUBJECT HERO BANNER */}
-      <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-r from-[#F7FAFF] via-[#EEF5FF] to-[#E2EEFF] border border-white text-[#0F2152] shadow-[0_12px_30px_rgba(59,130,246,0.12)] px-5 sm:px-7 py-5 min-h-[218px] flex flex-col justify-center">
+      <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-r from-[#F7FAFF] via-[#EEF5FF] to-[#E2EEFF] border border-white text-[#0F2152] shadow-[0_12px_30px_rgba(59,130,246,0.12)] px-4 sm:px-7 py-5 min-h-[218px] flex flex-col justify-center min-w-0">
         <img
           src={meta.bannerImg}
           alt={meta.name}
@@ -324,7 +324,7 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
               ))}
             </div>
 
-            <div className="inline-flex items-center p-0.5 rounded-full bg-white/95 border border-indigo-100 shadow-2xs gap-0.5">
+            <div className="inline-flex flex-wrap items-center p-0.5 rounded-2xl sm:rounded-full bg-white/95 border border-indigo-100 shadow-2xs gap-0.5 max-w-full">
               <button
                 type="button"
                 onClick={() => onStudyModeChange("theory")}
@@ -424,7 +424,7 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
           {studyMode === "practice" && (
             <>
               <span className="h-5 w-px bg-indigo-100 mx-0.5 hidden sm:inline-block" />
-              <div className="inline-flex items-center p-0.5 rounded-full bg-indigo-50/90 border border-indigo-100 gap-0.5">
+              <div className="inline-flex flex-wrap items-center p-0.5 rounded-2xl sm:rounded-full bg-indigo-50/90 border border-indigo-100 gap-0.5 max-w-full">
                 {DIFFICULTY_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -443,8 +443,8 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[240px]">
-          <div className="relative flex-1 sm:w-56">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-initial justify-end sm:min-w-[240px] min-w-0">
+          <div className="relative flex-1 min-w-0 sm:w-56">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -597,7 +597,7 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
           )}
 
           {/* RIGHT 8 COLS: NUMBERED LESSON CARDS */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 space-y-4 min-w-0">
             {displayedGroups.map((group) => {
               const isCollapsed = selectedChapterKey === "all" && !!collapsedAllView[group.key];
               return (
@@ -606,7 +606,7 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
                   className="bg-white/95 rounded-[24px] border border-white shadow-[0_12px_32px_rgba(49,62,130,0.08)] overflow-hidden"
                 >
                   {/* Group Header */}
-                  <div className="px-5 py-3.5 border-b border-indigo-100/80 flex items-center justify-between gap-3 bg-gradient-to-r from-[#F7F9FF] to-white">
+                  <div className="px-4 sm:px-5 py-3.5 border-b border-indigo-100/80 flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-gradient-to-r from-[#F7F9FF] to-white">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
                         <Layers className="w-4 h-4" />
@@ -720,7 +720,7 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
                             </div>
 
                             {/* Right Actions */}
-                            <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
+                            <div className="flex flex-wrap items-center gap-2 shrink-0 pl-0 sm:pl-0">
                               {studyMode === "theory" ? (
                                 <>
                                   <button

@@ -250,9 +250,9 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-5">
+    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
       {/* Header & Filters */}
-      <section className="glass-card-3d rounded-[24px] p-5 sm:p-6 space-y-4">
+      <section className="glass-card-3d rounded-[24px] p-4 sm:p-6 space-y-4 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -332,7 +332,7 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[210px] max-w-md">
+            <div className="relative w-full sm:flex-1 sm:min-w-[210px] max-w-md min-w-0">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -379,20 +379,20 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
                 Tổng quan thành tích luyện đề
               </h2>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center min-w-0">
                 <div className="text-[11px] text-slate-500">Đã nộp</div>
                 <div className="font-display font-extrabold text-xl text-indigo-700 font-mono-num">
                   {analytics.total_attempts}
                 </div>
               </div>
-              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center">
+              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center min-w-0">
                 <div className="text-[11px] text-slate-500">Trung bình</div>
                 <div className="font-display font-extrabold text-xl text-blue-700 font-mono-num">
                   {analytics.average_score.toFixed(2)}
                 </div>
               </div>
-              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center">
+              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center min-w-0">
                 <div className="text-[11px] text-slate-500">Cao nhất</div>
                 <div className="font-display font-extrabold text-xl text-emerald-600 font-mono-num">
                   {analytics.best_score.toFixed(2)}
@@ -490,9 +490,9 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
               <div
                 key={ex.id}
                 data-exam-slug={ex.slug}
-                className="glass-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4"
+                className="glass-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0"
               >
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 min-w-0">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${subMeta.badge}`}>
@@ -562,7 +562,7 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
                       disabled={Boolean(isBusy)}

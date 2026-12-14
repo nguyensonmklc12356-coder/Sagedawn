@@ -234,7 +234,7 @@ export const LabContainer: React.FC<LabContainerProps> = ({
   return (
     <div className="flex flex-col h-full min-h-0 bg-white overflow-hidden">
       {/* Compact Preset & Save Toolbar */}
-      <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2 shrink-0 min-w-0">
         <button
           type="button"
           onClick={() => setShowSavedDrawer((v) => !v)}
@@ -333,14 +333,14 @@ export const LabContainer: React.FC<LabContainerProps> = ({
             value={saveTitle}
             onChange={(e) => setSaveTitle(e.target.value)}
             placeholder="Tên kịch bản (VD: Cộng hưởng f = f₀, Giao thoa Y-âng 650nm...)"
-            className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+            className="w-full sm:flex-1 sm:min-w-[200px] min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
           />
           <input
             type="text"
             value={saveDesc}
             onChange={(e) => setSaveDesc(e.target.value)}
             placeholder="Ghi chú ngắn"
-            className="w-40 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+            className="w-full sm:w-40 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
           />
           <button
             type="submit"

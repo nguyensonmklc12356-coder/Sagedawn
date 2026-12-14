@@ -273,7 +273,7 @@ export const CubicFunctionLab: React.FC<CubicFunctionLabProps> = ({
             <strong className="text-blue-700">Phân tích tức thời:</strong> {extremaInfo}
           </div>
 
-          <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-2 sm:grid-cols-5 gap-3 shrink-0">
+          <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 shrink-0 min-w-0">
             {[
               { label: "a", val: a, min: -2, max: 2, step: 0.5, set: setA },
               { label: "b", val: b, min: -4, max: 4, step: 0.5, set: setB },

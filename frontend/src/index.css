@@ -25,6 +25,18 @@
   h4 {
     font-family: "Plus Jakarta Sans", sans-serif;
   }
+
+  input[type="range"] {
+    min-height: 28px;
+    touch-action: pan-y;
+    cursor: pointer;
+  }
+
+  @media (pointer: coarse) {
+    input[type="range"] {
+      min-height: 36px;
+    }
+  }
 }
 
 /* Skip offscreen layout & paint work when scrolling long lesson/quiz/search lists */
@@ -40,13 +52,29 @@
 
 .katex-display {
   margin: 0.75rem 0;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   padding: 0.65rem 1rem;
   background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
   border: 1px solid #bfdbfe;
   border-left: 4px solid #2563eb;
   border-radius: 0.75rem;
+}
+
+.katex {
+  max-width: 100%;
+}
+
+.katex .katex-html {
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.katex-display > .katex,
+.katex-display .katex-html {
+  max-width: none;
 }
 
 @keyframes slideEnter {

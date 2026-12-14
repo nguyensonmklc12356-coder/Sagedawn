@@ -57,13 +57,13 @@ export const TrueFalseMatrixInput: React.FC<TrueFalseMatrixInputProps> = ({
           return (
             <div
               key={sIdx}
-              className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors ${rowTone}`}
+              className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0 transition-colors ${rowTone}`}
             >
               <div className="flex items-start gap-2 min-w-0 flex-1">
                 <span className="font-mono-num font-bold text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800 shrink-0 mt-0.5">
                   {String.fromCharCode(97 + sIdx)})
                 </span>
-                <MathText text={stmt} className="flex-1 min-w-0 !text-sm" />
+                <MathText text={stmt} className="flex-1 min-w-0 break-words !text-[15px] leading-relaxed" />
               </div>
 
               <div className="flex items-center gap-2 shrink-0 flex-wrap">

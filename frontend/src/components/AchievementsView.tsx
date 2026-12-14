@@ -279,9 +279,9 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
   };
 
   return (
-    <div className="max-w-[1320px] mx-auto px-4 sm:px-7 py-6 space-y-6">
+    <div className="max-w-[1320px] mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
       {/* 1. HERO: STREAK & PERSONAL ACHIEVEMENT OVERVIEW */}
-      <section className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#112365] via-[#2740B0] to-[#4F46E5] text-white p-5 sm:p-7 relative overflow-hidden">
+      <section className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#112365] via-[#2740B0] to-[#4F46E5] text-white p-4 sm:p-7 relative overflow-hidden min-w-0">
         <div
           className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-35"
           style={{ background: "radial-gradient(circle, #FBBF24 0%, transparent 70%)" }}
@@ -342,8 +342,8 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
           </div>
 
           {/* 4 Personal KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-3 shrink-0 xl:w-[370px]">
-            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-3 shrink-0 xl:w-[370px] min-w-0">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5 min-w-0 break-words">
               <div className="flex items-center gap-1.5 text-[11px] text-amber-200 font-bold">
                 <Flame className="w-3.5 h-3.5 text-amber-300" />
                 Chuỗi hiện tại
@@ -356,7 +356,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5 min-w-0 break-words">
               <div className="flex items-center gap-1.5 text-[11px] text-cyan-200 font-bold">
                 <Crown className="w-3.5 h-3.5 text-cyan-300" />
                 Hạng &amp; Điểm XP
@@ -373,7 +373,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5 min-w-0 break-words">
               <div className="flex items-center gap-1.5 text-[11px] text-emerald-200 font-bold">
                 <BookOpen className="w-3.5 h-3.5 text-emerald-300" />
                 Bài hoàn thành
@@ -386,7 +386,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5 min-w-0 break-words">
               <div className="flex items-center gap-1.5 text-[11px] text-violet-200 font-bold">
                 <GraduationCap className="w-3.5 h-3.5 text-violet-300" />
                 Thi thử &amp; Huy hiệu
@@ -424,7 +424,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
       )}
 
       {/* 2. LEADERBOARD PODIUM (TOP 1 CENTER CUP + TOP 2/3 + CIRCULAR AVATAR CLUSTER) */}
-      <section className="glass-card-3d rounded-3xl p-5 sm:p-7 space-y-6">
+      <section className="glass-card-3d rounded-3xl p-4 sm:p-7 space-y-6 min-w-0">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 flex items-center gap-2">
@@ -492,7 +492,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
 
         {/* CIRCULAR AVATAR CLUSTER FOR OTHER USERS */}
         <div className="rounded-2xl bg-white/80 border border-indigo-100 p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display font-bold text-sm text-slate-800 flex items-center gap-1.5">
               <Users className="w-4 h-4 text-indigo-600" />
               Cộng đồng cùng đua top ({restEntries.length} thành viên tiếp theo)
@@ -607,8 +607,8 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
       {/* 3. ACHIEVEMENT BADGES & SUBJECT / WEAK CHAPTER ANALYSIS */}
       <div className="grid lg:grid-cols-12 gap-5">
         {/* Badges Grid */}
-        <section className="lg:col-span-7 glass-card-3d rounded-3xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="lg:col-span-7 glass-card-3d rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
               <Award className="w-5 h-5 text-indigo-600" />
               Huy hiệu Thành tựu ({unlockedCount}/{achievements.length})
@@ -682,8 +682,8 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
         </section>
 
         {/* Subject Progress & Weak Chapters */}
-        <section className="lg:col-span-5 space-y-5">
-          <div className="glass-card-3d rounded-3xl p-5 space-y-3.5">
+        <section className="lg:col-span-5 space-y-5 min-w-0">
+          <div className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-3.5 min-w-0">
             <h2 className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
               <CalendarCheck className="w-5 h-5 text-emerald-600" />
               Tiến độ theo Môn học
@@ -716,8 +716,8 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
             </div>
           </div>
 
-          <div className="glass-card-3d rounded-3xl p-5 space-y-3.5">
-            <div className="flex items-center justify-between">
+          <div className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-3.5 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-500" />
                 Chương cần ôn thêm

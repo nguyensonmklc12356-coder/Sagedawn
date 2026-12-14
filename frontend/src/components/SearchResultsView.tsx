@@ -75,11 +75,11 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
   }, [initialQuery, subjectFilter, gradeFilter, onlyLab]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-7 py-6 space-y-5">
+    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
       {/* Header + Filter Controls */}
-      <div className="bg-white border border-indigo-100 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <button
               type="button"
               onClick={onBack}
@@ -140,7 +140,7 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center bg-slate-100 rounded-full p-0.5 text-xs font-bold">
+            <div className="flex flex-wrap items-center bg-slate-100 rounded-2xl sm:rounded-full p-0.5 text-xs font-bold max-w-full">
               {(["all", 10, 11, 12] as GradeFilter[]).map((g) => (
                 <button
                   key={String(g)}
@@ -192,7 +192,7 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
             return (
               <div
                 key={hit.id}
-                className="perf-list-item bg-white border border-indigo-100 hover:border-indigo-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-[border-color,box-shadow] duration-150 flex flex-col justify-between gap-3"
+                className="perf-list-item bg-white border border-indigo-100 hover:border-indigo-300 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-[border-color,box-shadow] duration-150 flex flex-col justify-between gap-3 min-w-0 break-words"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 flex-wrap">

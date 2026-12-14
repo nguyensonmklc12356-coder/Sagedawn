@@ -480,7 +480,7 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-4 min-w-0">
       {/* Top Breadcrumb + Title */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
@@ -858,13 +858,13 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
                 <>
                   <label className="block space-y-1">
                     <span className="text-[11px] font-bold text-slate-600">Kỳ thi &amp; Thời lượng</span>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <select
                         value={draft.exam_type}
                         onChange={(e) =>
                           setDraft((p) => ({ ...p, exam_type: e.target.value as ExamType }))
                         }
-                        className="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
+                        className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
                       >
                         <option value="thptqg">THPTQG 2018</option>
                         <option value="final">Cuối kỳ</option>
@@ -1023,7 +1023,7 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
                 return (
                   <div
                     key={q.temp_id}
-                    className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs space-y-3"
+                    className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-4 shadow-xs space-y-3 min-w-0 break-words"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1054,7 +1054,7 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
                         </label>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         <button
                           type="button"
                           onClick={() =>

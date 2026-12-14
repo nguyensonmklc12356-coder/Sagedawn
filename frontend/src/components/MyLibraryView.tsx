@@ -200,9 +200,9 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
     activeTab === "all" || activeTab === tab;
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-7 py-6 space-y-6">
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
       {/* Header Card */}
-      <div className="glass-card-3d rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative overflow-hidden">
+      <div className="glass-card-3d rounded-3xl p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative overflow-hidden min-w-0">
         <div
           className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full opacity-40"
           style={{ background: "radial-gradient(circle, rgba(99,102,241,0.28) 0%, transparent 70%)" }}
@@ -300,8 +300,8 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Section 1: Recent Exam Attempts */}
       {showSection("exams") && (
-        <section className="surface-3d-glass rounded-3xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <GraduationCap className="w-5 h-5 text-indigo-600" />
               <h2 className="font-display font-bold text-lg text-slate-900">
@@ -332,7 +332,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                 return (
                   <div
                     key={att.attempt_id}
-                    className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3"
+                    className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3 min-w-0 break-words"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
@@ -371,8 +371,8 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Section 2: Bookmarked Community Resources */}
       {showSection("bookmarks") && (
-        <section className="surface-3d-glass rounded-3xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Bookmark className="w-5 h-5 text-blue-600" />
               <h2 className="font-display font-bold text-lg text-slate-900">
@@ -399,7 +399,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3"
+                    className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3 min-w-0 break-words"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
@@ -443,7 +443,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Section 3: Personal Lesson Notes, Links & Files */}
       {showSection("personal") && (
-        <section className="surface-3d-glass rounded-3xl p-5 space-y-4">
+        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-emerald-600" />
             <h2 className="font-display font-bold text-lg text-slate-900">
@@ -460,7 +460,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
               {personalResources.map((res: LessonResource) => (
                 <div
                   key={res.id}
-                  className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3 min-w-0 break-words"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500">
@@ -510,7 +510,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Section 4: Saved 2D/3D Lab Simulations */}
       {showSection("simulations") && (
-        <section className="surface-3d-glass rounded-3xl p-5 space-y-4">
+        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex items-center gap-2">
             <FlaskConical className="w-5 h-5 text-violet-600" />
             <h2 className="font-display font-bold text-lg text-slate-900">
@@ -527,7 +527,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
               {savedSimulations.map((sim: SavedSimulation) => (
                 <div
                   key={sim.id}
-                  className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3 min-w-0 break-words"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-[11px] font-bold">

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   ClipboardCheck,
   Columns2,
@@ -200,6 +201,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
   const [exerciseFilter, setExerciseFilter] = useState<"all" | "basic" | "apply" | "advanced">(initialDifficulty);
   const [onlyWrongQuiz, setOnlyWrongQuiz] = useState(false);
   const [activeTocSlug, setActiveTocSlug] = useState<string>("core-formulas");
+  const [mobileTocOpen, setMobileTocOpen] = useState<boolean>(false);
   const [readerScale, setReaderScale] = useState<"normal" | "large">("normal");
 
   // Synced parameters pushed from "Nạp số liệu vào Mô phỏng" or Exam "Mở Lab kiểm chứng"
@@ -248,6 +250,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
     }
     setActiveExercisePrompt(null);
     setActiveTocSlug("core-formulas");
+    setMobileTocOpen(false);
   }, [lesson.id, lesson.has_lab, initialViewMode, initialDifficulty, initialPracticeTab, initialLabParams]);
 
   const splitData = useMemo(() => splitLessonContent(lesson), [lesson]);
@@ -356,7 +359,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
     return (
       <div className="max-w-6xl mx-auto py-1 space-y-6">
         {/* Sunlit Daylight Glass Hero Banner for Theory */}
-        <div className="relative rounded-[22px] overflow-hidden bg-gradient-to-br from-[#F7FAFF] via-[#EEF4FF] to-[#E2EEFF] border border-indigo-100 p-5 sm:p-6 text-[#0F2152] shadow-sm">
+        <div className="relative rounded-[22px] overflow-hidden bg-gradient-to-br from-[#F7FAFF] via-[#EEF4FF] to-[#E2EEFF] border border-indigo-100 p-4 sm:p-6 text-[#0F2152] shadow-sm">
           <svg
             viewBox="0 0 420 180"
             className="absolute right-0 inset-y-0 h-full w-auto pointer-events-none opacity-85 hidden sm:block"
@@ -369,8 +372,8 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
             <circle cx="255" cy="92" r="4.5" fill="#06B6D4" />
           </svg>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1.5 max-w-2xl">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 min-w-0">
+            <div className="space-y-1.5 max-w-2xl min-w-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/90 border border-indigo-200/80 text-[11px] font-bold text-indigo-700 shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                 Lý thuyết trọng tâm · {lesson.chapter}
@@ -411,54 +414,77 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
         {/* 2-Column Sagedawn Layout: Left Sticky Section Pills + Right Reading Canvas */}
         <div className={`grid gap-6 items-start ${tocItems.length >= 2 ? "lg:grid-cols-12" : ""}`}>
           {tocItems.length >= 2 && (
-            <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 rounded-2xl bg-[#F5F7FF] border border-indigo-100 p-3 space-y-2 shadow-2xs">
-              <div className="px-2 pt-1 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+            <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 rounded-2xl bg-[#F5F7FF] border border-indigo-100 p-3 space-y-2 shadow-2xs min-w-0">
+              <button
+                type="button"
+                aria-expanded={mobileTocOpen}
+                onClick={() => setMobileTocOpen((v) => !v)}
+                className="lg:hidden w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-extrabold text-indigo-800 hover:bg-white/80 transition-colors"
+              >
+                <span>Mục lục bài học ({tocItems.length} phần)</span>
+                <ChevronDown
+                  className={`w-4 h-4 text-indigo-600 shrink-0 transition-transform ${
+                    mobileTocOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              <div className="hidden lg:flex px-2 pt-1 items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
                 <span>Mục lục bài học</span>
                 <span>{tocItems.length} phần</span>
               </div>
-              <div className="flex flex-col gap-1">
-                {tocItems.map((item, idx) => {
-                  const isActive = activeTocSlug === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveTocSlug(item.id);
-                        document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-xs font-bold transition-all ${isActive
-                          ? "bg-gradient-to-r from-[#6D5DF6] via-[#5E72EB] to-[#4F6AF5] text-white shadow-[0_6px_16px_rgba(99,91,255,0.3)]"
-                          : "text-slate-700 hover:bg-white hover:text-indigo-700"
-                        }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-mono-num shrink-0 ${isActive ? "bg-white/20 text-white" : "bg-indigo-100 text-indigo-700"
-                            }`}
-                        >
-                          {idx + 1}
-                        </span>
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
-                    </button>
-                  );
-                })}
-              </div>
 
-              <div className="pt-2 border-t border-indigo-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSection("practice");
-                    setPracticeTab("exercises");
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <ClipboardCheck className="w-3.5 h-3.5" />
-                  Làm {lesson.exercises.length + lesson.quiz_questions.length} bài tập →
-                </button>
+              <div className={`${mobileTocOpen ? "block" : "hidden"} lg:block space-y-2`}>
+                <div className="flex flex-col gap-1">
+                  {tocItems.map((item, idx) => {
+                    const isActive = activeTocSlug === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTocSlug(item.id);
+                          setMobileTocOpen(false);
+                          requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                              document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            });
+                          });
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-xs font-bold transition-all ${isActive
+                            ? "bg-gradient-to-r from-[#6D5DF6] via-[#5E72EB] to-[#4F6AF5] text-white shadow-[0_6px_16px_rgba(99,91,255,0.3)]"
+                            : "text-slate-700 hover:bg-white hover:text-indigo-700"
+                          }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-mono-num shrink-0 ${isActive ? "bg-white/20 text-white" : "bg-indigo-100 text-indigo-700"
+                              }`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-2 border-t border-indigo-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileTocOpen(false);
+                      setSection("practice");
+                      setPracticeTab("exercises");
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    Làm {lesson.exercises.length + lesson.quiz_questions.length} bài tập →
+                  </button>
+                </div>
               </div>
             </aside>
           )}
@@ -500,17 +526,17 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
             )}
 
             {/* Core Student Markdown */}
-            <div className="rounded-2xl border border-indigo-100/80 bg-white p-5 sm:p-6 shadow-2xs">
+            <div className="rounded-2xl border border-indigo-100/80 bg-white p-3.5 sm:p-6 shadow-2xs min-w-0">
               <MathText
                 text={splitData.studentTheoryMarkdown}
-                className={readerScale === "large" ? "text-[16px]" : "text-[14.5px]"}
+                className={readerScale === "large" ? "text-[16.5px] sm:text-[17px]" : "text-[15px] sm:text-[15.5px]"}
               />
             </div>
 
             {/* Quick Illustrated Worked Examples inside Theory (2-Step: Hint -> Solution) */}
             {featuredExamples.length > 0 && (
               <div id="quick-examples" className="scroll-mt-20 pt-2 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
                   <h3 className="font-display font-bold text-base text-slate-900 flex items-center gap-1.5">
                     <Lightbulb className="w-4 h-4 text-amber-500" />
                     Ví dụ &amp; Vận dụng nhanh (Gợi ý trước → Hướng dẫn giải)
@@ -537,7 +563,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                       "Bước 1: Tóm tắt các đại lượng đề bài cho, đổi về đơn vị chuẩn SI rồi chọn công thức phù hợp trong phần Công thức Cốt lõi.";
 
                     return (
-                      <div key={ex.id} className="rounded-2xl border border-indigo-100 bg-[#F8FAFF] p-4 sm:p-5 space-y-3">
+                      <div key={ex.id} className="rounded-2xl border border-indigo-100 bg-[#F8FAFF] p-3.5 sm:p-5 space-y-3 min-w-0">
                         <div>
                           <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100/80 border border-indigo-200 text-indigo-700">
                             {ex.source_label}
@@ -601,28 +627,28 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
   const renderPractice = () => (
     <div className="max-w-5xl mx-auto space-y-5 py-1">
       {/* Sagedawn Top Practice Control Bar: Segmented Mode Switcher + Difficulty Capsule */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F5F7FF] border border-indigo-100 p-2.5">
-        <div className="inline-flex rounded-xl bg-white border border-indigo-100 p-1 gap-1 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F5F7FF] border border-indigo-100 p-2.5 min-w-0">
+        <div className="inline-flex flex-wrap w-full sm:w-auto rounded-xl bg-white border border-indigo-100 p-1 gap-1 shadow-2xs">
           <button
             type="button"
             onClick={() => setPracticeTab("exercises")}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${practiceTab === "exercises"
+            className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all ${practiceTab === "exercises"
                 ? "bg-gradient-to-r from-[#635BFF] to-[#4F46E5] text-white shadow-sm"
                 : "text-slate-600 hover:text-indigo-700"
               }`}
           >
-            <Lightbulb className="w-3.5 h-3.5" />
+            <Lightbulb className="w-3.5 h-3.5 shrink-0" />
             Bài tập tự luận ({lesson.exercises.length})
           </button>
           <button
             type="button"
             onClick={() => setPracticeTab("quiz")}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${practiceTab === "quiz"
+            className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all ${practiceTab === "quiz"
                 ? "bg-gradient-to-r from-[#635BFF] to-[#4F46E5] text-white shadow-sm"
                 : "text-slate-600 hover:text-indigo-700"
               }`}
           >
-            <ClipboardCheck className="w-3.5 h-3.5" />
+            <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
             Trắc nghiệm ({lesson.quiz_questions.length})
           </button>
         </div>
@@ -715,7 +741,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                       ? 'text-violet-700 bg-violet-50 border-violet-200'
                       : 'text-blue-700 bg-blue-50 border-blue-200';
                   return (
-                    <div key={ex.id} className="perf-list-item border border-slate-200/90 rounded-2xl p-5 bg-white shadow-sm hover:shadow-md transition-shadow space-y-3">
+                    <div key={ex.id} className="perf-list-item border border-slate-200/90 rounded-2xl p-3.5 sm:p-5 bg-white shadow-sm hover:shadow-md transition-shadow space-y-3 min-w-0">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className={`text-xs font-bold border px-3 py-1 rounded-full ${badgeCls}`}>
                           {labelText}
@@ -776,7 +802,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
             <p className="text-sm text-slate-500">Bài học này chưa có câu hỏi trắc nghiệm.</p>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 sm:px-4 py-2.5">
                 <span>
                   Tiến độ trả lời:{" "}
                   <strong className="font-mono-num text-slate-900">
@@ -799,7 +825,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
               </div>
 
               {quizResult && (
-                <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3">
+                <div className="p-3.5 sm:p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3 min-w-0">
                   <div>
                     <div className="font-display font-bold text-blue-900">
                       Kết quả: {formatQuizScore(quizResult.score)}/{formatQuizScore(quizResult.total)} điểm ({quizResult.percentage}%)
@@ -884,7 +910,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                       key={q.id}
                       data-question-id={q.id}
                       data-question-type={qType}
-                      className="perf-list-item border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 bg-white"
+                      className="perf-list-item border border-slate-200 rounded-2xl p-3.5 sm:p-5 space-y-3 bg-white min-w-0"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -940,12 +966,12 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                                 onClick={() =>
                                   setSelectedAnswers((prev) => ({ ...prev, [q.id]: { choice: optIdx } }))
                                 }
-                                className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition-colors duration-100 flex items-center gap-2.5 ${cls}`}
+                                className={`w-full min-w-0 break-words text-left px-3.5 py-2.5 rounded-xl border text-sm transition-colors duration-100 flex items-center gap-2.5 ${cls}`}
                               >
                                 <span className="font-mono-num font-bold text-xs w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center shrink-0">
                                   {String.fromCharCode(65 + optIdx)}
                                 </span>
-                                <MathText text={opt} className="flex-1" />
+                                <MathText text={opt} className="flex-1 min-w-0 break-words" />
                               </button>
                             );
                           })}
@@ -1101,7 +1127,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
           Thêm tài liệu, ghi chú hoặc file bài tập
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {[
             { id: "note" as const, label: "Ghi chú", icon: <StickyNote className="w-3.5 h-3.5" /> },
             { id: "link" as const, label: "Liên kết", icon: <Link2 className="w-3.5 h-3.5" /> },
@@ -1229,7 +1255,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
             Phòng Thí nghiệm Mô phỏng 2D / 3D
           </span>
           {activeExercisePrompt && (
-            <span className="text-xs text-slate-600 truncate max-w-[280px]">
+            <span className="text-xs text-slate-600 truncate max-w-full sm:max-w-[280px]">
               Đang nạp: <strong>{activeExercisePrompt.source_label}</strong>
             </span>
           )}
@@ -1246,7 +1272,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
       </div>
 
       {activeExercisePrompt && (
-        <div className="bg-orange-50 border border-orange-200 rounded-2xl px-4 py-2 flex items-center justify-between gap-3">
+        <div className="bg-orange-50 border border-orange-200 rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-3 min-w-0">
           <div className="text-xs text-orange-950 min-w-0 flex-1">
             <span className="font-bold mr-2">[{activeExercisePrompt.source_label}]</span>
             <span className="opacity-90">Đang mô phỏng theo đúng số liệu của bài tập đã chọn.</span>
@@ -1265,7 +1291,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden min-h-[620px]">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden min-h-[480px] lg:min-h-[620px]">
         <LabContainer
           lessonId={lesson.id}
           simType={lesson.sim_type}
@@ -1280,7 +1306,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 flex flex-col gap-4 min-h-[calc(100vh-64px)] min-w-0">
+    <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 py-3 sm:py-4 flex flex-col gap-4 min-h-[calc(100vh-64px)] min-w-0">
       {onReturnToExam && (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
           <span className="text-xs font-semibold text-amber-950">
@@ -1298,8 +1324,8 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
       )}
 
       {/* Top Bar: Lesson Info + Clean Separation (Lý thuyết · Bài tập · Mô phỏng · Tài liệu) */}
-      <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="bg-white border border-slate-200 rounded-2xl px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={onBack}
@@ -1471,7 +1497,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
       ) : section === "lab" && lesson.has_lab ? (
         renderSimulationStudio()
       ) : (
-        <div className="bg-white/95 border border-indigo-100/90 rounded-[22px] shadow-[0_10px_30px_rgba(49,62,130,0.06)] p-5 sm:p-7 flex-1">
+        <div className="bg-white/95 border border-indigo-100/90 rounded-[22px] shadow-[0_10px_30px_rgba(49,62,130,0.06)] p-3.5 sm:p-7 flex-1 min-w-0">
           {section === "theory" && renderTheory()}
           {section === "practice" && renderPractice()}
           {section === "resources" && renderResources()}

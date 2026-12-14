@@ -580,7 +580,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
         </div>
       }
       controls={
-        <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid sm:grid-cols-3 gap-3 items-center shrink-0">
+        <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center shrink-0 min-w-0">
           <label className="block space-y-1">
             <div className="flex justify-between text-[11px] font-mono-num">
               <span>Vị trí pít-tông l (mm)</span>

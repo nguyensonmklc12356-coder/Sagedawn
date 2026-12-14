@@ -337,7 +337,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
         )}
       </div>
 
-      <div className="grid grid-cols-6 gap-1.5">
+      <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
         {questions.map((q, idx) => {
           const answered = isQuestionAnswered(q, answers);
           const flagged = flaggedIds.includes(q.id);
@@ -394,9 +394,9 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-4">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-4 min-w-0">
       {/* Sticky Exam Room Top Bar */}
-      <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl p-3 sm:px-4 shadow-md flex flex-wrap items-center justify-between gap-2.5">
+      <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl p-3 sm:px-4 shadow-md flex flex-wrap items-center justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <button
             type="button"
@@ -454,7 +454,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {isInstantPractice ? (
             <div
               data-testid="exam-elapsed-timer"
@@ -545,7 +545,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
                     id={`exam-q-${q.id}`}
                     data-question-id={q.id}
                     data-question-type={q.question_type}
-                    className={`rounded-2xl bg-white border p-4 sm:p-5 shadow-xs space-y-3.5 transition-colors ${
+                    className={`rounded-2xl bg-white border p-3.5 sm:p-5 shadow-xs space-y-3.5 transition-colors min-w-0 break-words ${
                       flagged ? "border-amber-400 ring-1 ring-amber-200" : "border-slate-200"
                     }`}
                   >
@@ -616,7 +616,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
                               >
                                 {String.fromCharCode(65 + optIdx)}
                               </span>
-                              <MathText text={opt} className="flex-1 min-w-0 !text-sm" />
+                              <MathText text={opt} className="flex-1 min-w-0 break-words !text-sm" />
                             </button>
                           );
                         })}
@@ -795,7 +795,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
       {/* Submit Confirmation Modal */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-6 space-y-4">
+          <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-500" />

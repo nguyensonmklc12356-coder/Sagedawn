@@ -864,7 +864,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 min-w-0">
             {EM_BANDS.map((band) => {
               const active = band.id === currentBand.id;
               return (
@@ -888,7 +888,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
             })}
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 min-w-0">
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num">
                 <span>Tần số f (log₁₀ f)</span>
@@ -926,7 +926,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                 <span>Điểm dò pha x_M &amp; Tốc độ</span>
                 <span className="font-bold text-amber-600">{Math.round(probeXNorm * 100)}% · {simSpeed.toFixed(1)}×</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
                 <input
                   type="range"
                   min={0.05}

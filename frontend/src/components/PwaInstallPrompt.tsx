@@ -121,7 +121,10 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({ compact = fa
     return (
       <div className="flex items-center gap-1.5">
         {isOffline && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold">
+          <span
+            title="Chế độ ngoại tuyến (Offline)"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold"
+          >
             <WifiOff className="w-3 h-3" />
             Offline
           </span>

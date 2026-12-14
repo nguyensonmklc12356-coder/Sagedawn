@@ -347,7 +347,7 @@ export const SandboxView: React.FC<SandboxViewProps> = ({
       </div>
 
       {/* Stage Area */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col min-h-[520px] lg:min-h-[620px] min-w-0">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col min-h-[460px] lg:min-h-[620px] min-w-0">
         <LabContainer
           lessonId={null}
           instanceKey={selected.id}

@@ -170,9 +170,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const avatarSrc = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-7 py-6 space-y-6">
+    <div className="max-w-5xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
       {/* Top Back Bar */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
@@ -304,8 +304,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {/* Mini Profile Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-200/80">
-            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-200/80">
+            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                 <Flame className="w-5 h-5" />
               </div>
@@ -317,11 +317,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
-            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3">
+            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
                 <Crown className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="font-mono-num font-extrabold text-base text-slate-900">
                   {currentRankEntry ? `#${currentRankEntry.rank} · ${currentRankEntry.xp} XP` : "Chưa xếp hạng"}
                 </div>
@@ -329,11 +329,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
-            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3">
+            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                 <GraduationCap className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="font-mono-num font-extrabold text-base text-slate-900">
                   {overview?.total_completed_lessons ?? 0}/{overview?.total_lessons ?? 80}
                 </div>
@@ -341,11 +341,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
-            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3">
+            <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="font-mono-num font-extrabold text-base text-slate-900">
                   {unlockedBadges.length} huy hiệu
                 </div>
@@ -396,7 +396,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 />
               </label>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1.5">
                   <span className="text-xs font-bold text-slate-700">Khối lớp</span>
                   <select
@@ -504,7 +504,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* AVATAR / BANNER PICKER MODAL */}
       {pickerKind && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 min-w-0">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
                 {pickerKind === "avatar" ? "Chọn hoặc tải lên Avatar" : "Chọn hoặc tải lên Ảnh bìa"}
@@ -519,7 +519,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* 1. Upload from device */}
-            <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-slate-700">
                 <div className="font-bold text-indigo-900">Tải ảnh từ thiết bị</div>
                 <div className="text-[11px] text-slate-500">Hỗ trợ PNG, JPG, WEBP</div>
@@ -545,7 +545,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* 2. Built-in Sagedawn Presets */}
             <div className="space-y-2">
               <div className="text-xs font-bold text-slate-700">Hoặc chọn mẫu Sagedawn có sẵn:</div>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {(pickerKind === "avatar" ? PRESET_AVATARS : PRESET_BANNERS).map((preset) => (
                   <button
                     key={preset.url}
@@ -575,19 +575,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <Link2 className="w-3.5 h-3.5 text-indigo-500" />
                 Hoặc dán đường dẫn ảnh (URL):
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap sm:flex-nowrap gap-2 min-w-0">
                 <input
                   type="url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder="https://..."
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  className="w-full sm:w-auto flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300"
                 />
                 <button
                   type="button"
                   disabled={saving || !urlInput.trim()}
                   onClick={() => void handleApplyPresetOrUrl(urlInput)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50"
+                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50 shrink-0"
                 >
                   Áp dụng
                 </button>

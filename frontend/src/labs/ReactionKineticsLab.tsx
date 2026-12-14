@@ -332,7 +332,7 @@ export const ReactionKineticsLab: React.FC<ReactionKineticsLabProps> = ({
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
       </div>
 
-      <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-2 sm:grid-cols-3 gap-3 items-center shrink-0">
+      <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center shrink-0 min-w-0">
         {mode === "kinetics" && (
           <>
             <label className="space-y-1">
@@ -355,18 +355,18 @@ export const ReactionKineticsLab: React.FC<ReactionKineticsLabProps> = ({
               <div className="flex justify-between text-xs font-mono-num"><span>Nhiệt độ T</span><strong className="text-amber-700">{tempC}°C</strong></div>
               <input type="range" min={0} max={80} step={5} value={tempC} onChange={(e) => setTempC(Number(e.target.value))} className="w-full accent-amber-600" />
             </label>
-            <label className="space-y-1 col-span-2">
+            <label className="space-y-1 col-span-1 sm:col-span-2">
               <div className="flex justify-between text-xs font-mono-num"><span>Áp suất P</span><strong className="text-emerald-700">{pressureAtm.toFixed(1)} atm</strong></div>
               <input type="range" min={0.5} max={3.0} step={0.5} value={pressureAtm} onChange={(e) => setPressureAtm(Number(e.target.value))} className="w-full accent-emerald-600" />
             </label>
           </>
         )}
         {mode === "enthalpy" && (
-          <div className="col-span-3 flex gap-2">
-            <button type="button" onClick={() => setExothermic(true)} className={`flex-1 py-2 rounded-xl text-xs font-semibold border ${exothermic ? "bg-red-600 text-white border-red-600" : "bg-white text-slate-700 border-slate-200"}`}>
+          <div className="col-span-1 sm:col-span-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setExothermic(true)} className={`flex-1 min-w-[140px] py-2 px-3 rounded-xl text-xs font-semibold border ${exothermic ? "bg-red-600 text-white border-red-600" : "bg-white text-slate-700 border-slate-200"}`}>
               Phản ứng tỏa nhiệt (ΔrH &lt; 0)
             </button>
-            <button type="button" onClick={() => setExothermic(false)} className={`flex-1 py-2 rounded-xl text-xs font-semibold border ${!exothermic ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-200"}`}>
+            <button type="button" onClick={() => setExothermic(false)} className={`flex-1 min-w-[140px] py-2 px-3 rounded-xl text-xs font-semibold border ${!exothermic ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-200"}`}>
               Phản ứng thu nhiệt (ΔrH &gt; 0)
             </button>
           </div>
@@ -379,14 +379,14 @@ export const ReactionKineticsLab: React.FC<ReactionKineticsLabProps> = ({
                 setHalideSalt(e.target.value as "NaCl" | "NaBr" | "NaI" | "NaF");
                 setAddedAgNO3(false);
               }}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold w-full"
             >
               <option value="NaF">Dung dịch NaF</option>
               <option value="NaCl">Dung dịch NaCl</option>
               <option value="NaBr">Dung dịch NaBr</option>
               <option value="NaI">Dung dịch NaI</option>
             </select>
-            <button type="button" onClick={() => setAddedAgNO3(true)} className="col-span-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+            <button type="button" onClick={() => setAddedAgNO3(true)} className="col-span-1 sm:col-span-2 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
               Nhỏ dung dịch AgNO₃ vào ống nghiệm
             </button>
           </>

@@ -1080,7 +1080,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
         </div>
       }
       controls={
-        <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-center shrink-0">
+        <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center shrink-0 min-w-0">
         {mode === "charges" && (
           <>
             <label className="block space-y-1">

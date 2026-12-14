@@ -389,7 +389,7 @@ export const TitrationLab: React.FC<TitrationLabProps> = ({
         </div>
       }
       controls={
-        <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-2 sm:grid-cols-4 gap-3 items-center shrink-0">
+        <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center shrink-0 min-w-0">
           <label className="block space-y-1">
             <div className="flex justify-between text-xs font-mono-num">
               <span>C<sub>M</sub>(HCl)</span>

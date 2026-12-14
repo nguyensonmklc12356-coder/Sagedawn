@@ -133,7 +133,7 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
                 >
                   {String.fromCharCode(65 + optIdx)}
                 </span>
-                <MathText text={opt} className="flex-1 min-w-0 !text-sm" />
+                <MathText text={opt} className="flex-1 min-w-0 break-words !text-sm" />
               </div>
             );
           })}
@@ -169,7 +169,7 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
                   <span className="font-mono-num font-bold text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800 shrink-0 mt-0.5">
                     {String.fromCharCode(97 + sIdx)})
                   </span>
-                  <MathText text={stmt} className="flex-1 min-w-0 !text-sm" />
+                  <MathText text={stmt} className="flex-1 min-w-0 break-words !text-sm" />
                 </div>
 
                 <div className="flex items-center gap-2 text-xs shrink-0 flex-wrap">
@@ -223,7 +223,7 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 space-y-5">
+    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 space-y-5 min-w-0">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
@@ -269,22 +269,22 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 shrink-0 min-w-0">
+            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center min-w-0">
               <div className="text-[11px] font-semibold text-white/85">Điểm số</div>
               <div className="font-display font-extrabold text-2xl sm:text-3xl font-mono-num mt-0.5">
                 {result.score.toFixed(2)}
               </div>
               <div className="text-[10px] text-white/80">/ {result.max_score} điểm</div>
             </div>
-            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center">
+            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center min-w-0">
               <div className="text-[11px] font-semibold text-white/85">Đạt trọn câu</div>
               <div className="font-display font-extrabold text-2xl sm:text-3xl font-mono-num mt-0.5">
                 {result.correct_count}/{result.total_questions}
               </div>
               <div className="text-[10px] text-white/80">{result.percentage}%</div>
             </div>
-            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center">
+            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center min-w-0">
               <div className="text-[11px] font-semibold text-white/85">Thời gian</div>
               <div className="font-display font-extrabold text-xl sm:text-2xl font-mono-num mt-1">
                 {formatDuration(result.time_spent_seconds)}
@@ -335,7 +335,7 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
                 Thống kê điểm mạnh / điểm yếu theo Chương
               </h2>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-slate-600">
               <span className="inline-flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 Vững (≥75%)
@@ -445,7 +445,7 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
             return (
               <div
                 key={item.question_id}
-                className="perf-list-item rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5"
+                className="perf-list-item rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 shadow-xs space-y-3.5 min-w-0 break-words"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">

@@ -1421,10 +1421,10 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
         </div>
       }
       controls={
-        <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-center shrink-0">
+        <div className="border-t border-slate-200 p-3 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center shrink-0 min-w-0">
         {mode === "practice26" && (
           <>
-            <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1 col-span-2 sm:col-span-1">
+            <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1 col-span-1 sm:col-span-2 lg:col-span-1">
               {[
                 { id: "old" as const, lbl: "Pin cũ (r lớn)" },
                 { id: "new" as const, lbl: "Pin mới (r nhỏ)" },
@@ -1506,7 +1506,7 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
               <div className="flex justify-between text-[11px] font-mono-num"><span>Điện trở trong r</span><span className="font-bold text-orange-600">{rInt.toFixed(1)} Ω</span></div>
               <input type="range" min={0.5} max={5} step={0.5} value={rInt} onChange={(e) => setRInt(Number(e.target.value))} className="w-full accent-orange-500" />
             </label>
-            <label className={`block space-y-1 ${focusTopic === "energy_power" ? "" : "col-span-2"}`}>
+            <label className={`block space-y-1 ${focusTopic === "energy_power" ? "" : "sm:col-span-2"}`}>
               <div className="flex justify-between text-[11px] font-mono-num"><span>Biến trở mạch ngoài R_N</span><span className="font-bold text-blue-600">{rExt.toFixed(1)} Ω</span></div>
               <input type="range" min={0.5} max={20} step={0.5} value={rExt} disabled={shortCircuit} onChange={(e) => setRExt(Number(e.target.value))} className="w-full accent-blue-600 disabled:opacity-40" />
             </label>
@@ -1521,7 +1521,7 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
 
         {mode === "iv_curve" && (
           <>
-            <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1 col-span-2">
+            <div className="flex flex-wrap gap-1 bg-white border border-slate-200 rounded-xl p-1 col-span-1 sm:col-span-2">
               {[
                 { id: "resistor" as const, lbl: "Điện trở chuẩn" },
                 { id: "bulb" as const, lbl: "Đèn sợi đốt" },
@@ -1551,11 +1551,11 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
 
         {mode === "micro" && (
           <>
-            <label className="block space-y-1 col-span-2">
+            <label className="block space-y-1 col-span-1 sm:col-span-2">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Cường độ dòng điện I</span><span className="font-bold text-orange-600">{microI.toFixed(1)} A</span></div>
               <input type="range" min={0.5} max={10} step={0.5} value={microI} onChange={(e) => setMicroI(Number(e.target.value))} className="w-full accent-orange-500" />
             </label>
-            <label className="block space-y-1 col-span-2">
+            <label className="block space-y-1 col-span-1 sm:col-span-2">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Tiết diện dây đồng S</span><span className="font-bold text-blue-600">{wireAreaMm2.toFixed(1)} mm²</span></div>
               <input type="range" min={0.4} max={4.0} step={0.2} value={wireAreaMm2} onChange={(e) => setWireAreaMm2(Number(e.target.value))} className="w-full accent-blue-600" />
             </label>

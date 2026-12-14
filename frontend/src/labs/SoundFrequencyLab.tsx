@@ -964,7 +964,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 min-w-0">
             {stepsStatus.map((s) => (
               <div
                 key={s.title}
@@ -1011,7 +1011,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
               {/* LEFT COLUMN: Bench SVG (Hình 10.4) & Apparatus Controls */}
               <div className={`${mobileSection === "bench" ? "block" : "hidden xl:block"} xl:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden`}>
-                <div className="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between gap-2">
+                <div className="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="text-xs sm:text-sm font-bold flex items-center gap-1.5">
                       <span>🔬</span> Hình 10.4. Bố trí thí nghiệm đo tần số sóng âm
@@ -1262,7 +1262,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
                         {cableConnected && ampPower && oscPower ? "Đã kết nối chuẩn" : "Chưa đủ kết nối/nguồn"}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 min-w-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -1373,7 +1373,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 min-w-0">
                         <button
                           type="button"
                           onClick={() => {
@@ -1423,7 +1423,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] min-w-0">
                         <div>
                           <div className="flex justify-between font-semibold text-slate-700">
                             <span>Lệch chu kì</span>
@@ -1505,7 +1505,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
                   <div className="bg-[#e8eef5] rounded-2xl p-3 border-2 border-slate-400 shadow-inner grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
                     {/* LCD Screen */}
                     <div className="lg:col-span-7 bg-[#1e293b] p-2 rounded-xl border-2 border-[#38bdf8] shadow-lg">
-                      <div className="flex items-center justify-between text-[11px] font-mono px-2 py-1 bg-slate-900 text-slate-200 border-b border-slate-700 rounded-t">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono px-2 py-1 bg-slate-900 text-slate-200 border-b border-slate-700 rounded-t">
                         <div className="flex items-center gap-2">
                           <span className="px-1.5 bg-amber-400 text-slate-950 font-bold rounded-sm">CH1</span>
                           <span
@@ -1542,7 +1542,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
                         />
                       </div>
 
-                      <div className="grid grid-cols-3 gap-1 text-[10px] font-mono px-1.5 py-1 bg-slate-900 text-slate-200 border-t border-slate-700 rounded-b">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 text-[10px] font-mono px-1.5 py-1 bg-slate-900 text-slate-200 border-t border-slate-700 rounded-b min-w-0">
                         <div className="bg-slate-950/90 px-1.5 py-1 rounded border border-slate-700 leading-tight">
                           <div className="text-red-400 font-bold">
                             1 {voltsVal >= 1000 ? `${(voltsVal / 1000).toFixed(1)}V~` : `${voltsVal.toFixed(1)}mV~`} 0.00div
@@ -1564,7 +1564,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
 
                     {/* Blue Hardware Panel */}
                     <div className="lg:col-span-5 bg-[#4692dd] rounded-xl p-2.5 text-white border border-blue-700 shadow-inner space-y-2.5">
-                      <div className="flex items-center justify-between gap-1.5 pb-2 border-b border-blue-400/50">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-blue-400/50">
                         <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-100">Bảng Điều Khiển</span>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -1726,7 +1726,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
                             Khớp 1 chu kì
                           </button>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono min-w-0">
                           <div className="bg-slate-800 px-2 py-0.5 rounded">
                             N: <span className="text-amber-300 font-bold">{cursorSpanDivs.toFixed(2)} ô</span>
                           </div>
@@ -1758,7 +1758,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
                             className="flex-1 accent-cyan-400 cursor-pointer"
                           />
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5 min-w-0">
                           <button
                             type="button"
                             onClick={() => snapCursorsToWave(1)}

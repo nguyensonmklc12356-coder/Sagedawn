@@ -63,7 +63,7 @@ export const FpsMonitor: React.FC<FpsMonitorProps> = ({ enabled }) => {
   return (
     <div
       aria-live="off"
-      className="fixed bottom-3 right-3 z-50 pointer-events-none inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/90 border border-indigo-400/35 text-white text-[11px] font-mono-num font-bold shadow-lg"
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-3 right-3 z-50 pointer-events-none inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/90 border border-indigo-400/35 text-white text-[11px] font-mono-num font-bold shadow-lg"
     >
       <span ref={dotRef} className="w-2 h-2 rounded-full bg-emerald-400" />
       <span ref={labelRef}>60 FPS · 16.7ms</span>

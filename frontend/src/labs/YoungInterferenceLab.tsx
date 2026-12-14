@@ -922,7 +922,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
   };
 
   return (
-    <div className="bg-slate-950 text-slate-100 rounded-xl p-3 space-y-3 border border-slate-800">
+    <div className="bg-slate-950 text-slate-100 rounded-xl p-2.5 sm:p-3 space-y-3 border border-slate-800 min-w-0">
       {/* Top Toolbar: Auto-Sweep + Speed + Presets */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -1081,7 +1081,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 min-w-0">
               {[
                 { val: 650, label: "Đỏ 650nm" },
                 { val: 589, label: "Vàng 589nm" },
@@ -1124,8 +1124,8 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
           </div>
 
           {/* Live Readout Analysis at M */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-2.5">
-            <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-2.5 min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
               <div className="rounded-lg bg-slate-950 border border-slate-800 p-2">
                 <div className="text-[10px] text-slate-400">Khoảng vân i = λD/a</div>
                 <div className="text-sm font-mono-num font-bold text-emerald-400 mt-0.5">
@@ -1158,7 +1158,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-y-1.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11px] min-w-0 break-words">
                 <span className="text-slate-400">Tọa độ x:</span>
                 <span className="text-right font-mono-num text-white">{screenXMm >= 0 ? "+" : ""}{screenXMm.toFixed(2)} mm</span>
                 <span className="text-slate-400">Tỉ số k = x / i:</span>

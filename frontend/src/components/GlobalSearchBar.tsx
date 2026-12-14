@@ -303,7 +303,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
   const trimmedValue = value.trim();
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-[460px]">
+    <div ref={containerRef} className="relative flex-1 min-w-0 max-w-[460px]">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -330,7 +330,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           }}
           onKeyDown={handleKeyDown}
           placeholder="Tìm kiếm bài học, mô phỏng, công cụ..."
-          className={`w-full pl-10 pr-20 py-2 rounded-full text-xs sm:text-[13px] font-medium focus:outline-none ${
+          className={`w-full pl-9 sm:pl-10 pr-9 sm:pr-20 py-2 rounded-full text-xs sm:text-[13px] font-medium focus:outline-none ${
             isOverlayTopbar
               ? "search-3d-glass text-[#0F2152] placeholder:text-slate-600"
               : "bg-slate-100 text-slate-900 placeholder:text-slate-500 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
@@ -369,7 +369,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 mt-2 sm:w-[560px] max-w-[92vw] rounded-2xl bg-white border border-indigo-100 shadow-[0_22px_50px_rgba(15,23,42,0.22)] overflow-hidden z-50"
+          className="fixed left-3 right-3 top-16 sm:absolute sm:top-auto sm:left-0 sm:right-auto sm:mt-2 sm:w-[560px] max-w-none sm:max-w-[92vw] rounded-2xl bg-white border border-indigo-100 shadow-[0_22px_50px_rgba(15,23,42,0.22)] overflow-hidden z-50"
         >
           {/* Empty query state: Recent Searches + Featured Shortcuts */}
           {!trimmedValue ? (
@@ -431,7 +431,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+              <div className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {builtinTools.slice(0, 2).map((tool) => (
                   <button
                     key={tool.id}
@@ -612,7 +612,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
               </div>
 
               {/* Footer keyboard guide */}
-              <div className="px-3.5 py-2 bg-slate-50 text-[10px] text-slate-500 flex items-center justify-between">
+              <div className="px-3.5 py-2 bg-slate-50 text-[10px] text-slate-500 flex flex-wrap items-center justify-between gap-1.5">
                 <span>Dùng ↑↓ chọn · Enter mở nhanh hoặc xem tất cả · Esc đóng</span>
                 {totalMatches > 0 && (
                   <button
