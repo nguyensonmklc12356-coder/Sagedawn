@@ -376,7 +376,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-7 py-6 space-y-6 min-w-0">
       {/* Header Hero */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#132476] via-[#2740B0] to-[#3B82F6] text-white p-5 sm:p-7 shadow-xl relative overflow-hidden">
+      <div className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#132476] via-[#2740B0] to-[#3B82F6] text-white p-5 sm:p-7 relative overflow-hidden">
         <div
           className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-30"
           style={{ background: "radial-gradient(circle, #38BDF8 0%, transparent 70%)" }}
@@ -414,7 +414,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
               type="button"
               data-testid="open-split-builder-cta"
               onClick={() => onOpenBuilder(null)}
-              className="px-4 py-2.5 rounded-2xl bg-white text-[#132476] hover:bg-sky-50 font-extrabold text-xs sm:text-sm shadow-lg inline-flex items-center gap-2 transition-all"
+              className="btn-3d-white px-4 py-2.5 rounded-2xl bg-white text-[#132476] font-extrabold text-xs sm:text-sm inline-flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               Tạo &amp; Bóc tách Đề AI
@@ -425,13 +425,13 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
 
       {/* Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-2xl bg-white border border-slate-200 shadow-xs">
+        <div className="glass-card-3d inline-flex p-1 rounded-2xl">
           <button
             type="button"
             onClick={() => setActiveTab("discover")}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === "discover"
-                ? "bg-indigo-600 text-white shadow-sm"
+                ? "btn-3d-primary bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -442,7 +442,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
             onClick={() => setActiveTab("collections")}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all ${
               activeTab === "collections"
-                ? "bg-indigo-600 text-white shadow-sm"
+                ? "btn-3d-primary bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -641,7 +641,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
               <div
                 key={item.id}
                 data-testid={`community-card-${item.id}`}
-                className="rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 shadow-xs hover:shadow-md transition-all p-4 flex flex-col justify-between gap-3.5 min-w-0"
+                className="course-card-3d rounded-2xl p-4 flex flex-col justify-between gap-3.5 min-w-0"
               >
                 <div className="space-y-2.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">

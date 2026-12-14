@@ -225,8 +225,8 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
               onClick: onOpenExam,
             },
             {
-              title: "Tài liệu học tập",
-              sub: "Sách, đề cương, bài giảng",
+              title: "Lý thuyết trọng tâm",
+              sub: "80 bài giảng Toán – Lý – Hóa",
               icon: <QuickFolder3DIcon className="w-14 h-14 -my-3 -ml-1.5 shrink-0 drop-shadow-[0_10px_14px_rgba(59,130,246,0.34)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />,
               onClick: () => onOpenSubject("physics"),
             },

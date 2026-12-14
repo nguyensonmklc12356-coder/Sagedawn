@@ -6,9 +6,9 @@ import {
   BookOpen,
   Box,
   ChevronDown,
-  FileText,
   FlaskConical,
   GraduationCap,
+  FolderHeart,
   Home,
   LogIn,
   Menu,
@@ -60,6 +60,11 @@ const SplitExamBuilderView = lazy(() =>
     default: m.SplitExamBuilderView,
   }))
 );
+const MyLibraryView = lazy(() =>
+  import("./components/MyLibraryView").then((m) => ({
+    default: m.MyLibraryView,
+  }))
+);
 import {
   BookSeries,
   CommunityRemixOut,
@@ -84,6 +89,7 @@ type Step =
   | "exam"
   | "community"
   | "exam_builder"
+  | "library"
   | "search"
   | "workspace"
   | "sandbox";
@@ -265,7 +271,7 @@ function AppShell() {
     if (step === "subjects" || showAchievements || step === "welcome") {
       void loadSubjects();
     }
-    if (step === "welcome" || showAchievements) {
+    if (step === "welcome" || showAchievements || step === "library") {
       void loadDashboard();
     }
   }, [step, showAchievements, loadSubjects, loadDashboard]);
@@ -413,6 +419,10 @@ function AppShell() {
         setStep("exam_builder");
         return;
       }
+      if (cleanPath === "/thu-vien") {
+        setStep("library");
+        return;
+      }
       if (cleanPath === "/") {
         setStep("welcome");
       }
@@ -498,6 +508,12 @@ function AppShell() {
     pushPath("/cong-dong/tao-de");
   };
 
+  const openLibraryHub = () => {
+    setStep("library");
+    setMobileMenuOpen(false);
+    pushPath("/thu-vien");
+  };
+
   const userInitials = user
     ? user.full_name
         .trim()
@@ -562,11 +578,11 @@ function AppShell() {
       onClick: openCommunityHub,
     },
     {
-      id: "lessons",
-      label: "Tài liệu",
-      icon: <FileText className="w-4 h-4 shrink-0" />,
-      active: false,
-      onClick: () => navigateToStudyMode("theory"),
+      id: "library",
+      label: "Thư viện của tôi",
+      icon: <FolderHeart className="w-4 h-4 shrink-0" />,
+      active: step === "library",
+      onClick: openLibraryHub,
     },
     {
       id: "achievements",
@@ -1019,6 +1035,30 @@ function AppShell() {
                   }
                 }}
                 onOpenAuth={() => setShowAuthModal(true)}
+              />
+            )}
+
+            {step === "library" && (
+              <MyLibraryView
+                dashboard={dashboard}
+                onRefresh={loadDashboard}
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+                onOpenExamHub={openExamHub}
+                onOpenExam={(slug, mode) => openExamWithMode(slug, mode)}
+                onOpenCommunity={openCommunityHub}
+                onOpenBuilder={() => openExamBuilder(null)}
+                onOpenLesson={(lessonId) => void openLesson(lessonId, "lesson")}
+                onOpenSimulation={(simType, params) => {
+                  setSandboxInitSim(simType);
+                  setSandboxInitPreset(params ?? null);
+                  setReturnToExamAttemptId(null);
+                  setStudyMode("simulation");
+                  setStep("sandbox");
+                  pushPath(`/lab/${encodeURIComponent(simType)}`);
+                }}
               />
             )}
 

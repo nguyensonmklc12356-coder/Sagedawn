@@ -538,7 +538,7 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
       )}
 
       {/* Top Upload & AI Extract Bar */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs space-y-3">
+      <div className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <input
