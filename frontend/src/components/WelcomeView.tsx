@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { DashboardOut, GradeFilter, SubjectId, SubjectSummary } from "../types";
 import { HeroAmbientCanvas } from "./HeroAmbientCanvas";
+import { MobileHomeView } from "./MobileHomeView";
 import {
   QuickFlask3DIcon,
   QuickFolder3DIcon,
@@ -22,6 +23,7 @@ interface WelcomeViewProps {
   grade: GradeFilter;
   subjects: SubjectSummary[];
   dashboard?: DashboardOut | null;
+  userName?: string | null;
   onStartExplore: () => void;
   onOpenExam: () => void;
   onOpenSubject: (subId: SubjectId) => void;
@@ -49,13 +51,14 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
   grade: _grade,
   subjects,
   dashboard,
+  userName,
   onStartExplore,
   onOpenExam,
   onOpenSubject,
   onOpenLesson,
   onOpenPractice,
   onOpenSandbox,
-  onOpenCommunity: _onOpenCommunity,
+  onOpenCommunity,
   onOpenAchievements,
   onQuickGeometry3D,
 }) => {
@@ -111,7 +114,21 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-[radial-gradient(ellipse_at_18%_0%,_#C9DFFF_0%,_#D7E1FD_48%,_#D8D6FF_100%)]">
+    <>
+      <MobileHomeView
+        userName={userName}
+        subjects={subjects}
+        dashboard={dashboard}
+        onOpenExam={onOpenExam}
+        onOpenSubject={onOpenSubject}
+        onOpenLesson={onOpenLesson}
+        onOpenPractice={onOpenPractice}
+        onOpenSandbox={onOpenSandbox}
+        onOpenCommunity={onOpenCommunity}
+        onOpenAchievements={onOpenAchievements}
+        onQuickGeometry3D={onQuickGeometry3D}
+      />
+      <div className="hidden lg:flex flex-col min-h-screen bg-[radial-gradient(ellipse_at_18%_0%,_#C9DFFF_0%,_#D7E1FD_48%,_#D8D6FF_100%)]">
       {/* BLOCK 1: COMPACT DYNAMIC SUNLIT HERO + 4 QUICK-ACTION ENTRY CARDS */}
       <section className="relative overflow-hidden bg-[#EEF5FF] min-h-[300px] sm:min-h-[340px] lg:min-h-[390px] flex items-center pt-[72px] pb-12 px-4 sm:px-9">
         <img
@@ -473,5 +490,6 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
         </section>
       </div>
     </div>
+    </>
   );
 };

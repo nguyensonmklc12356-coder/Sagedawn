@@ -1,11 +1,13 @@
 import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   Bell,
   BookOpen,
   Box,
   ChevronDown,
+  Flame,
   FlaskConical,
   GraduationCap,
   FolderHeart,
@@ -13,6 +15,7 @@ import {
   LogIn,
   Menu,
   Pencil,
+  Search,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -199,6 +202,7 @@ function AppShell() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showFpsHud, setShowFpsHud] = useState<boolean>(() => {
     try {
@@ -806,9 +810,169 @@ function AppShell() {
 
       {/* Right Main Area */}
       <div className="flex-1 min-w-0 flex flex-col relative">
-        {/* Top Floating Translucent Search, PWA & Auth Bar */}
+        {/* Dedicated iOS-style Mobile App Header (< lg) */}
         <header
-          className={`z-40 h-16 px-2.5 sm:px-7 flex items-center justify-between gap-1.5 sm:gap-4 ${isOverlayTopbar
+          data-testid="mobile-app-header"
+          className={`lg:hidden z-40 h-14 px-3.5 flex items-center justify-between gap-2 ${
+            step === "welcome"
+              ? "absolute top-0 inset-x-0 bg-transparent"
+              : "sticky top-0 bg-white/88 backdrop-blur-xl border-b border-slate-200/75"
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Mở thanh điều hướng"
+              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                step === "welcome"
+                  ? "bg-white/20 backdrop-blur-md border border-white/35 text-white"
+                  : "bg-slate-100/90 active:bg-slate-200 text-slate-800"
+              }`}
+            >
+              <Menu className="w-[18px] h-[18px]" />
+            </button>
+
+            {step === "welcome" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+                className="font-display italic font-extrabold text-[19px] tracking-tight text-white drop-shadow-[0_2px_8px_rgba(15,23,42,0.45)] truncate"
+              >
+                Sagedawn
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+                className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-900 truncate min-w-0"
+              >
+                <ArrowLeft className="w-4 h-4 text-indigo-600 shrink-0" />
+                <span className="truncate">
+                  {step === "lessons" || step === "subjects"
+                    ? "Lý thuyết"
+                    : step === "practice_hub"
+                    ? "Bài tập"
+                    : step === "sim_gallery" || step === "sandbox"
+                    ? "Mô phỏng 2D/3D"
+                    : step === "exam"
+                    ? "Thi thử THPTQG"
+                    : step === "community" || step === "exam_builder"
+                    ? "Chợ học liệu"
+                    : step === "library"
+                    ? "Thư viện"
+                    : step === "achievements"
+                    ? "Thành tích"
+                    : step === "profile"
+                    ? "Hồ sơ"
+                    : step === "workspace"
+                    ? activeLesson?.title || "Bài học"
+                    : "Sagedawn"}
+                </span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={openAchievementsPage}
+              title="Chuỗi ngày học & Thành tích"
+              className={`h-9 px-2.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1 ${
+                step === "welcome"
+                  ? "bg-white/20 backdrop-blur-md border border-white/35 text-white"
+                  : "bg-amber-50 border border-amber-200 text-amber-700"
+              }`}
+            >
+              <Flame className={`w-3.5 h-3.5 ${step === "welcome" ? "text-amber-300" : "text-amber-500"}`} />
+              <span className="font-mono-num">{dashboard?.streak.current_streak ?? 0}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((v) => !v)}
+              aria-label="Tìm kiếm"
+              className={`w-9 h-9 rounded-full flex items-center justify-center ${
+                step === "welcome"
+                  ? "bg-white/20 backdrop-blur-md border border-white/35 text-white"
+                  : "bg-slate-100/90 active:bg-slate-200 text-slate-700"
+              }`}
+            >
+              {mobileSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => (user ? openProfilePage() : setShowAuthModal(true))}
+              aria-label={user ? "Hồ sơ cá nhân" : "Đăng nhập"}
+              className="w-9 h-9 rounded-full p-0.5 bg-white border border-indigo-200 shadow-2xs flex items-center justify-center overflow-hidden"
+            >
+              {user?.avatar_url ? (
+                <img
+                  src={resolveMediaUrl(user.avatar_url)}
+                  alt={user.full_name}
+                  className="w-full h-full rounded-full object-cover"
+                />
+              ) : (
+                <span className="w-full h-full rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-[11px] font-extrabold flex items-center justify-center">
+                  {user ? userInitials : <LogIn className="w-3.5 h-3.5" />}
+                </span>
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile Floating Search Overlay */}
+        {mobileSearchOpen && (
+          <div className="lg:hidden sticky top-14 z-30 px-3.5 py-2.5 bg-white/95 backdrop-blur-xl border-b border-slate-200 shadow-md">
+            <GlobalSearchBar
+              value={navSearch}
+              onChange={(val) => {
+                setNavSearch(val);
+                if (step === "lessons") setSearchQuery(val);
+              }}
+              isOverlayTopbar={false}
+              onSubmitFullSearch={(q) => {
+                setMobileSearchOpen(false);
+                handleSubmitFullSearch(q);
+              }}
+              onOpenLesson={(id, mode) => {
+                setMobileSearchOpen(false);
+                void openLesson(id, mode);
+              }}
+              onOpenSandbox={() => {
+                setMobileSearchOpen(false);
+                setSandboxInitSim(undefined);
+                setSandboxInitPreset(null);
+                setReturnToExamAttemptId(null);
+                setStep("sandbox");
+                pushPath("/lab/spring_pendulum");
+              }}
+              onOpenGeometry3D={() => {
+                setMobileSearchOpen(false);
+                void handleQuickGeometry3D();
+              }}
+              onOpenPractice={() => {
+                setMobileSearchOpen(false);
+                void handleQuickPractice();
+              }}
+              onOpenSettings={() => {
+                setMobileSearchOpen(false);
+                setShowSettings(true);
+              }}
+            />
+          </div>
+        )}
+
+        {/* Desktop Top Floating Translucent Search, PWA & Auth Bar (>= lg) */}
+        <header
+          className={`hidden lg:flex z-40 h-16 px-2.5 sm:px-7 items-center justify-between gap-1.5 sm:gap-4 ${isOverlayTopbar
             ? "absolute top-0 inset-x-0"
             : "sticky top-0 bg-[#E6ECFF]/85 backdrop-blur-md border-b border-white/60"
             }`}
@@ -988,12 +1152,13 @@ function AppShell() {
           </div>
         )}
 
-        <main className="flex-1 min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <main className="flex-1 min-w-0 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-0">
           {step === "welcome" && (
             <WelcomeView
               grade={grade}
               subjects={subjects}
               dashboard={dashboard}
+              userName={user?.full_name}
               onStartExplore={() => navigateToStudyMode("theory", true)}
               onOpenExam={openExamHub}
               onOpenSubject={(subId) => {
