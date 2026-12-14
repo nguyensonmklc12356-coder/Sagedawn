@@ -144,6 +144,18 @@
   background: #94a3b8;
 }
 
+@media (max-width: 1023px) {
+  ::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+  html,
+  body {
+    scrollbar-width: none;
+  }
+}
+
 /* ============================================================================
    ELEVATED 3D GLASS BEVEL SYSTEM (60 FPS GPU-friendly, zero layout shift)
    ============================================================================ */

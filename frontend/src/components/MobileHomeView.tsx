@@ -98,7 +98,12 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   return (
     <div
       data-testid="mobile-home-view"
-      className="lg:hidden min-h-screen bg-[radial-gradient(ellipse_at_0%_0%,#DBEAFE_0%,#F2F5FF_42%,#EDE9FE_100%)] text-slate-900 pb-6"
+      className="lg:hidden min-h-screen text-slate-900 pb-6 relative"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 85% 45% at 8% 22%, rgba(99,102,241,0.22) 0%, transparent 60%), radial-gradient(ellipse 80% 45% at 92% 42%, rgba(168,85,247,0.2) 0%, transparent 58%), radial-gradient(ellipse 85% 45% at 48% 92%, rgba(14,165,233,0.22) 0%, transparent 62%), radial-gradient(rgba(79,70,229,0.07) 1px, transparent 1px), linear-gradient(180deg, #CFE2FF 0%, #DFDCFF 50%, #CBEAFE 100%)",
+        backgroundSize: "100% 100%, 100% 100%, 100% 100%, 20px 20px, 100% 100%",
+      }}
     >
       {/* 1. FULL-BLEED IMMERSIVE ROBOT HERO (rounded-b-[36px]) */}
       <section className="relative overflow-hidden rounded-b-[36px] bg-[#0F1E5C] shadow-[0_20px_50px_-14px_rgba(30,41,120,0.4)]">
@@ -106,7 +111,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           <img
             src="/hero-daylight-home.png"
             alt="Robot Sagedawn trong phòng thí nghiệm"
-            className="w-full h-full object-cover object-[80%_28%] scale-[1.03] select-none pointer-events-none"
+            className="w-full h-full object-cover object-[98%_22%] scale-[1.06] select-none pointer-events-none"
           />
           <HeroAmbientCanvas className="absolute inset-0 w-full h-full pointer-events-none opacity-85" />
           {/* Top soft legibility scrim for floating iOS header */}
@@ -187,79 +192,79 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             </div>
           </div>
 
-          {/* Asymmetric 2-Column Spatial Glass Bento with 3D Pop-out Icons */}
+          {/* Asymmetric 2-Column Tinted Spatial Glass Bento with 3D Pop-out Icons */}
           <div className="grid grid-cols-12 gap-3">
-            {/* Left Tall Card: Thi thử THPTQG */}
+            {/* Left Tall Card: Thi thử THPTQG (Sapphire-Violet Tinted Glass) */}
             <button
               type="button"
               onClick={onOpenExam}
-              className="col-span-6 rounded-[26px] bg-gradient-to-b from-white/95 to-indigo-50/85 backdrop-blur-xl border border-white shadow-[0_12px_28px_-8px_rgba(79,70,229,0.2)] p-4 text-left flex flex-col justify-between min-h-[168px] active:scale-[0.97] transition-transform relative overflow-hidden"
+              className="col-span-6 rounded-[26px] bg-gradient-to-br from-[#F5F7FF]/95 via-[#E0E7FF]/92 to-[#C7D2FE]/88 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_14px_28px_-8px_rgba(79,70,229,0.26)] p-4 text-left flex flex-col justify-between min-h-[168px] active:scale-[0.97] transition-transform relative overflow-hidden"
             >
               <div
-                className="pointer-events-none absolute -right-4 -bottom-4 w-24 h-24 rounded-full opacity-35"
+                className="pointer-events-none absolute -right-5 -bottom-5 w-28 h-28 rounded-full opacity-55"
                 style={{ background: "radial-gradient(circle, #6366F1 0%, transparent 70%)" }}
               />
-              <QuickPlay3DIcon className="w-14 h-14 -ml-1.5 -mt-1 drop-shadow-[0_10px_14px_rgba(59,130,246,0.35)]" />
+              <QuickPlay3DIcon className="w-14 h-14 -ml-1.5 -mt-1 drop-shadow-[0_10px_14px_rgba(59,130,246,0.38)]" />
               <div className="relative z-10 space-y-0.5 pt-2">
-                <div className="font-display font-extrabold text-[15px] text-slate-900 leading-tight">
+                <div className="font-display font-extrabold text-[15px] text-[#172554] leading-tight">
                   Thi thử THPTQG
                 </div>
-                <div className="text-[11.5px] text-slate-500 font-medium">
+                <div className="text-[11.5px] text-indigo-800/80 font-semibold">
                   Đề 3 phần chuẩn Bộ
                 </div>
               </div>
             </button>
 
-            {/* Right Column: 2 Compact Stacked Spatial Glass Cards */}
+            {/* Right Column: 2 Compact Stacked Tinted Spatial Glass Cards */}
             <div className="col-span-6 flex flex-col gap-3">
               <button
                 type="button"
                 onClick={() => onOpenSubject("physics")}
-                className="flex-1 rounded-[22px] bg-white/90 backdrop-blur-xl border border-white shadow-[0_10px_24px_-8px_rgba(37,99,235,0.18)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform"
+                className="flex-1 rounded-[22px] bg-gradient-to-br from-[#F0F9FF]/95 via-[#DFF2FE]/92 to-[#BAE6FD]/85 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_12px_24px_-8px_rgba(14,165,233,0.26)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform"
               >
-                <QuickFolder3DIcon className="w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(59,130,246,0.32)]" />
+                <QuickFolder3DIcon className="w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(14,165,233,0.35)]" />
                 <div className="min-w-0">
-                  <div className="font-display font-extrabold text-[13.5px] text-slate-900 leading-tight truncate">
+                  <div className="font-display font-extrabold text-[13.5px] text-[#0C4A6E] leading-tight truncate">
                     Lý thuyết
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">80 bài SGK</div>
+                  <div className="text-[11px] text-sky-800/80 font-semibold truncate">80 bài SGK</div>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenPractice}
-                className="flex-1 rounded-[22px] bg-white/90 backdrop-blur-xl border border-white shadow-[0_10px_24px_-8px_rgba(245,158,11,0.2)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform"
+                className="flex-1 rounded-[22px] bg-gradient-to-br from-[#FFFBEB]/95 via-[#FEF3C7]/92 to-[#FDE68A]/80 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_12px_24px_-8px_rgba(245,158,11,0.26)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform"
               >
-                <QuickTrophy3DIcon className="w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(245,158,11,0.35)]" />
+                <QuickTrophy3DIcon className="w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(245,158,11,0.4)]" />
                 <div className="min-w-0">
-                  <div className="font-display font-extrabold text-[13.5px] text-slate-900 leading-tight truncate">
+                  <div className="font-display font-extrabold text-[13.5px] text-[#78350F] leading-tight truncate">
                     Bài tập
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">Luyện &amp; Quiz</div>
+                  <div className="text-[11px] text-amber-800/80 font-semibold truncate">Luyện &amp; Quiz</div>
                 </div>
               </button>
             </div>
           </div>
 
-          {/* Full-width Spatial Lab Gallery Banner Pill */}
+          {/* Full-width Spatial Lab Gallery Banner Pill (Cyan-Indigo Glass) */}
           <button
             type="button"
             onClick={onOpenSandbox}
-            className="w-full rounded-[24px] bg-gradient-to-r from-white/95 via-sky-50/90 to-indigo-50/90 backdrop-blur-xl border border-white shadow-[0_10px_26px_-8px_rgba(14,165,233,0.22)] px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
+            className="w-full rounded-[24px] bg-gradient-to-r from-[#ECFEFF]/95 via-[#E0F2FE]/92 to-[#DDD6FE]/90 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_12px_28px_-8px_rgba(14,165,233,0.28)] px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <QuickFlask3DIcon className="w-12 h-12 -my-1 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(99,102,241,0.35)]" />
+              <QuickFlask3DIcon className="w-12 h-12 -my-1 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(99,102,241,0.38)]" />
               <div className="text-left min-w-0">
-                <div className="font-display font-extrabold text-[14.5px] text-slate-900 truncate">
+                <div className="font-display font-extrabold text-[14.5px] text-[#0F2152] truncate">
                   Phòng Thí Nghiệm Ảo 2D/3D
                 </div>
-                <div className="text-[11.5px] text-slate-500 truncate">
+                <div className="text-[11.5px] text-indigo-900/75 font-semibold truncate">
                   11 mô hình Toán · Vật lí · Hóa học
                 </div>
               </div>
             </div>
-            <span className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#5B4CE6] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-md">
               <ArrowRight className="w-4 h-4" />
             </span>
           </button>
@@ -321,7 +326,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
         </section>
 
         {/* 4. SPATIAL GLASS PROGRESS & STREAK CARD */}
-        <section className="rounded-[26px] bg-white/88 backdrop-blur-xl border border-white shadow-[0_12px_28px_-10px_rgba(52,85,204,0.18)] p-4 space-y-3.5">
+        <section className="rounded-[26px] bg-gradient-to-br from-white/90 via-[#EEF2FF]/92 to-[#E0F2FE]/88 backdrop-blur-2xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_14px_30px_-10px_rgba(52,85,204,0.22)] p-4 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm">
