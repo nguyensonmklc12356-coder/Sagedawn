@@ -65,6 +65,16 @@ const MyLibraryView = lazy(() =>
     default: m.MyLibraryView,
   }))
 );
+const PracticeHubView = lazy(() =>
+  import("./components/PracticeHubView").then((m) => ({
+    default: m.PracticeHubView,
+  }))
+);
+const SimulationGalleryView = lazy(() =>
+  import("./components/SimulationGalleryView").then((m) => ({
+    default: m.SimulationGalleryView,
+  }))
+);
 import {
   BookSeries,
   CommunityRemixOut,
@@ -86,6 +96,8 @@ type Step =
   | "welcome"
   | "subjects"
   | "lessons"
+  | "practice_hub"
+  | "sim_gallery"
   | "exam"
   | "community"
   | "exam_builder"
@@ -277,7 +289,7 @@ function AppShell() {
   }, [step, showAchievements, loadSubjects, loadDashboard]);
 
   useEffect(() => {
-    if (step === "lessons") {
+    if (step === "lessons" || step === "practice_hub") {
       void loadLessons();
     }
   }, [step, loadLessons]);
@@ -423,6 +435,16 @@ function AppShell() {
         setStep("library");
         return;
       }
+      if (cleanPath === "/bai-tap") {
+        setStudyMode("practice");
+        setStep("practice_hub");
+        return;
+      }
+      if (cleanPath === "/mo-phong") {
+        setStudyMode("simulation");
+        setStep("sim_gallery");
+        return;
+      }
       if (cleanPath === "/") {
         setStep("welcome");
       }
@@ -449,19 +471,27 @@ function AppShell() {
     await openLesson("math-11-geometry-3d", "lab");
   };
 
-  const isInStudyTrio =
-    step === "lessons" || step === "workspace" || step === "sandbox";
-
   const navigateToStudyMode = (targetMode: StudyMode, forcePicker = false) => {
     setMobileMenuOpen(false);
     setReturnToExamAttemptId(null);
     setWorkspaceLabParams(null);
     setStudyMode(targetMode);
-    if (!forcePicker && isInStudyTrio) {
-      setStep("lessons");
-    } else {
+    if (forcePicker) {
       setStep("subjects");
+      pushPath("/");
+      return;
     }
+    if (targetMode === "practice") {
+      setStep("practice_hub");
+      pushPath("/bai-tap");
+      return;
+    }
+    if (targetMode === "simulation") {
+      setStep("sim_gallery");
+      pushPath("/mo-phong");
+      return;
+    }
+    setStep("lessons");
     pushPath("/");
   };
 
@@ -549,6 +579,7 @@ function AppShell() {
       label: "Bài tập",
       icon: <Pencil className="w-4 h-4 shrink-0" />,
       active:
+        step === "practice_hub" ||
         ((step === "lessons" || step === "subjects") && studyMode === "practice") ||
         (step === "workspace" && workspaceInitialMode === "practice"),
       onClick: () => navigateToStudyMode("practice"),
@@ -558,6 +589,7 @@ function AppShell() {
       label: "Mô phỏng thí nghiệm",
       icon: <FlaskConical className="w-4 h-4 shrink-0" />,
       active:
+        step === "sim_gallery" ||
         ((step === "lessons" || step === "subjects") && studyMode === "simulation") ||
         step === "sandbox" ||
         (step === "workspace" && workspaceInitialMode === "lab"),
@@ -1035,6 +1067,45 @@ function AppShell() {
                   }
                 }}
                 onOpenAuth={() => setShowAuthModal(true)}
+              />
+            )}
+
+            {step === "practice_hub" && (
+              <PracticeHubView
+                subjectId={selectedSubject}
+                onSubjectChange={setSelectedSubject}
+                lessons={lessons}
+                loading={loadingLessons}
+                grade={grade}
+                book={book}
+                searchQuery={searchQuery}
+                onGradeChange={setGrade}
+                onSearchChange={setSearchQuery}
+                onSelectLesson={(id, mode, difficulty, practiceTab) =>
+                  void openLesson(id, mode, difficulty, practiceTab)
+                }
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+              />
+            )}
+
+            {step === "sim_gallery" && (
+              <SimulationGalleryView
+                onLaunchLab={(simType, preset) => {
+                  setSandboxInitSim(simType);
+                  setSandboxInitPreset(preset ?? null);
+                  setReturnToExamAttemptId(null);
+                  setStudyMode("simulation");
+                  setStep("sandbox");
+                  pushPath(`/lab/${encodeURIComponent(simType)}`);
+                }}
+                onOpenLessonLab={(lessonId) => void openLesson(lessonId, "lab")}
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
               />
             )}
 
