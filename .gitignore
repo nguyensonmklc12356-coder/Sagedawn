@@ -23,7 +23,7 @@ backend/.env
 *.db
 *.sqlite
 *.sqlite3
-backend/uploads/
+backend/uploads/*
 !backend/uploads/phys_diag/
 
 # OS & IDE
