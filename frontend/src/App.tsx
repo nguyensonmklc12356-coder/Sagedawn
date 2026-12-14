@@ -1,0 +1,1236 @@
+import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Activity,
+  ArrowRight,
+  Bell,
+  BookOpen,
+  Box,
+  ChevronDown,
+  FileText,
+  FlaskConical,
+  GraduationCap,
+  Home,
+  LogIn,
+  Menu,
+  Pencil,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  X,
+} from "lucide-react";
+import {
+  fetchLessonDetail,
+  fetchLessons,
+  fetchSubjects,
+  fetchUserDashboard,
+  recordLessonProgress,
+} from "./api/client";
+import { AchievementsModal } from "./components/AchievementsModal";
+import { AuthProfileModal } from "./components/AuthProfileModal";
+import { ExamHubView } from "./components/ExamHubView";
+import { FpsMonitor } from "./components/FpsMonitor";
+import { GlobalSearchBar } from "./components/GlobalSearchBar";
+import { LessonListView } from "./components/LessonListView";
+import { OnboardingModal } from "./components/OnboardingModal";
+import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
+import { SubjectView } from "./components/SubjectView";
+import { WelcomeView } from "./components/WelcomeView";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+
+const AddLessonModal = lazy(() =>
+  import("./components/AddLessonModal").then((m) => ({ default: m.AddLessonModal }))
+);
+const LessonWorkspace = lazy(() =>
+  import("./components/LessonWorkspace").then((m) => ({ default: m.LessonWorkspace }))
+);
+const SandboxView = lazy(() =>
+  import("./components/SandboxView").then((m) => ({ default: m.SandboxView }))
+);
+const SearchResultsView = lazy(() =>
+  import("./components/SearchResultsView").then((m) => ({ default: m.SearchResultsView }))
+);
+const CommunityMarketplaceView = lazy(() =>
+  import("./components/CommunityMarketplaceView").then((m) => ({
+    default: m.CommunityMarketplaceView,
+  }))
+);
+const SplitExamBuilderView = lazy(() =>
+  import("./components/SplitExamBuilderView").then((m) => ({
+    default: m.SplitExamBuilderView,
+  }))
+);
+import {
+  BookSeries,
+  CommunityRemixOut,
+  DashboardOut,
+  ExamMode,
+  GradeFilter,
+  LessonDetail,
+  LessonListItem,
+  PracticeTabMode,
+  SimType,
+  StudyDifficulty,
+  StudyMode,
+  SubjectId,
+  SubjectSummary,
+  WorkspaceLaunchMode,
+} from "./types";
+
+type Step =
+  | "welcome"
+  | "subjects"
+  | "lessons"
+  | "exam"
+  | "community"
+  | "exam_builder"
+  | "search"
+  | "workspace"
+  | "sandbox";
+
+const VALID_SIM_TYPES: SimType[] = [
+  "geometry_3d",
+  "cubic_func",
+  "spring_pendulum",
+  "wave_interference",
+  "em_wave",
+  "sound_speed",
+  "sound_frequency",
+  "electric_field",
+  "dc_circuit",
+  "projectile_drag",
+  "acid_base_titration",
+];
+
+function parsePresetFromSearch(search: string): Record<string, unknown> | null {
+  try {
+    const params = new URLSearchParams(search);
+    const raw = params.get("preset");
+    if (!raw) return null;
+    try {
+      const jsonStr = decodeURIComponent(escape(atob(raw)));
+      const parsed = JSON.parse(jsonStr);
+      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+    } catch {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // ignore malformed preset
+  }
+  return null;
+}
+
+function AppShell() {
+  const { user, loading: authLoading, sessionVersion } = useAuth();
+
+  const [step, setStep] = useState<Step>("welcome");
+  const stepRef = useRef<Step>(step);
+  stepRef.current = step;
+  const didInitRouteRef = useRef(false);
+  const [grade, setGrade] = useState<GradeFilter>(11);
+  const [book, setBook] = useState<BookSeries>("ALL");
+  const [selectedSubject, setSelectedSubject] = useState<SubjectId>("physics");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [navSearch, setNavSearch] = useState("");
+
+  const [subjects, setSubjects] = useState<SubjectSummary[]>([]);
+  const [loadingSubjects, setLoadingSubjects] = useState(false);
+
+  const [lessons, setLessons] = useState<LessonListItem[]>([]);
+  const [loadingLessons, setLoadingLessons] = useState(false);
+
+  const [activeLesson, setActiveLesson] = useState<LessonDetail | null>(null);
+  const activeLessonRef = useRef<LessonDetail | null>(activeLesson);
+  activeLessonRef.current = activeLesson;
+  const [dashboard, setDashboard] = useState<DashboardOut | null>(null);
+  const [workspaceInitialMode, setWorkspaceInitialMode] = useState<WorkspaceLaunchMode>("lesson");
+  const [studyMode, setStudyMode] = useState<StudyMode>("theory");
+  const [studyDifficulty, setStudyDifficulty] = useState<StudyDifficulty>("all");
+  const [practiceTabMode, setPracticeTabMode] = useState<PracticeTabMode>("exercises");
+  const [previousStep, setPreviousStep] = useState<Step>("lessons");
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  // Exam & Lab Verification Preset handoff state (SPEC.md §2.6)
+  const [examSlugLink, setExamSlugLink] = useState<string | null>(null);
+  const [examRestoreAttemptId, setExamRestoreAttemptId] = useState<string | null>(null);
+  const [workspaceLabParams, setWorkspaceLabParams] = useState<Record<string, unknown> | null>(null);
+  const [sandboxInitSim, setSandboxInitSim] = useState<SimType | undefined>(undefined);
+  const [sandboxInitPreset, setSandboxInitPreset] = useState<Record<string, unknown> | null>(null);
+  const [returnToExamAttemptId, setReturnToExamAttemptId] = useState<string | null>(null);
+  const [builderRemixDraft, setBuilderRemixDraft] = useState<CommunityRemixOut | null>(null);
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showAchievements, setShowAchievements] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showFpsHud, setShowFpsHud] = useState<boolean>(() => {
+    try {
+      const current = localStorage.getItem("sagedawn_fps_hud");
+      if (current !== null) return current === "1";
+      const legacy = localStorage.getItem("sagedown_fps_hud");
+      if (legacy !== null) {
+        localStorage.setItem("sagedawn_fps_hud", legacy);
+        localStorage.removeItem("sagedown_fps_hud");
+        return legacy === "1";
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  });
+
+  const pushPath = useCallback((path: string) => {
+    try {
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== path) {
+        window.history.pushState(null, "", path);
+      }
+    } catch {
+      // ignore history errors
+    }
+  }, []);
+
+  const toggleFpsHud = useCallback((next?: boolean) => {
+    setShowFpsHud((prev) => {
+      const val = next !== undefined ? next : !prev;
+      try {
+        localStorage.setItem("sagedawn_fps_hud", val ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return val;
+    });
+  }, []);
+
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        toggleFpsHud();
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, [toggleFpsHud]);
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const data = await fetchUserDashboard();
+      setDashboard(data);
+    } catch {
+      // keep non-fatal if offline or backend unreachable
+    }
+  }, []);
+
+  const loadSubjects = useCallback(async () => {
+    setLoadingSubjects(true);
+    setErrorMsg(null);
+    try {
+      const data = await fetchSubjects(grade, book);
+      setSubjects(data);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Không thể kết nối Backend API");
+    } finally {
+      setLoadingSubjects(false);
+    }
+  }, [grade, book]);
+
+  const loadLessons = useCallback(async () => {
+    setLoadingLessons(true);
+    setErrorMsg(null);
+    try {
+      const data = await fetchLessons({
+        subject: selectedSubject,
+        grade,
+        book,
+        q: searchQuery,
+      });
+      setLessons(data);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Không thể tải danh sách bài học");
+    } finally {
+      setLoadingLessons(false);
+    }
+  }, [selectedSubject, grade, book, searchQuery]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  useEffect(() => {
+    if (step === "subjects" || showAchievements || step === "welcome") {
+      void loadSubjects();
+    }
+    if (step === "welcome" || showAchievements) {
+      void loadDashboard();
+    }
+  }, [step, showAchievements, loadSubjects, loadDashboard]);
+
+  useEffect(() => {
+    if (step === "lessons") {
+      void loadLessons();
+    }
+  }, [step, loadLessons]);
+
+  useEffect(() => {
+    void loadDashboard();
+    void loadSubjects();
+    if (stepRef.current === "lessons") {
+      void loadLessons();
+    }
+    if (stepRef.current === "workspace" && activeLessonRef.current) {
+      const targetId = activeLessonRef.current.id;
+      void fetchLessonDetail(targetId, true)
+        .then((fresh) => {
+          setActiveLesson((curr) => (curr?.id === targetId ? fresh : curr));
+        })
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionVersion]);
+
+  const openLesson = useCallback(
+    async (
+      lessonId: string,
+      mode: WorkspaceLaunchMode = "lesson",
+      difficulty: StudyDifficulty = "all",
+      practiceTab?: PracticeTabMode,
+      initialLabParams?: Record<string, unknown> | null,
+      fromExamAttemptId?: string | null,
+      skipPushState = false
+    ) => {
+      setErrorMsg(null);
+      const loaderTimer = window.setTimeout(() => setLoadingDetail(true), 140);
+      try {
+        const detail = await fetchLessonDetail(lessonId);
+        void recordLessonProgress(detail.id, false)
+          .then(() => loadDashboard())
+          .catch(() => {});
+        startTransition(() => {
+          setPreviousStep((prev) => (stepRef.current === "workspace" ? prev : stepRef.current));
+          setSelectedSubject(detail.subject_id);
+          setWorkspaceInitialMode(mode);
+          setStudyDifficulty(difficulty);
+          setPracticeTabMode(practiceTab ?? (mode === "practice" ? "quiz" : "exercises"));
+          setWorkspaceLabParams(initialLabParams ?? null);
+          setReturnToExamAttemptId(fromExamAttemptId ?? null);
+          setActiveLesson(detail);
+          setStep("workspace");
+          if (!skipPushState) {
+            pushPath(`/bai-hoc/${encodeURIComponent(detail.id)}`);
+          }
+        });
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Không thể mở chi tiết bài học");
+      } finally {
+        window.clearTimeout(loaderTimer);
+        setLoadingDetail(false);
+      }
+    },
+    [pushPath, loadDashboard]
+  );
+
+  // Open Lab directly from ExamResultView ("Mở Lab kiểm chứng")
+  const handleOpenLabFromExam = useCallback(
+    (
+      lessonId: string | null,
+      simType: SimType | null,
+      preset: Record<string, unknown> | null,
+      attemptId: string
+    ) => {
+      if (lessonId) {
+        void openLesson(lessonId, "lab", "all", undefined, preset, attemptId);
+      } else {
+        setReturnToExamAttemptId(attemptId);
+        setSandboxInitSim(simType && simType !== "none" ? simType : "spring_pendulum");
+        setSandboxInitPreset(preset ?? null);
+        setStudyMode("simulation");
+        setStep("sandbox");
+        if (simType && simType !== "none") {
+          pushPath(`/lab/${encodeURIComponent(simType)}`);
+        }
+      }
+    },
+    [openLesson, pushPath]
+  );
+
+  const handleReturnToExamResult = useCallback(() => {
+    const attId = returnToExamAttemptId;
+    setReturnToExamAttemptId(null);
+    setWorkspaceLabParams(null);
+    setSandboxInitPreset(null);
+    setExamSlugLink(null);
+    setExamRestoreAttemptId(attId);
+    setStep("exam");
+    pushPath("/de-thi");
+  }, [pushPath, returnToExamAttemptId]);
+
+  // Deep Linking on initial load & browser back/forward (SPEC.md §2.6)
+  const applyLocationRoute = useCallback(
+    (pathname: string, search: string) => {
+      const cleanPath = pathname.replace(/\/+$/, "") || "/";
+      if (cleanPath === "/de-thi") {
+        setExamSlugLink(null);
+        setExamRestoreAttemptId(null);
+        setStep("exam");
+        return;
+      }
+      if (cleanPath.startsWith("/de-thi/")) {
+        const slug = decodeURIComponent(cleanPath.slice("/de-thi/".length));
+        setExamSlugLink(slug || null);
+        setExamRestoreAttemptId(null);
+        setStep("exam");
+        return;
+      }
+      if (cleanPath.startsWith("/bai-hoc/")) {
+        const lid = decodeURIComponent(cleanPath.slice("/bai-hoc/".length));
+        if (lid) {
+          const preset = parsePresetFromSearch(search);
+          void openLesson(lid, preset ? "lab" : "lesson", "all", undefined, preset, null, true);
+        }
+        return;
+      }
+      if (cleanPath.startsWith("/lab/")) {
+        const rawSim = decodeURIComponent(cleanPath.slice("/lab/".length)) as SimType;
+        const sim = VALID_SIM_TYPES.includes(rawSim) ? rawSim : "spring_pendulum";
+        const preset = parsePresetFromSearch(search);
+        setSandboxInitSim(sim);
+        setSandboxInitPreset(preset);
+        setReturnToExamAttemptId(null);
+        setStudyMode("simulation");
+        setStep("sandbox");
+        return;
+      }
+      if (cleanPath === "/cong-dong") {
+        setStep("community");
+        return;
+      }
+      if (cleanPath === "/cong-dong/tao-de") {
+        setStep("exam_builder");
+        return;
+      }
+      if (cleanPath === "/") {
+        setStep("welcome");
+      }
+    },
+    [openLesson]
+  );
+
+  useEffect(() => {
+    if (!didInitRouteRef.current) {
+      didInitRouteRef.current = true;
+      applyLocationRoute(window.location.pathname, window.location.search);
+    }
+    const onPopState = () => {
+      applyLocationRoute(window.location.pathname, window.location.search);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [applyLocationRoute]);
+
+  const handleQuickGeometry3D = async () => {
+    setSelectedSubject("math");
+    setGrade(11);
+    setMobileMenuOpen(false);
+    await openLesson("math-11-geometry-3d", "lab");
+  };
+
+  const isInStudyTrio =
+    step === "lessons" || step === "workspace" || step === "sandbox";
+
+  const navigateToStudyMode = (targetMode: StudyMode, forcePicker = false) => {
+    setMobileMenuOpen(false);
+    setReturnToExamAttemptId(null);
+    setWorkspaceLabParams(null);
+    setStudyMode(targetMode);
+    if (!forcePicker && isInStudyTrio) {
+      setStep("lessons");
+    } else {
+      setStep("subjects");
+    }
+    pushPath("/");
+  };
+
+  const handleQuickPractice = () => {
+    navigateToStudyMode("practice");
+  };
+
+  const handleSubmitFullSearch = (query: string) => {
+    setNavSearch(query);
+    setMobileMenuOpen(false);
+    setStep("search");
+  };
+
+  const openExamHub = () => {
+    setExamSlugLink(null);
+    setExamRestoreAttemptId(null);
+    setStep("exam");
+    setMobileMenuOpen(false);
+    pushPath("/de-thi");
+  };
+
+  const openExamWithMode = (slug: string, mode: ExamMode = "timed_mock") => {
+    const url =
+      mode === "instant_practice"
+        ? `/de-thi/${encodeURIComponent(slug)}?mode=instant_practice`
+        : `/de-thi/${encodeURIComponent(slug)}`;
+    pushPath(url);
+    setExamSlugLink(slug);
+    setExamRestoreAttemptId(null);
+    setStep("exam");
+    setMobileMenuOpen(false);
+  };
+
+  const openCommunityHub = () => {
+    setStep("community");
+    setMobileMenuOpen(false);
+    pushPath("/cong-dong");
+  };
+
+  const openExamBuilder = (remixDraft: CommunityRemixOut | null = null) => {
+    setBuilderRemixDraft(remixDraft);
+    setStep("exam_builder");
+    setMobileMenuOpen(false);
+    pushPath("/cong-dong/tao-de");
+  };
+
+  const userInitials = user
+    ? user.full_name
+        .trim()
+        .split(/\s+/)
+        .slice(-2)
+        .map((p) => p[0]?.toUpperCase() || "")
+        .join("") || "SD"
+    : "HS";
+
+  const navItems = [
+    {
+      id: "home",
+      label: "Trang chủ",
+      icon: <Home className="w-4 h-4 shrink-0" />,
+      active: step === "welcome",
+      onClick: () => {
+        setStep("welcome");
+        setMobileMenuOpen(false);
+        pushPath("/");
+      },
+    },
+    {
+      id: "theory-hub",
+      label: "Lý thuyết",
+      icon: <BookOpen className="w-4 h-4 shrink-0" />,
+      active:
+        ((step === "lessons" || step === "subjects") && studyMode === "theory") ||
+        (step === "workspace" && workspaceInitialMode !== "practice" && workspaceInitialMode !== "lab"),
+      onClick: () => navigateToStudyMode("theory"),
+    },
+    {
+      id: "practice",
+      label: "Bài tập",
+      icon: <Pencil className="w-4 h-4 shrink-0" />,
+      active:
+        ((step === "lessons" || step === "subjects") && studyMode === "practice") ||
+        (step === "workspace" && workspaceInitialMode === "practice"),
+      onClick: () => navigateToStudyMode("practice"),
+    },
+    {
+      id: "sandbox",
+      label: "Mô phỏng thí nghiệm",
+      icon: <FlaskConical className="w-4 h-4 shrink-0" />,
+      active:
+        ((step === "lessons" || step === "subjects") && studyMode === "simulation") ||
+        step === "sandbox" ||
+        (step === "workspace" && workspaceInitialMode === "lab"),
+      onClick: () => navigateToStudyMode("simulation"),
+    },
+    {
+      id: "exam",
+      label: "Luyện đề / Thi thử",
+      icon: <GraduationCap className="w-4 h-4 shrink-0" />,
+      active: step === "exam",
+      onClick: openExamHub,
+    },
+    {
+      id: "community",
+      label: "Chợ học liệu",
+      icon: <Store className="w-4 h-4 shrink-0" />,
+      active: step === "community" || step === "exam_builder",
+      onClick: openCommunityHub,
+    },
+    {
+      id: "lessons",
+      label: "Tài liệu",
+      icon: <FileText className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => navigateToStudyMode("theory"),
+    },
+    {
+      id: "achievements",
+      label: "Thành tích",
+      icon: <ShieldCheck className="w-4 h-4 shrink-0" />,
+      active: showAchievements,
+      onClick: () => {
+        setShowAchievements(true);
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      id: "settings",
+      label: "Cài đặt",
+      icon: <Settings className="w-4 h-4 shrink-0" />,
+      active: showSettings,
+      onClick: () => {
+        setShowSettings(true);
+        setMobileMenuOpen(false);
+      },
+    },
+  ];
+
+  const isOverlayTopbar = step === "welcome";
+
+  const sidebarContent = (
+    <div className="flex flex-col justify-between h-full min-h-[608px] pt-0 pb-0 px-3 select-none relative overflow-x-hidden">
+      <div
+        className="pointer-events-none absolute top-[28%] -right-12 w-44 h-44 rounded-full opacity-40"
+        style={{
+          background: "radial-gradient(circle, rgba(56,189,248,0.48) 0%, transparent 70%)",
+        }}
+      />
+
+      <div className="space-y-1.5 relative z-10 shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            setStep("welcome");
+            setMobileMenuOpen(false);
+            pushPath("/");
+          }}
+          className="w-[calc(100%+1.5rem)] -mx-3 flex flex-col items-center text-center group"
+        >
+          <div className="w-full overflow-hidden">
+            <img
+              src="/sidebar-top-logo-exact.png"
+              alt="Sagedawn Logo 3D"
+              style={{
+                WebkitMaskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
+                maskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
+              }}
+              className="w-full h-[58px] object-cover object-center group-hover:scale-[1.03] transition-transform duration-200 pointer-events-none"
+            />
+          </div>
+          <div className="font-display font-extrabold text-[19px] tracking-tight text-white -mt-1 leading-none drop-shadow-xs">
+            Sagedawn
+          </div>
+          <div className="text-[10.5px] text-sky-200/95 font-medium mt-0.5">
+            Học để vươn xa
+          </div>
+        </button>
+
+        <nav className="space-y-0.5">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={item.onClick}
+              className={`w-full flex items-center gap-2.5 px-3 py-[7px] rounded-xl text-[12.5px] font-semibold transition-all text-left ${item.active
+                ? "bg-gradient-to-r from-[#7B5CFA] via-[#4C7EFF] to-[#3CC8FF] text-white nav-active-3d"
+                : "text-indigo-50/95 hover:text-white hover:bg-white/12 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_rgba(7,15,58,0.35)] active:translate-y-0.5"
+                }`}
+            >
+              <span className={item.active ? "text-white drop-shadow-xs" : "text-[#67B8FF]"}>{item.icon}</span>
+              <span className="truncate">{item.label}</span>
+              {item.active && <ArrowRight className="w-3.5 h-3.5 ml-auto shrink-0 opacity-95" />}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <button
+        type="button"
+        data-testid="sidebar-promo-card"
+        onClick={() => navigateToStudyMode("theory", true)}
+        className="relative mt-auto -mx-3 w-[calc(100%+1.5rem)] flex-1 min-h-[220px] max-h-[382px] lg:max-h-[334px] overflow-hidden group text-center focus:outline-none block"
+      >
+        <div className="absolute inset-0 flex items-end justify-center pointer-events-none">
+          <div
+            data-testid="sidebar-promo-frame"
+            className="relative h-full max-w-full aspect-[896/1336]"
+          >
+            <img
+              src="/sidebar-bottom-exact.png"
+              alt="Học tốt hơn mỗi ngày cùng Sagedawn"
+              style={{
+                WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 10%)",
+                maskImage: "linear-gradient(to bottom, transparent 0%, black 10%)",
+              }}
+              className="w-full h-full object-contain object-bottom group-hover:scale-[1.02] transition-transform duration-300"
+            />
+            <div
+              data-testid="sidebar-promo-text"
+              className="absolute inset-x-0 flex items-center justify-center px-3"
+              style={{ top: "36.5%", bottom: "36.5%" }}
+            >
+              <p className="text-[12px] font-bold text-white leading-[1.35] drop-shadow-[0_2px_10px_rgba(10,20,76,0.9)]">
+                Học tốt hơn
+                <br />
+                Mỗi ngày cùng
+                <br />
+                <span className="text-sky-100 font-extrabold">Sagedawn</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[#CEDDFC] text-[#0F172A] overflow-x-clip">
+      {/* Desktop Fixed Cosmic Left Sidebar */}
+      <aside className="hidden lg:block w-[224px] shrink-0 sticky top-0 h-screen overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] border-r border-[#4A5BE8]/55 shadow-2xl z-30">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer Sidebar */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="w-64 h-full bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] shadow-2xl overflow-y-auto">
+            {sidebarContent}
+          </div>
+          <div className="flex-1 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+        </div>
+      )}
+
+      {/* Right Main Area */}
+      <div className="flex-1 min-w-0 flex flex-col relative">
+        {/* Top Floating Translucent Search, PWA & Auth Bar */}
+        <header
+          className={`z-40 h-16 px-3 sm:px-7 flex items-center justify-between gap-2 sm:gap-4 ${isOverlayTopbar
+            ? "absolute top-0 inset-x-0"
+            : "sticky top-0 bg-[#E6ECFF]/85 backdrop-blur-md border-b border-white/60"
+            }`}
+        >
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Mở thanh điều hướng"
+              className={`lg:hidden p-2 rounded-xl border shrink-0 ${isOverlayTopbar
+                ? "bg-white/85 backdrop-blur-md border-white text-[#0F2152] shadow-sm"
+                : "bg-slate-100 border-slate-200 text-slate-800"
+                }`}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <GlobalSearchBar
+              value={navSearch}
+              onChange={(val) => {
+                setNavSearch(val);
+                if (step === "lessons") setSearchQuery(val);
+              }}
+              isOverlayTopbar={isOverlayTopbar}
+              onSubmitFullSearch={handleSubmitFullSearch}
+              onOpenLesson={(id, mode) => void openLesson(id, mode)}
+              onOpenSandbox={() => {
+                setSandboxInitSim(undefined);
+                setSandboxInitPreset(null);
+                setReturnToExamAttemptId(null);
+                setStep("sandbox");
+                pushPath("/lab/spring_pendulum");
+              }}
+              onOpenGeometry3D={() => void handleQuickGeometry3D()}
+              onOpenPractice={() => void handleQuickPractice()}
+              onOpenSettings={() => setShowSettings(true)}
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <PwaInstallPrompt compact />
+
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              title="Đổi Khối lớp & Cài đặt"
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold ${isOverlayTopbar
+                ? "pill-3d-glass text-[#0F2152]"
+                : "bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                }`}
+            >
+              {grade === "all" ? "Tất cả khối" : `Lớp ${grade}`} · GDPT 2018
+              <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowNotifications((v) => !v)}
+                aria-label="Thông báo cập nhật"
+                className={`relative w-9 h-9 rounded-full flex items-center justify-center ${isOverlayTopbar
+                  ? "pill-3d-glass text-[#0F2152]"
+                  : "bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 transition-colors"
+                  }`}
+              >
+                <Bell className="w-4 h-4" />
+                <span className="absolute -top-0.5 -right-0.5 px-1 min-w-[16px] h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center shadow-[0_2px_0_#BE123C,0_4px_8px_rgba(244,63,94,0.45)]">
+                  3
+                </span>
+              </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 text-xs text-slate-700 space-y-2.5 z-50">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                      Cập nhật mới trên Sagedawn
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowNotifications(false)}
+                      className="text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNotifications(false);
+                      openExamHub();
+                    }}
+                    className="w-full text-left p-2.5 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-100 transition-colors"
+                  >
+                    <div className="font-bold text-slate-900">Kho Luyện đề GDPT 2018 đã mở!</div>
+                    <p className="text-slate-600 mt-0.5">
+                      Đủ 3 định dạng mới (TN 4 lựa chọn, Đúng/Sai, Trả lời ngắn) + Lab kiểm chứng.
+                    </p>
+                  </button>
+                  <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                    <div className="font-bold text-slate-900">11 Phòng Lab 2D/3D &amp; Chế độ Offline</div>
+                    <p className="text-slate-600 mt-0.5">
+                      Vào Cài đặt để tải sẵn 80 bài lý thuyết &amp; KaTeX học mọi lúc không cần mạng.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Real Auth / Profile Pill (replaces hardcoded HS pill) */}
+            <button
+              type="button"
+              data-testid="auth-profile-trigger"
+              onClick={() => setShowAuthModal(true)}
+              className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full max-w-[165px] ${isOverlayTopbar
+                ? "pill-3d-glass text-[#0F2152]"
+                : "bg-slate-100 border border-slate-200 text-slate-800 hover:bg-slate-200 transition-colors"
+                }`}
+            >
+              {user?.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={user.full_name}
+                  className="w-7 h-7 rounded-full object-cover shrink-0 border border-indigo-200"
+                />
+              ) : (
+                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-[inset_0_1.5px_0_rgba(255,255,255,0.45),0_2px_6px_rgba(79,70,229,0.45)] shrink-0">
+                  {user ? userInitials : <LogIn className="w-3.5 h-3.5" />}
+                </span>
+              )}
+              <span className="hidden sm:inline text-xs font-bold truncate">
+                {authLoading ? "..." : user ? user.full_name : "Đăng nhập"}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 opacity-90 shrink-0" />
+            </button>
+          </div>
+        </header>
+
+        {errorMsg && (
+          <div className={`max-w-6xl mx-auto w-full px-4 sm:px-7 ${isOverlayTopbar ? "pt-16" : "mt-4"}`}>
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
+              <span>{errorMsg}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMsg(null)}
+                className="text-xs font-bold underline ml-4"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        )}
+
+        {loadingDetail && (
+          <div className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center">
+            <div className="px-5 py-3 rounded-2xl bg-white border border-indigo-200 shadow-xl text-sm font-bold text-slate-800">
+              Đang tải bài học &amp; mô phỏng...
+            </div>
+          </div>
+        )}
+
+        <main className="flex-1 min-w-0">
+          {step === "welcome" && (
+            <WelcomeView
+              grade={grade}
+              subjects={subjects}
+              dashboard={dashboard}
+              onStartExplore={() => navigateToStudyMode("theory", true)}
+              onOpenExam={openExamHub}
+              onOpenSubject={(subId) => {
+                setSelectedSubject(subId);
+                setStudyMode("theory");
+                setStep("lessons");
+              }}
+              onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
+              onOpenPractice={() => navigateToStudyMode("practice", true)}
+              onOpenSandbox={() => navigateToStudyMode("simulation", true)}
+              onOpenCommunity={openCommunityHub}
+              onOpenAchievements={() => setShowAchievements(true)}
+              onQuickGeometry3D={handleQuickGeometry3D}
+            />
+          )}
+
+          {step === "exam" && (
+            <ExamHubView
+              initialSubject="all"
+              initialGrade="all"
+              initialExamSlug={examSlugLink}
+              initialAttemptId={examRestoreAttemptId}
+              onBack={() => {
+                setStep("welcome");
+                pushPath("/");
+              }}
+              onGoToStudy={() => navigateToStudyMode("theory", true)}
+              onOpenLabFromExam={handleOpenLabFromExam}
+              onExamRouteSync={(slug) => {
+                if (!slug) {
+                  pushPath("/de-thi");
+                } else {
+                  const targetPath = `/de-thi/${encodeURIComponent(slug)}`;
+                  if (window.location.pathname !== targetPath) {
+                    pushPath(targetPath);
+                  }
+                }
+              }}
+            />
+          )}
+
+          {step === "subjects" && (
+            <SubjectView
+              subjects={subjects}
+              loading={loadingSubjects}
+              selectedSubject={selectedSubject}
+              studyMode={studyMode}
+              grade={grade}
+              book={book}
+              onSelectSubject={setSelectedSubject}
+              onStudyModeChange={setStudyMode}
+              onGradeChange={setGrade}
+              onBookChange={setBook}
+              onEnterStudy={(overrideSubject) => {
+                if (overrideSubject) setSelectedSubject(overrideSubject);
+                setStep("lessons");
+              }}
+              onOpenSandbox={() => {
+                setSandboxInitSim(undefined);
+                setSandboxInitPreset(null);
+                setReturnToExamAttemptId(null);
+                setStudyMode("simulation");
+                setStep("sandbox");
+                pushPath("/lab/spring_pendulum");
+              }}
+              onBack={() => {
+                setStep("welcome");
+                pushPath("/");
+              }}
+            />
+          )}
+
+          {step === "lessons" && (
+            <LessonListView
+              subjectId={selectedSubject}
+              studyMode={studyMode}
+              onStudyModeChange={setStudyMode}
+              onSubjectChange={setSelectedSubject}
+              lessons={lessons}
+              loading={loadingLessons}
+              grade={grade}
+              book={book}
+              searchQuery={searchQuery}
+              onGradeChange={setGrade}
+              onBookChange={setBook}
+              onSearchChange={setSearchQuery}
+              onSelectLesson={(id, mode, difficulty, practiceTab) =>
+                void openLesson(id, mode, difficulty, practiceTab)
+              }
+              onOpenAddModal={() => setShowAddModal(true)}
+              onOpenSandbox={() => {
+                setSandboxInitSim(undefined);
+                setSandboxInitPreset(null);
+                setReturnToExamAttemptId(null);
+                setStudyMode("simulation");
+                setStep("sandbox");
+                pushPath("/lab/spring_pendulum");
+              }}
+              onBack={() => setStep("subjects")}
+            />
+          )}
+
+          <Suspense
+            fallback={
+              <div className="max-w-5xl mx-auto px-6 py-12 text-center text-sm font-semibold text-slate-500">
+                Đang tải không gian học tập...
+              </div>
+            }
+          >
+            {step === "community" && (
+              <CommunityMarketplaceView
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+                onOpenBuilder={(remixDraft) => openExamBuilder(remixDraft ?? null)}
+                onOpenExam={(slug, mode) => openExamWithMode(slug, mode)}
+                onOpenAuth={() => setShowAuthModal(true)}
+                onOpenSimulation={(simType, params) => {
+                  setSandboxInitSim(simType);
+                  setSandboxInitPreset(params ?? null);
+                  setReturnToExamAttemptId(null);
+                  setStudyMode("simulation");
+                  setStep("sandbox");
+                  pushPath(`/lab/${encodeURIComponent(simType)}`);
+                }}
+              />
+            )}
+
+            {step === "exam_builder" && (
+              <SplitExamBuilderView
+                initialRemix={builderRemixDraft}
+                onBack={openCommunityHub}
+                onPublished={(created) => {
+                  setBuilderRemixDraft(null);
+                  if (created.linked_exam_slug) {
+                    openCommunityHub();
+                  } else {
+                    openCommunityHub();
+                  }
+                }}
+                onOpenAuth={() => setShowAuthModal(true)}
+              />
+            )}
+
+            {step === "search" && (
+              <SearchResultsView
+                initialQuery={navSearch}
+                onQueryChange={setNavSearch}
+                onSelectLesson={(id, mode) => void openLesson(id, mode)}
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+              />
+            )}
+
+            {step === "workspace" && activeLesson && (
+              <LessonWorkspace
+                key={`${activeLesson.id}-${workspaceInitialMode}-${studyDifficulty}-${practiceTabMode}`}
+                lesson={activeLesson}
+                initialViewMode={workspaceInitialMode}
+                initialDifficulty={studyDifficulty}
+                initialPracticeTab={practiceTabMode}
+                initialLabParams={workspaceLabParams}
+                onReturnToExam={returnToExamAttemptId ? handleReturnToExamResult : undefined}
+                onBack={() => {
+                  if (returnToExamAttemptId) {
+                    handleReturnToExamResult();
+                  } else {
+                    setStep(previousStep === "search" ? "search" : "lessons");
+                    pushPath("/");
+                  }
+                }}
+                onLessonUpdated={(updated) => {
+                  setActiveLesson(updated);
+                  void loadDashboard();
+                  void loadSubjects();
+                }}
+              />
+            )}
+
+            {step === "sandbox" && (
+              <SandboxView
+                initialSimType={sandboxInitSim}
+                initialPreset={sandboxInitPreset}
+                onReturnToExam={returnToExamAttemptId ? handleReturnToExamResult : undefined}
+                onSimChange={(sim) => {
+                  if (!returnToExamAttemptId && sim !== "none") {
+                    pushPath(`/lab/${encodeURIComponent(sim)}`);
+                  }
+                }}
+                onBack={() => {
+                  if (returnToExamAttemptId) {
+                    handleReturnToExamResult();
+                  } else {
+                    setStudyMode("simulation");
+                    setStep(activeLesson ? "workspace" : "lessons");
+                  }
+                }}
+              />
+            )}
+          </Suspense>
+        </main>
+      </div>
+
+      {/* Achievements Modal */}
+      <AchievementsModal
+        isOpen={showAchievements}
+        grade={grade}
+        subjects={subjects}
+        initialDashboard={dashboard}
+        onClose={() => setShowAchievements(false)}
+        onOpenSubject={(subId, subGrade) => {
+          setSelectedSubject(subId);
+          if (subGrade) setGrade(subGrade);
+          setStep("lessons");
+        }}
+        onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
+      />
+
+      {/* Quick Settings (Grade, Offline PWA Cache & FPS) Modal */}
+      {showSettings && (
+        <div className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-6 text-slate-900 space-y-4 my-auto">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Box className="w-5 h-5 text-indigo-600" />
+                <h3 className="font-display font-bold text-lg">Cài đặt Khối lớp &amp; Hệ thống</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSettings(false)}
+                className="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-slate-500 mb-2">Chọn khối lớp</div>
+              <div className="grid grid-cols-4 gap-2">
+                {([10, 11, 12, "all"] as GradeFilter[]).map((g) => (
+                  <button
+                    key={String(g)}
+                    type="button"
+                    onClick={() => setGrade(g)}
+                    className={`py-2 rounded-xl text-xs font-bold border ${grade === g ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 border-slate-200 text-slate-700"
+                      }`}
+                  >
+                    {g === "all" ? "Tất cả" : `Lớp ${g}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-slate-500 mb-2">Khung chương trình</div>
+              <div className="py-2.5 px-3.5 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800">
+                Chuẩn Chương trình GDPT 2018 (Toán – Lý – Hóa THPT)
+              </div>
+            </div>
+
+            <PwaInstallPrompt />
+
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Activity className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div>
+                  <div className="text-xs font-bold text-slate-800">
+                    Hiển thị bộ đếm FPS thời gian thực
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Phím tắt Ctrl+Shift+F · Theo dõi mượt mà 60 FPS
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showFpsHud}
+                onClick={() => toggleFpsHud()}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${showFpsHud
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
+                  }`}
+              >
+                {showFpsHud ? "Đang bật" : "Đang tắt"}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSettings(false)}
+              className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold"
+            >
+              Áp dụng bộ lọc
+            </button>
+          </div>
+        </div>
+      )}
+
+      <AuthProfileModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onGradeSync={(g) => setGrade(g)}
+        onOpenSimulation={(simType, params) => {
+          setSandboxInitSim(simType);
+          setSandboxInitPreset(params ?? null);
+          setReturnToExamAttemptId(null);
+          setStudyMode("simulation");
+          setStep("sandbox");
+          if (simType !== "none") {
+            pushPath(`/lab/${encodeURIComponent(simType)}`);
+          }
+        }}
+        onOpenCommunity={openCommunityHub}
+        onOpenSubject={(subId) => {
+          setSelectedSubject(subId);
+          setStudyMode("theory");
+          setStep("lessons");
+        }}
+        onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
+      />
+
+      <OnboardingModal
+        isOpen={Boolean(user && !user.onboarding_completed && !showAuthModal)}
+        defaultGrade={grade}
+        onClose={() => {}}
+        onGradeSync={(g) => setGrade(g)}
+      />
+
+      {showAddModal && (
+        <Suspense fallback={null}>
+          <AddLessonModal
+            defaultSubject={selectedSubject}
+            onClose={() => setShowAddModal(false)}
+            onCreated={(created) => {
+              setShowAddModal(false);
+              setLessons((prev) => [created, ...prev]);
+              void openLesson(created.id, "lesson");
+            }}
+          />
+        </Suspense>
+      )}
+
+      <FpsMonitor enabled={showFpsHud} />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
+  );
+}
+
+export default App;

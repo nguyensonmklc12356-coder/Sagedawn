@@ -1,0 +1,783 @@
+import {
+  AuthConfigOut,
+  AuthTokenResponse,
+  BookSeries,
+  ClaimGuestDataOut,
+  CommunityCommentOut,
+  CommunityListResponse,
+  CommunityPublishPayload,
+  CommunityRemixOut,
+  CommunityResourceDetailOut,
+  CommunityResourceKind,
+  CommunityResourceSummaryOut,
+  DashboardOut,
+  DevLoginPayload,
+  ExamAnalyticsSummaryOut,
+  ExamAnswersMap,
+  ExamAnswerValue,
+  ExamAttemptStartOut,
+  ExamAttemptSummaryOut,
+  ExamDetailOut,
+  ExamDraftSaveOut,
+  ExamExtractOut,
+  ExamMode,
+  ExamQuestionCheckOut,
+  ExamSubmitOut,
+  ExamSummaryOut,
+  ExamType,
+  GeometryParseResponse,
+  GlobalSearchResponse,
+  LessonCreatePayload,
+  LessonDetail,
+  LessonListItem,
+  LessonProgressOut,
+  LessonResource,
+  QuizSubmitResponse,
+  SavedSimulation,
+  SimType,
+  SubjectId,
+  SubjectSummary,
+  UserOut,
+  UserUpdatePayload,
+} from "../types";
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+const LEGACY_CLIENT_SESSION_KEY = "sagedown_client_session";
+const LEGACY_ACCESS_TOKEN_KEY = "sagedown_access_token";
+const LEGACY_REFRESH_TOKEN_KEY = "sagedown_refresh_token";
+
+const CLIENT_SESSION_KEY = "sagedawn_client_session";
+const ACCESS_TOKEN_KEY = "sagedawn_access_token";
+const REFRESH_TOKEN_KEY = "sagedawn_refresh_token";
+
+function readWithMigration(newKey: string, oldKey: string): string | null {
+  try {
+    const current = localStorage.getItem(newKey);
+    if (current !== null) return current;
+    const legacy = localStorage.getItem(oldKey);
+    if (legacy !== null) {
+      localStorage.setItem(newKey, legacy);
+      localStorage.removeItem(oldKey);
+      return legacy;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveMediaUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith("/uploads/") || url.startsWith("/")) {
+    return `${API_BASE}${url}`;
+  }
+  return url;
+}
+
+function generateUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+export function getClientSessionId(): string {
+  try {
+    let existing = readWithMigration(CLIENT_SESSION_KEY, LEGACY_CLIENT_SESSION_KEY);
+    if (!existing) {
+      existing = generateUuid();
+      localStorage.setItem(CLIENT_SESSION_KEY, existing);
+    }
+    return existing;
+  } catch {
+    return "guest-ephemeral-session";
+  }
+}
+
+export function getStoredAccessToken(): string | null {
+  return readWithMigration(ACCESS_TOKEN_KEY, LEGACY_ACCESS_TOKEN_KEY);
+}
+
+export function getStoredRefreshToken(): string | null {
+  return readWithMigration(REFRESH_TOKEN_KEY, LEGACY_REFRESH_TOKEN_KEY);
+}
+
+export function setAuthTokens(accessToken: string, refreshToken: string): void {
+  try {
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+    localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearAuthTokens(): void {
+  try {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+    localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+let inflightRefresh: Promise<AuthTokenResponse | null> | null = null;
+let onUnauthorizedHandler: (() => void) | null = null;
+
+export function setOnUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorizedHandler = handler;
+}
+
+async function performTokenRefresh(): Promise<AuthTokenResponse | null> {
+  const refreshToken = getStoredRefreshToken();
+  if (!refreshToken) return null;
+
+  if (!inflightRefresh) {
+    inflightRefresh = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/refresh`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Client-Session": getClientSessionId(),
+          },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+        if (!res.ok) {
+          clearAuthTokens();
+          onUnauthorizedHandler?.();
+          return null;
+        }
+        const data = (await res.json()) as AuthTokenResponse;
+        setAuthTokens(data.access_token, data.refresh_token);
+        return data;
+      } catch {
+        return null;
+      } finally {
+        inflightRefresh = null;
+      }
+    })();
+  }
+  return inflightRefresh;
+}
+
+async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+  options?: { skipAuthRefresh?: boolean }
+): Promise<T> {
+  const url = `${API_BASE}${path}`;
+  const buildHeaders = (tokenOverride?: string | null): Headers => {
+    const headers = new Headers(init?.headers || {});
+    if (!headers.has("X-Client-Session")) {
+      headers.set("X-Client-Session", getClientSessionId());
+    }
+    const token = tokenOverride !== undefined ? tokenOverride : getStoredAccessToken();
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return headers;
+  };
+
+  let res = await fetch(url, { ...init, headers: buildHeaders() });
+
+  if (
+    res.status === 401 &&
+    !options?.skipAuthRefresh &&
+    !path.startsWith("/api/auth/refresh") &&
+    !path.startsWith("/api/auth/dev-login") &&
+    !path.startsWith("/api/auth/oauth-exchange") &&
+    getStoredRefreshToken()
+  ) {
+    const refreshed = await performTokenRefresh();
+    if (refreshed?.access_token) {
+      const retryHeaders = new Headers(init?.headers || {});
+      retryHeaders.set("X-Client-Session", getClientSessionId());
+      retryHeaders.set("Authorization", `Bearer ${refreshed.access_token}`);
+      res = await fetch(url, { ...init, headers: retryHeaders });
+    }
+  }
+
+  if (!res.ok) {
+    let msg = `Lỗi HTTP ${res.status}`;
+    try {
+      const err = await res.json();
+      msg = err.detail || msg;
+    } catch {
+      // ignore non-json error
+    }
+    throw new Error(msg);
+  }
+  return res.json() as Promise<T>;
+}
+
+// ---------------------------------------------------------------------------
+// Legacy Curriculum, Geometry & Simulation Endpoints
+// ---------------------------------------------------------------------------
+
+export async function fetchSubjects(grade?: number | "all", book?: BookSeries): Promise<SubjectSummary[]> {
+  const params = new URLSearchParams();
+  if (grade && grade !== "all") params.set("grade", String(grade));
+  if (book && book !== "ALL") params.set("book", book);
+  const qs = params.toString();
+  return apiFetch<SubjectSummary[]>(`/api/subjects${qs ? `?${qs}` : ""}`);
+}
+
+export async function fetchLessons(filters: {
+  subject?: SubjectId | "";
+  grade?: number | "all";
+  book?: BookSeries;
+  q?: string;
+}): Promise<LessonListItem[]> {
+  const params = new URLSearchParams();
+  if (filters.subject) params.set("subject", filters.subject);
+  if (filters.grade && filters.grade !== "all") params.set("grade", String(filters.grade));
+  if (filters.book && filters.book !== "ALL") params.set("book", filters.book);
+  if (filters.q?.trim()) params.set("q", filters.q.trim());
+  const qs = params.toString();
+  return apiFetch<LessonListItem[]>(`/api/lessons${qs ? `?${qs}` : ""}`);
+}
+
+export async function createLesson(payload: LessonCreatePayload): Promise<LessonListItem> {
+  return apiFetch<LessonListItem>("/api/lessons", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+const lessonDetailCache = new Map<string, LessonDetail>();
+
+export function invalidateLessonCache(lessonId?: string): void {
+  if (lessonId) {
+    lessonDetailCache.delete(lessonId);
+  } else {
+    lessonDetailCache.clear();
+  }
+}
+
+export async function fetchLessonDetail(lessonId: string, forceRefresh = false): Promise<LessonDetail> {
+  if (!forceRefresh) {
+    const cached = lessonDetailCache.get(lessonId);
+    if (cached) return cached;
+  }
+  const detail = await apiFetch<LessonDetail>(`/api/lessons/${encodeURIComponent(lessonId)}`);
+  lessonDetailCache.set(lessonId, detail);
+  return detail;
+}
+
+export async function addLessonResource(
+  lessonId: string,
+  payload: {
+    resource_type: "link" | "note" | "file";
+    title: string;
+    content: string;
+    file?: File | null;
+  }
+): Promise<LessonResource> {
+  const fd = new FormData();
+  fd.append("resource_type", payload.resource_type);
+  fd.append("title", payload.title);
+  fd.append("content", payload.content);
+  if (payload.file) {
+    fd.append("file", payload.file);
+  }
+  const res = await apiFetch<LessonResource>(`/api/lessons/${encodeURIComponent(lessonId)}/resources`, {
+    method: "POST",
+    body: fd,
+  });
+  invalidateLessonCache(lessonId);
+  return res;
+}
+
+export async function deleteResource(resId: string): Promise<void> {
+  await apiFetch(`/api/resources/${encodeURIComponent(resId)}`, {
+    method: "DELETE",
+  });
+  invalidateLessonCache();
+}
+
+export async function submitQuiz(
+  lessonId: string,
+  answers: Record<string, unknown>
+): Promise<QuizSubmitResponse> {
+  const res = await apiFetch<QuizSubmitResponse>(`/api/lessons/${encodeURIComponent(lessonId)}/quiz-submit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answers }),
+  });
+  invalidateLessonCache(lessonId);
+  return res;
+}
+
+export async function recordLessonProgress(
+  lessonId: string,
+  isCompleted = false
+): Promise<LessonProgressOut> {
+  const res = await apiFetch<LessonProgressOut>(
+    `/api/lessons/${encodeURIComponent(lessonId)}/progress`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_completed: isCompleted }),
+    }
+  );
+  if (isCompleted || res.is_completed) {
+    invalidateLessonCache(lessonId);
+  }
+  return res;
+}
+
+export async function parseGeometryProblem(problemText: string): Promise<GeometryParseResponse> {
+  return apiFetch<GeometryParseResponse>("/api/geometry/parse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ problem_text: problemText }),
+  });
+}
+
+export async function fetchSimulations(filters?: {
+  lesson_id?: string;
+  sim_type?: SimType;
+}): Promise<SavedSimulation[]> {
+  const params = new URLSearchParams();
+  if (filters?.lesson_id) params.set("lesson_id", filters.lesson_id);
+  if (filters?.sim_type) params.set("sim_type", filters.sim_type);
+  const qs = params.toString();
+  return apiFetch<SavedSimulation[]>(`/api/simulations${qs ? `?${qs}` : ""}`);
+}
+
+export async function createSimulation(payload: {
+  lesson_id?: string | null;
+  sim_type: SimType;
+  title: string;
+  author_role: "teacher" | "student";
+  description: string;
+  params_json: Record<string, unknown>;
+}): Promise<SavedSimulation> {
+  const created = await apiFetch<SavedSimulation>("/api/simulations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  invalidateLessonCache(payload.lesson_id || undefined);
+  return created;
+}
+
+export async function deleteSimulation(simId: string): Promise<void> {
+  await apiFetch(`/api/simulations/${encodeURIComponent(simId)}`, {
+    method: "DELETE",
+  });
+  invalidateLessonCache();
+}
+
+export async function searchGlobal(
+  filters: {
+    q?: string;
+    subject?: SubjectId | "all";
+    grade?: number | "all";
+    only_lab?: boolean;
+    limit?: number;
+  },
+  signal?: AbortSignal
+): Promise<GlobalSearchResponse> {
+  const params = new URLSearchParams();
+  if (filters.q?.trim()) params.set("q", filters.q.trim());
+  if (filters.subject && filters.subject !== "all") params.set("subject", filters.subject);
+  if (filters.grade && filters.grade !== "all") params.set("grade", String(filters.grade));
+  if (filters.only_lab) params.set("only_lab", "true");
+  if (filters.limit) params.set("limit", String(filters.limit));
+  const qs = params.toString();
+  return apiFetch<GlobalSearchResponse>(`/api/search${qs ? `?${qs}` : ""}`, { signal });
+}
+
+// ---------------------------------------------------------------------------
+// Auth & User Profile Endpoints (SPEC.md §2.3)
+// ---------------------------------------------------------------------------
+
+export function getGoogleLoginUrl(): string {
+  return `${API_BASE}/api/auth/google/login`;
+}
+
+export async function fetchAuthConfig(): Promise<AuthConfigOut> {
+  return apiFetch<AuthConfigOut>("/api/auth/config", undefined, { skipAuthRefresh: true });
+}
+
+export async function exchangeOAuthCode(code: string): Promise<AuthTokenResponse> {
+  const res = await apiFetch<AuthTokenResponse>(
+    "/api/auth/oauth-exchange",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    },
+    { skipAuthRefresh: true }
+  );
+  setAuthTokens(res.access_token, res.refresh_token);
+  return res;
+}
+
+export async function loginWithGoogleIdToken(idToken: string): Promise<AuthTokenResponse> {
+  const res = await apiFetch<AuthTokenResponse>(
+    "/api/auth/google/token",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_token: idToken }),
+    },
+    { skipAuthRefresh: true }
+  );
+  setAuthTokens(res.access_token, res.refresh_token);
+  return res;
+}
+
+export async function devLogin(payload?: DevLoginPayload): Promise<AuthTokenResponse> {
+  const res = await apiFetch<AuthTokenResponse>(
+    "/api/auth/dev-login",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    },
+    { skipAuthRefresh: true }
+  );
+  setAuthTokens(res.access_token, res.refresh_token);
+  return res;
+}
+
+export async function fetchMe(): Promise<UserOut> {
+  return apiFetch<UserOut>("/api/auth/me");
+}
+
+export async function updateMe(payload: UserUpdatePayload): Promise<UserOut> {
+  return apiFetch<UserOut>("/api/auth/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function skipOnboarding(): Promise<UserOut> {
+  return apiFetch<UserOut>("/api/auth/onboarding/skip", {
+    method: "POST",
+  });
+}
+
+export async function claimGuestData(): Promise<ClaimGuestDataOut> {
+  return apiFetch<ClaimGuestDataOut>("/api/auth/claim-guest-data", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ client_session_id: getClientSessionId() }),
+  });
+}
+
+export async function fetchUserDashboard(): Promise<DashboardOut> {
+  return apiFetch<DashboardOut>("/api/users/me/dashboard");
+}
+
+export async function logoutAuth(): Promise<void> {
+  try {
+    await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" }, { skipAuthRefresh: true });
+  } catch {
+    // clear local tokens regardless
+  } finally {
+    clearAuthTokens();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Exam Engine GDPT 2018 Endpoints (SPEC.md §2.4)
+// ---------------------------------------------------------------------------
+
+export async function fetchExams(filters?: {
+  subject?: SubjectId | "all";
+  grade?: number | "all";
+  exam_type?: ExamType | "all";
+  q?: string;
+}): Promise<ExamSummaryOut[]> {
+  const params = new URLSearchParams();
+  if (filters?.subject && filters.subject !== "all") params.set("subject", filters.subject);
+  if (filters?.grade && filters.grade !== "all") params.set("grade", String(filters.grade));
+  if (filters?.exam_type && filters.exam_type !== "all") params.set("exam_type", filters.exam_type);
+  if (filters?.q?.trim()) params.set("q", filters.q.trim());
+  const qs = params.toString();
+  return apiFetch<ExamSummaryOut[]>(`/api/exams${qs ? `?${qs}` : ""}`);
+}
+
+export async function fetchExamAnalytics(): Promise<ExamAnalyticsSummaryOut> {
+  return apiFetch<ExamAnalyticsSummaryOut>("/api/exams/analytics/summary");
+}
+
+export async function fetchExamDetail(examIdOrSlug: string): Promise<ExamDetailOut> {
+  return apiFetch<ExamDetailOut>(`/api/exams/${encodeURIComponent(examIdOrSlug)}`);
+}
+
+export async function startOrResumeExamAttempt(
+  examIdOrSlug: string,
+  forceNew = false,
+  mode: ExamMode = "timed_mock"
+): Promise<ExamAttemptStartOut> {
+  const params = new URLSearchParams();
+  if (forceNew) params.set("force_new", "true");
+  params.set("mode", mode);
+  const qs = params.toString();
+  return apiFetch<ExamAttemptStartOut>(
+    `/api/exams/${encodeURIComponent(examIdOrSlug)}/attempts${qs ? `?${qs}` : ""}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ force_new: forceNew, mode }),
+    }
+  );
+}
+
+export async function checkExamQuestion(
+  attemptId: string,
+  questionId: string,
+  answer: ExamAnswerValue
+): Promise<ExamQuestionCheckOut> {
+  return apiFetch<ExamQuestionCheckOut>(
+    `/api/exam-attempts/${encodeURIComponent(attemptId)}/check-question`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question_id: questionId, answer }),
+    }
+  );
+}
+
+export async function claimGuestExamAttempts(): Promise<{ claimed_count: number }> {
+  return apiFetch<{ claimed_count: number }>("/api/exam-attempts/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ client_session_id: getClientSessionId() }),
+  });
+}
+
+export async function saveExamDraft(
+  attemptId: string,
+  payload: {
+    answers: ExamAnswersMap;
+    flagged_ids: string[];
+    time_spent_seconds: number;
+  }
+): Promise<ExamDraftSaveOut> {
+  return apiFetch<ExamDraftSaveOut>(`/api/exam-attempts/${encodeURIComponent(attemptId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function submitExamAttempt(
+  attemptId: string,
+  payload?: {
+    answers?: ExamAnswersMap;
+    flagged_ids?: string[];
+    time_spent_seconds?: number;
+  }
+): Promise<ExamSubmitOut> {
+  return apiFetch<ExamSubmitOut>(`/api/exam-attempts/${encodeURIComponent(attemptId)}/submit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {}),
+  });
+}
+
+export async function fetchExamAttempts(filters?: {
+  exam_id?: string;
+  subject?: SubjectId | "all";
+  limit?: number;
+}): Promise<ExamAttemptSummaryOut[]> {
+  const params = new URLSearchParams();
+  if (filters?.exam_id) params.set("exam_id", filters.exam_id);
+  if (filters?.subject && filters.subject !== "all") params.set("subject", filters.subject);
+  if (filters?.limit) params.set("limit", String(filters.limit));
+  const qs = params.toString();
+  return apiFetch<ExamAttemptSummaryOut[]>(`/api/exam-attempts${qs ? `?${qs}` : ""}`);
+}
+
+export async function fetchExamAttemptDetail(
+  attemptId: string
+): Promise<ExamSubmitOut | ExamAttemptStartOut> {
+  return apiFetch<ExamSubmitOut | ExamAttemptStartOut>(
+    `/api/exam-attempts/${encodeURIComponent(attemptId)}`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Community Marketplace & AI Exam Extractor Endpoints (SPEC.md §4.5)
+// ---------------------------------------------------------------------------
+
+export async function fetchCommunityResources(filters?: {
+  kind?: CommunityResourceKind | "all";
+  subject?: SubjectId | "all";
+  grade?: number | "all";
+  book?: BookSeries;
+  min_rating?: number | "all";
+  sort?: "newest" | "top_rated" | "most_saved" | "most_remixed";
+  q?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<CommunityListResponse> {
+  const params = new URLSearchParams();
+  if (filters?.kind && filters.kind !== "all") params.set("kind", filters.kind);
+  if (filters?.subject && filters.subject !== "all") params.set("subject", filters.subject);
+  if (filters?.grade && filters.grade !== "all") params.set("grade", String(filters.grade));
+  if (filters?.book && filters.book !== "ALL") params.set("book", filters.book);
+  if (filters?.min_rating !== undefined && filters.min_rating !== "all") {
+    params.set("min_rating", String(filters.min_rating));
+  }
+  if (filters?.sort) params.set("sort", filters.sort);
+  if (filters?.q?.trim()) params.set("q", filters.q.trim());
+  if (filters?.limit !== undefined) params.set("limit", String(filters.limit));
+  if (filters?.offset !== undefined) params.set("offset", String(filters.offset));
+  const qs = params.toString();
+  return apiFetch<CommunityListResponse>(`/api/community/resources${qs ? `?${qs}` : ""}`);
+}
+
+export async function fetchCommunityCollections(): Promise<CommunityResourceSummaryOut[]> {
+  return apiFetch<CommunityResourceSummaryOut[]>("/api/community/collections");
+}
+
+export async function fetchCommunityResourceDetail(
+  resourceIdOrSlug: string
+): Promise<CommunityResourceDetailOut> {
+  return apiFetch<CommunityResourceDetailOut>(
+    `/api/community/resources/${encodeURIComponent(resourceIdOrSlug)}`
+  );
+}
+
+export async function uploadCommunityFile(file: File): Promise<{
+  file_url: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  storage_provider: string;
+}> {
+  const fd = new FormData();
+  fd.append("file", file);
+  return apiFetch("/api/community/upload", {
+    method: "POST",
+    body: fd,
+  });
+}
+
+export async function extractExamWithAi(payload: {
+  file?: File | null;
+  raw_text?: string;
+  subject_id?: SubjectId;
+  grade?: number;
+  title?: string;
+}): Promise<ExamExtractOut> {
+  const fd = new FormData();
+  if (payload.file) fd.append("file", payload.file);
+  if (payload.raw_text !== undefined) fd.append("raw_text", payload.raw_text);
+  if (payload.subject_id) fd.append("subject_id", payload.subject_id);
+  if (payload.grade !== undefined) fd.append("grade", String(payload.grade));
+  if (payload.title) fd.append("title", payload.title);
+  return apiFetch<ExamExtractOut>("/api/ai/extract-exam", {
+    method: "POST",
+    body: fd,
+  });
+}
+
+export async function publishCommunityResource(
+  payload: CommunityPublishPayload
+): Promise<CommunityResourceDetailOut> {
+  return apiFetch<CommunityResourceDetailOut>("/api/community/resources", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function rateCommunityResource(
+  resourceId: string,
+  stars: number,
+  review_text = ""
+): Promise<CommunityResourceDetailOut> {
+  return apiFetch<CommunityResourceDetailOut>(
+    `/api/community/resources/${encodeURIComponent(resourceId)}/rate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stars, review_text }),
+    }
+  );
+}
+
+export async function postCommunityComment(
+  resourceId: string,
+  payload: {
+    kind: "comment" | "issue_report";
+    question_ref?: string;
+    body_markdown: string;
+  }
+): Promise<CommunityCommentOut> {
+  return apiFetch<CommunityCommentOut>(
+    `/api/community/resources/${encodeURIComponent(resourceId)}/comments`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function updateCommunityCommentStatus(
+  commentId: string,
+  status: "open" | "resolved"
+): Promise<CommunityCommentOut> {
+  return apiFetch<CommunityCommentOut>(
+    `/api/community/comments/${encodeURIComponent(commentId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }
+  );
+}
+
+export async function deleteCommunityComment(commentId: string): Promise<void> {
+  await apiFetch(`/api/community/comments/${encodeURIComponent(commentId)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function toggleSaveCommunityResource(
+  resourceId: string
+): Promise<{ is_saved: boolean; saves_count: number }> {
+  return apiFetch<{ is_saved: boolean; saves_count: number }>(
+    `/api/community/resources/${encodeURIComponent(resourceId)}/save`,
+    {
+      method: "POST",
+    }
+  );
+}
+
+export async function remixCommunityResource(
+  resourceId: string
+): Promise<CommunityRemixOut> {
+  return apiFetch<CommunityRemixOut>(
+    `/api/community/resources/${encodeURIComponent(resourceId)}/remix`,
+    {
+      method: "POST",
+    }
+  );
+}
+
+export async function deleteCommunityResource(resourceId: string): Promise<void> {
+  await apiFetch(`/api/community/resources/${encodeURIComponent(resourceId)}`, {
+    method: "DELETE",
+  });
+}
