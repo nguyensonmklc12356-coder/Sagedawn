@@ -154,6 +154,29 @@
   body {
     scrollbar-width: none;
   }
+  .mobile-aurora-shell {
+    background-color: #dbe7fc;
+    background-image:
+      radial-gradient(ellipse 90% 38% at 10% 6%, rgba(59, 130, 246, 0.22) 0%, transparent 62%),
+      radial-gradient(ellipse 85% 40% at 92% 28%, rgba(99, 102, 241, 0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 90% 42% at 16% 72%, rgba(56, 189, 248, 0.18) 0%, transparent 62%),
+      radial-gradient(rgba(51, 65, 85, 0.06) 1px, transparent 1px),
+      linear-gradient(180deg, #cfdffc 0%, #dce7fd 45%, #d6e4fc 100%);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px, 100% 100%;
+    background-attachment: scroll;
+  }
+}
+
+.mobile-home-aurora {
+  background-color: #d6e4fc;
+  background-image:
+    radial-gradient(ellipse 115% 24% at 50% 0%, rgba(15, 26, 92, 0.78) 0%, rgba(37, 56, 140, 0.36) 52%, transparent 82%),
+    radial-gradient(ellipse 85% 32% at 8% 30%, rgba(56, 189, 248, 0.28) 0%, transparent 64%),
+    radial-gradient(ellipse 85% 34% at 94% 48%, rgba(99, 102, 241, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 90% 36% at 18% 82%, rgba(59, 130, 246, 0.20) 0%, transparent 64%),
+    radial-gradient(rgba(30, 58, 138, 0.065) 1px, transparent 1px),
+    linear-gradient(180deg, #22317a 0%, #647fd1 16%, #b8cdfa 34%, #d4e1fc 58%, #cde0fc 82%, #d8e5fd 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 22px 22px, 100% 100%;
 }
 
 /* ============================================================================

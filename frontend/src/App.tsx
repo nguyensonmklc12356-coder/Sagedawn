@@ -792,7 +792,7 @@ function AppShell() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#CEDDFC] text-[#0F172A] overflow-x-clip">
+    <div className="min-h-screen flex bg-[#CEDDFC] mobile-aurora-shell text-[#0F172A] overflow-x-clip">
       {/* Desktop Fixed Cosmic Left Sidebar */}
       <aside className="hidden lg:block w-[224px] shrink-0 sticky top-0 h-screen overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] border-r border-[#4A5BE8]/55 shadow-2xl z-30">
         {sidebarContent}
@@ -816,7 +816,7 @@ function AppShell() {
           className={`lg:hidden z-40 h-14 px-3.5 flex items-center justify-between gap-2 ${
             step === "welcome"
               ? "absolute top-0 inset-x-0 bg-transparent"
-              : "sticky top-0 bg-white/88 backdrop-blur-xl border-b border-slate-200/75"
+              : "sticky top-0 bg-white/75 backdrop-blur-2xl backdrop-saturate-150 border-b border-white/80 shadow-xs"
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">

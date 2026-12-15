@@ -98,15 +98,60 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   return (
     <div
       data-testid="mobile-home-view"
-      className="lg:hidden min-h-screen text-slate-900 pb-6 relative"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse 85% 45% at 8% 22%, rgba(99,102,241,0.22) 0%, transparent 60%), radial-gradient(ellipse 80% 45% at 92% 42%, rgba(168,85,247,0.2) 0%, transparent 58%), radial-gradient(ellipse 85% 45% at 48% 92%, rgba(14,165,233,0.22) 0%, transparent 62%), radial-gradient(rgba(79,70,229,0.07) 1px, transparent 1px), linear-gradient(180deg, #CFE2FF 0%, #DFDCFF 50%, #CBEAFE 100%)",
-        backgroundSize: "100% 100%, 100% 100%, 100% 100%, 20px 20px, 100% 100%",
-      }}
+      className="lg:hidden min-h-screen text-slate-900 pb-6 relative overflow-hidden mobile-home-aurora"
     >
+      {/* Ambient Aurora Light Plumes & STEM Orbital Rings Backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+      >
+        <div className="absolute top-[295px] -left-16 w-56 h-56 rounded-full bg-sky-300/35 blur-3xl" />
+        <div className="absolute top-[470px] -right-16 w-60 h-60 rounded-full bg-indigo-400/22 blur-3xl" />
+        <div className="absolute bottom-24 -left-12 w-56 h-56 rounded-full bg-blue-400/22 blur-3xl" />
+        <svg
+          viewBox="0 0 375 680"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="absolute inset-x-0 top-[275px] h-[680px] w-full opacity-35"
+          preserveAspectRatio="none"
+        >
+          <ellipse
+            cx="320"
+            cy="145"
+            rx="170"
+            ry="88"
+            transform="rotate(-18 320 145)"
+            stroke="rgba(255,255,255,0.7)"
+            strokeWidth="1.1"
+            strokeDasharray="6 6"
+          />
+          <ellipse
+            cx="65"
+            cy="340"
+            rx="165"
+            ry="96"
+            transform="rotate(22 65 340)"
+            stroke="rgba(99,102,241,0.35)"
+            strokeWidth="1.1"
+          />
+          <ellipse
+            cx="310"
+            cy="550"
+            rx="185"
+            ry="92"
+            transform="rotate(-14 310 550)"
+            stroke="rgba(255,255,255,0.65)"
+            strokeWidth="1.1"
+            strokeDasharray="4 7"
+          />
+          <circle cx="328" cy="64" r="2.5" fill="rgba(255,255,255,0.85)" />
+          <circle cx="28" cy="396" r="2.2" fill="rgba(99,102,241,0.45)" />
+          <circle cx="344" cy="462" r="2.5" fill="rgba(56,189,248,0.6)" />
+        </svg>
+      </div>
+
       {/* 1. FULL-BLEED IMMERSIVE ROBOT HERO (rounded-b-[36px]) */}
-      <section className="relative overflow-hidden rounded-b-[36px] bg-[#0F1E5C] shadow-[0_20px_50px_-14px_rgba(30,41,120,0.4)]">
+      <section className="relative z-10 overflow-hidden rounded-b-[36px] bg-[#0F1E5C] shadow-[0_20px_50px_-14px_rgba(30,41,120,0.45)]">
         <div className="relative h-[305px] w-full overflow-hidden">
           <img
             src="/hero-daylight-home.png"
@@ -139,7 +184,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       </section>
 
       {/* MAIN SPATIAL CONTENT CONTAINER */}
-      <div className="px-4 pt-5 space-y-6">
+      <div className="relative z-10 px-4 pt-5 space-y-6">
         {/* 2. ASYMMETRIC BENTO GRID (No flat uniform 2x2 white boxes) */}
         <section className="space-y-3">
           {/* Primary Spotlight Bento Card — Flagship Pilot Lesson */}
@@ -192,66 +237,74 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             </div>
           </div>
 
-          {/* Asymmetric 2-Column Tinted Spatial Glass Bento with 3D Pop-out Icons */}
+          {/* Asymmetric 2-Column Clean Frosted Glass Bento with 3D Pop-out Icons */}
           <div className="grid grid-cols-12 gap-3">
-            {/* Left Tall Card: Thi thử THPTQG (Sapphire-Violet Tinted Glass) */}
+            {/* Left Tall Card: Thi thử THPTQG */}
             <button
               type="button"
               onClick={onOpenExam}
-              className="col-span-6 rounded-[26px] bg-gradient-to-br from-[#F5F7FF]/95 via-[#E0E7FF]/92 to-[#C7D2FE]/88 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_14px_28px_-8px_rgba(79,70,229,0.26)] p-4 text-left flex flex-col justify-between min-h-[168px] active:scale-[0.97] transition-transform relative overflow-hidden"
+              className="col-span-6 rounded-[24px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_26px_-10px_rgba(30,58,138,0.2)] p-4 text-left flex flex-col justify-between min-h-[164px] active:scale-[0.97] transition-transform relative overflow-hidden"
             >
               <div
-                className="pointer-events-none absolute -right-5 -bottom-5 w-28 h-28 rounded-full opacity-55"
+                className="pointer-events-none absolute -right-6 -bottom-6 w-28 h-28 rounded-full opacity-25"
                 style={{ background: "radial-gradient(circle, #6366F1 0%, transparent 70%)" }}
               />
-              <QuickPlay3DIcon className="w-14 h-14 -ml-1.5 -mt-1 drop-shadow-[0_10px_14px_rgba(59,130,246,0.38)]" />
+              <QuickPlay3DIcon className="w-[52px] h-[52px] -ml-1 -mt-0.5 drop-shadow-[0_8px_12px_rgba(59,130,246,0.3)]" />
               <div className="relative z-10 space-y-0.5 pt-2">
-                <div className="font-display font-extrabold text-[15px] text-[#172554] leading-tight">
+                <div className="font-display font-extrabold text-[15px] text-slate-900 leading-tight">
                   Thi thử THPTQG
                 </div>
-                <div className="text-[11.5px] text-indigo-800/80 font-semibold">
+                <div className="text-[11.5px] text-slate-500 font-medium">
                   Đề 3 phần chuẩn Bộ
                 </div>
               </div>
             </button>
 
-            {/* Right Column: 2 Compact Stacked Tinted Spatial Glass Cards */}
+            {/* Right Column: 2 Compact Stacked Frosted Glass Cards */}
             <div className="col-span-6 flex flex-col gap-3">
               <button
                 type="button"
                 onClick={() => onOpenSubject("physics")}
-                className="flex-1 rounded-[22px] bg-gradient-to-br from-[#F0F9FF]/95 via-[#DFF2FE]/92 to-[#BAE6FD]/85 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_12px_24px_-8px_rgba(14,165,233,0.26)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform"
+                className="flex-1 rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(14,116,144,0.16)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform relative overflow-hidden"
               >
-                <QuickFolder3DIcon className="w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(14,165,233,0.35)]" />
-                <div className="min-w-0">
-                  <div className="font-display font-extrabold text-[13.5px] text-[#0C4A6E] leading-tight truncate">
+                <div
+                  className="pointer-events-none absolute -left-4 -top-4 w-20 h-20 rounded-full opacity-20"
+                  style={{ background: "radial-gradient(circle, #38BDF8 0%, transparent 70%)" }}
+                />
+                <QuickFolder3DIcon className="relative z-10 w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_6px_10px_rgba(14,165,233,0.28)]" />
+                <div className="relative z-10 min-w-0">
+                  <div className="font-display font-extrabold text-[13.5px] text-slate-900 leading-tight truncate">
                     Lý thuyết
                   </div>
-                  <div className="text-[11px] text-sky-800/80 font-semibold truncate">80 bài SGK</div>
+                  <div className="text-[11px] text-slate-500 font-medium truncate">80 bài SGK</div>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenPractice}
-                className="flex-1 rounded-[22px] bg-gradient-to-br from-[#FFFBEB]/95 via-[#FEF3C7]/92 to-[#FDE68A]/80 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_12px_24px_-8px_rgba(245,158,11,0.26)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform"
+                className="flex-1 rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(180,83,9,0.14)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform relative overflow-hidden"
               >
-                <QuickTrophy3DIcon className="w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(245,158,11,0.4)]" />
-                <div className="min-w-0">
-                  <div className="font-display font-extrabold text-[13.5px] text-[#78350F] leading-tight truncate">
+                <div
+                  className="pointer-events-none absolute -left-4 -bottom-4 w-20 h-20 rounded-full opacity-22"
+                  style={{ background: "radial-gradient(circle, #F59E0B 0%, transparent 70%)" }}
+                />
+                <QuickTrophy3DIcon className="relative z-10 w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_6px_10px_rgba(245,158,11,0.3)]" />
+                <div className="relative z-10 min-w-0">
+                  <div className="font-display font-extrabold text-[13.5px] text-slate-900 leading-tight truncate">
                     Bài tập
                   </div>
-                  <div className="text-[11px] text-amber-800/80 font-semibold truncate">Luyện &amp; Quiz</div>
+                  <div className="text-[11px] text-slate-500 font-medium truncate">Luyện &amp; Quiz</div>
                 </div>
               </button>
             </div>
           </div>
 
-          {/* Full-width Spatial Lab Gallery Banner Pill (Cyan-Indigo Glass) */}
+          {/* Full-width Spatial Lab Gallery Banner Pill */}
           <button
             type="button"
             onClick={onOpenSandbox}
-            className="w-full rounded-[24px] bg-gradient-to-r from-[#ECFEFF]/95 via-[#E0F2FE]/92 to-[#DDD6FE]/90 backdrop-blur-xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_12px_28px_-8px_rgba(14,165,233,0.28)] px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
+            className="w-full rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_26px_-10px_rgba(30,58,138,0.18)] px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
           >
             <div className="flex items-center gap-3 min-w-0">
               <QuickFlask3DIcon className="w-12 h-12 -my-1 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(99,102,241,0.38)]" />
@@ -273,13 +326,13 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
         {/* 3. CINEMATIC POSTER LAB CAROUSEL */}
         <section className="space-y-3">
           <div className="flex items-center justify-between px-0.5">
-            <h2 className="font-display font-extrabold text-[16.5px] text-slate-900">
+            <h2 className="font-display font-extrabold text-[17px] text-[#0F172A] drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
               Trải nghiệm Lab nổi bật
             </h2>
             <button
               type="button"
               onClick={onOpenSandbox}
-              className="text-xs font-extrabold text-indigo-600 inline-flex items-center gap-0.5"
+              className="px-3 py-1 rounded-full bg-white/68 backdrop-blur-md border border-white/85 text-[#1E1B4B] text-xs font-extrabold inline-flex items-center gap-1 shadow-xs active:scale-95 transition-transform"
             >
               Tất cả
               <ArrowRight className="w-3.5 h-3.5" />
@@ -326,7 +379,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
         </section>
 
         {/* 4. SPATIAL GLASS PROGRESS & STREAK CARD */}
-        <section className="rounded-[26px] bg-gradient-to-br from-white/90 via-[#EEF2FF]/92 to-[#E0F2FE]/88 backdrop-blur-2xl border border-white/95 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_14px_30px_-10px_rgba(52,85,204,0.22)] p-4 space-y-3.5">
+        <section className="rounded-[24px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_12px_28px_-10px_rgba(30,58,138,0.18)] p-4 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm">
@@ -336,7 +389,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 <div className="font-display font-extrabold text-sm text-slate-900">
                   Chuỗi học: {currentStreak} ngày
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-slate-700 font-medium">
                   Hoàn thành {totalDone}/{totalLessons} bài ({progressPct}%)
                 </div>
               </div>
