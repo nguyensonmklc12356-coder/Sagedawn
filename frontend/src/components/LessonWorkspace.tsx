@@ -203,6 +203,49 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
   const [activeTocSlug, setActiveTocSlug] = useState<string>("core-formulas");
   const [mobileTocOpen, setMobileTocOpen] = useState<boolean>(false);
   const [readerScale, setReaderScale] = useState<"normal" | "large">("normal");
+  const [isBookmarked, setIsBookmarked] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem("sagedawn_bookmarks");
+      if (!raw) return false;
+      const list = JSON.parse(raw) as string[];
+      return Array.isArray(list) && list.includes(lesson.id);
+    } catch {
+      return false;
+    }
+  });
+  const [personalNote, setPersonalNote] = useState<string>(() => {
+    try {
+      return localStorage.getItem(`sagedawn_notes_${lesson.id}`) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [noteSavedMsg, setNoteSavedMsg] = useState(false);
+
+  const toggleBookmark = () => {
+    try {
+      const raw = localStorage.getItem("sagedawn_bookmarks");
+      const list: string[] = raw ? JSON.parse(raw) : [];
+      const next = list.includes(lesson.id)
+        ? list.filter((id) => id !== lesson.id)
+        : [lesson.id, ...list];
+      localStorage.setItem("sagedawn_bookmarks", JSON.stringify(next));
+      setIsBookmarked(next.includes(lesson.id));
+    } catch {
+      setIsBookmarked((v) => !v);
+    }
+  };
+
+  const handleSaveNote = (val: string) => {
+    setPersonalNote(val);
+    try {
+      localStorage.setItem(`sagedawn_notes_${lesson.id}`, val);
+      setNoteSavedMsg(true);
+      window.setTimeout(() => setNoteSavedMsg(false), 1200);
+    } catch {
+      // ignore
+    }
+  };
 
   // Synced parameters pushed from "Nạp số liệu vào Mô phỏng" or Exam "Mở Lab kiểm chứng"
   const [externalLabParams, setExternalLabParams] = useState<Record<string, unknown> | null>(
@@ -389,6 +432,21 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
             <div className="flex items-center gap-2 shrink-0 flex-wrap">
               <button
                 type="button"
+                onClick={toggleBookmark}
+                aria-pressed={isBookmarked}
+                title={isBookmarked ? "Bỏ đánh dấu bài học" : "Đánh dấu bài học yêu thích"}
+                className={`inline-flex items-center gap-1 px-3 py-2 rounded-full border text-xs font-bold shadow-2xs transition-colors ${
+                  isBookmarked
+                    ? "bg-amber-50 border-amber-300 text-amber-800"
+                    : "bg-white hover:bg-amber-50 border-indigo-200 text-[#0F2152]"
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-amber-400 text-amber-500" : "text-amber-500"}`} />
+                {isBookmarked ? "Đã lưu" : "Đánh dấu"}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setReaderScale((s) => (s === "normal" ? "large" : "normal"))}
                 title="Đổi cỡ chữ đọc bài"
                 className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-white hover:bg-indigo-50 border border-indigo-200 text-[#0F2152] text-xs font-bold shadow-2xs transition-colors"
@@ -404,7 +462,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md transition-all"
                 >
                   <FlaskConical className="w-3.5 h-3.5" />
-                  Mở Mô phỏng
+                  Mở Lab 2D/3D
                 </button>
               )}
             </div>
@@ -471,7 +529,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                   })}
                 </div>
 
-                <div className="pt-2 border-t border-indigo-100">
+                <div className="pt-2 border-t border-indigo-100 space-y-2.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -484,6 +542,23 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                     <ClipboardCheck className="w-3.5 h-3.5" />
                     Làm {lesson.exercises.length + lesson.quiz_questions.length} bài tập →
                   </button>
+
+                  <div className="rounded-xl bg-white/90 border border-indigo-100 p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
+                      <span className="inline-flex items-center gap-1">
+                        <StickyNote className="w-3.5 h-3.5 text-amber-500" />
+                        Ghi chú cá nhân
+                      </span>
+                      {noteSavedMsg && <span className="text-[10px] text-emerald-600">Đã lưu</span>}
+                    </div>
+                    <textarea
+                      value={personalNote}
+                      onChange={(e) => handleSaveNote(e.target.value)}
+                      rows={3}
+                      placeholder="Ghi công thức cần nhớ hoặc câu hỏi của bạn..."
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-300 focus:outline-none resize-y"
+                    />
+                  </div>
                 </div>
               </div>
             </aside>
@@ -503,9 +578,7 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                 <div
                   className={`grid gap-3 ${splitData.formulaHighlights.length === 1
                       ? "grid-cols-1"
-                      : splitData.formulaHighlights.length === 2
-                        ? "sm:grid-cols-2"
-                        : "sm:grid-cols-2 xl:grid-cols-3"
+                      : "sm:grid-cols-2"
                     }`}
                 >
                   {splitData.formulaHighlights.map((f) => (

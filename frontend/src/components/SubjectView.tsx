@@ -157,9 +157,9 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
             </div>
           </div>
 
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2152] tracking-tight pt-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2152] tracking-tight pt-1">
             {modeInfo.headline}
-          </h2>
+          </h1>
           <p className="text-xs sm:text-sm text-slate-600">
             Chọn nhanh <strong>Môn học</strong> bên trên → <strong>Khối lớp</strong> bên dưới theo chuẩn GDPT 2018. Khi đã vào trong, bạn có thể chuyển qua lại{" "}
             <span className="font-bold text-indigo-700">Lý thuyết ↔ Bài tập ↔ Mô phỏng</span> ngay lập tức mà không cần chọn lại.

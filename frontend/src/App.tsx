@@ -41,6 +41,7 @@ import { MobileBottomNav, MobileNavTabId } from "./components/MobileBottomNav";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
 import { SubjectView } from "./components/SubjectView";
+import { PageSkeleton } from "./components/ui/SagedawnUI";
 import { WelcomeView } from "./components/WelcomeView";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
@@ -200,6 +201,7 @@ function AppShell() {
   const [showAchievements, setShowAchievements] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [notificationsRead, setNotificationsRead] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -219,6 +221,15 @@ function AppShell() {
       return false;
     }
   });
+
+  useEffect(() => {
+    if (!showSettings) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowSettings(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showSettings]);
 
   const pushPath = useCallback((path: string) => {
     try {
@@ -344,6 +355,22 @@ function AppShell() {
       const loaderTimer = window.setTimeout(() => setLoadingDetail(true), 140);
       try {
         const detail = await fetchLessonDetail(lessonId);
+        try {
+          localStorage.setItem(
+            "sagedawn_last_lesson",
+            JSON.stringify({
+              id: detail.id,
+              title: detail.title,
+              chapter: detail.chapter,
+              subjectId: detail.subject_id,
+              grade: detail.grade,
+              mode,
+              updatedAt: Date.now(),
+            })
+          );
+        } catch {
+          // ignore storage quota errors
+        }
         void recordLessonProgress(detail.id, false)
           .then(() => loadDashboard())
           .catch(() => {});
@@ -625,7 +652,7 @@ function AppShell() {
     },
     {
       id: "sandbox",
-      label: "Mô phỏng thí nghiệm",
+      label: "Mô phỏng 2D/3D",
       icon: <FlaskConical className="w-4 h-4 shrink-0" />,
       active:
         step === "sim_gallery" ||
@@ -801,7 +828,7 @@ function AppShell() {
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] shadow-2xl overflow-y-auto">
+          <div className="w-64 h-full pt-2.5 bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] shadow-2xl overflow-y-auto">
             {sidebarContent}
           </div>
           <div className="flex-1 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
@@ -1031,7 +1058,10 @@ function AppShell() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setShowNotifications((v) => !v)}
+                onClick={() => {
+                  setShowNotifications((v) => !v);
+                  setNotificationsRead(true);
+                }}
                 aria-label="Thông báo cập nhật"
                 className={`relative w-9 h-9 rounded-full flex items-center justify-center ${isOverlayTopbar
                   ? "pill-3d-glass text-[#0F2152]"
@@ -1039,9 +1069,11 @@ function AppShell() {
                   }`}
               >
                 <Bell className="w-4 h-4" />
-                <span className="absolute -top-0.5 -right-0.5 px-1 min-w-[16px] h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center shadow-[0_2px_0_#BE123C,0_4px_8px_rgba(244,63,94,0.45)]">
-                  3
-                </span>
+                {!notificationsRead && (
+                  <span className="absolute -top-0.5 -right-0.5 px-1 min-w-[16px] h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center shadow-[0_2px_0_#BE123C,0_4px_8px_rgba(244,63,94,0.45)]">
+                    2
+                  </span>
+                )}
               </button>
 
               {showNotifications && (
@@ -1124,7 +1156,7 @@ function AppShell() {
               <span className="hidden sm:inline text-xs font-bold truncate">
                 {authLoading ? "..." : user ? user.full_name : "Đăng nhập"}
               </span>
-              <ChevronDown className="hidden sm:inline w-3.5 h-3.5 opacity-90 shrink-0" />
+              {user && <ChevronDown className="hidden sm:inline w-3.5 h-3.5 opacity-90 shrink-0" />}
             </button>
           </div>
         </header>
@@ -1261,13 +1293,7 @@ function AppShell() {
             />
           )}
 
-          <Suspense
-            fallback={
-              <div className="max-w-5xl mx-auto px-6 py-12 text-center text-sm font-semibold text-slate-500">
-                Đang tải không gian học tập...
-              </div>
-            }
-          >
+          <Suspense fallback={<PageSkeleton />}>
             {step === "community" && (
               <CommunityMarketplaceView
                 onBack={() => {

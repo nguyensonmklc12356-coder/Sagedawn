@@ -42,12 +42,12 @@ const PRESET_BANNERS = [
 ];
 
 const PRESET_AVATARS = [
+  { label: "Sóc Sagedawn", url: "/icons/icon-512.png" },
   { label: "Vật lí Lượng tử", url: "/card-physics-glow.png" },
   { label: "Toán Hình học 3D", url: "/card-math-3d.png" },
   { label: "Hóa học Pha lê", url: "/card-chem-glow.png" },
   { label: "Phòng Lab Vật lí", url: "/card-physics-lab.png" },
   { label: "Con lắc Thủy tinh", url: "/thumb-pendulum-glass.png" },
-  { label: "Toán Giải tích", url: "/card-math-glow.png" },
 ];
 
 function getInitials(name: string): string {
@@ -82,6 +82,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [pickerKind, setPickerKind] = useState<"avatar" | "banner" | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [studyReminder, setStudyReminder] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("sagedawn_pref_reminder") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const [focusModeDefault, setFocusModeDefault] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("sagedawn_pref_focus") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -480,6 +494,64 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             </div>
           </form>
+
+          <div className="pt-4 border-t border-slate-200/80 grid sm:grid-cols-2 gap-3">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/80 border border-slate-200/80 px-4 py-3">
+              <div>
+                <div className="text-xs font-bold text-slate-800">Nhắc nhở chuỗi ngày học</div>
+                <div className="text-[11px] text-slate-500">Hiển thị thông báo giữ streak hằng ngày</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={studyReminder}
+                onClick={() => {
+                  const next = !studyReminder;
+                  setStudyReminder(next);
+                  try {
+                    localStorage.setItem("sagedawn_pref_reminder", next ? "1" : "0");
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+                  studyReminder
+                    ? "bg-teal-600 text-white border-teal-600"
+                    : "bg-white text-slate-600 border-slate-200"
+                }`}
+              >
+                {studyReminder ? "Bật" : "Tắt"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/80 border border-slate-200/80 px-4 py-3">
+              <div>
+                <div className="text-xs font-bold text-slate-800">Chế độ đọc tập trung</div>
+                <div className="text-[11px] text-slate-500">Ưu tiên cỡ chữ thoáng khi học lý thuyết</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={focusModeDefault}
+                onClick={() => {
+                  const next = !focusModeDefault;
+                  setFocusModeDefault(next);
+                  try {
+                    localStorage.setItem("sagedawn_pref_focus", next ? "1" : "0");
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+                  focusModeDefault
+                    ? "bg-indigo-600 text-white border-indigo-600"
+                    : "bg-white text-slate-600 border-slate-200"
+                }`}
+              >
+                {focusModeDefault ? "Bật" : "Tắt"}
+              </button>
+            </div>
+          </div>
         </section>
       ) : (
         <section className="glass-card-3d rounded-3xl p-8 text-center space-y-3">

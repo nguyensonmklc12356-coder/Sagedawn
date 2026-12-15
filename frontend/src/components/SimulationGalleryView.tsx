@@ -293,13 +293,13 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
               key={dim}
               type="button"
               onClick={() => setDimFilter(dim)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 dimFilter === dim
                   ? "bg-slate-900 text-white shadow-sm"
                   : "bg-white/85 hover:bg-white border border-slate-200 text-slate-700"
               }`}
             >
-              {dim === "all" ? "Cả 2D & 3D" : dim === "3D" ? "Có mô hình 3D" : "Thuần 2D"}
+              {dim === "all" ? "Tất cả 2D/3D" : dim === "3D" ? "Mô hình 3D" : "Mô hình 2D"}
             </button>
           ))}
         </div>
@@ -325,11 +325,11 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
           >
             <div>
               {/* Visual Cover */}
-              <div className="relative h-40 overflow-hidden bg-slate-900">
+              <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900">
                 <img
                   src={lab.coverImg}
                   alt={lab.title}
-                  loading="lazy"
+                  loading="eager"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent" />

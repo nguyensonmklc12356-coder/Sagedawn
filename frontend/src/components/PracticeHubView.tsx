@@ -85,6 +85,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
 }) => {
   const [difficulty, setDifficulty] = useState<StudyDifficulty>("all");
   const [selectedChapter, setSelectedChapter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "todo" | "done">("all");
 
   const chapters = useMemo(() => {
     const set = new Set<string>();
@@ -96,6 +97,8 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return lessons.filter((l) => {
       if (selectedChapter !== "all" && l.chapter !== selectedChapter) return false;
+      if (statusFilter === "done" && !l.is_completed) return false;
+      if (statusFilter === "todo" && l.is_completed) return false;
       if (
         q &&
         !l.title.toLowerCase().includes(q) &&
@@ -106,7 +109,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
       }
       return true;
     });
-  }, [lessons, selectedChapter, searchQuery]);
+  }, [lessons, selectedChapter, searchQuery, statusFilter]);
 
   const labBackedCount = useMemo(
     () => lessons.filter((l) => l.has_lab).length,
@@ -221,6 +224,29 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
                 {g === "all" ? "Lớp 10–12" : `Lớp ${g}`}
               </button>
             ))}
+
+            <div className="h-5 w-px bg-slate-200 mx-1 hidden sm:block" />
+
+            {(
+              [
+                { id: "all", label: "Tất cả" },
+                { id: "todo", label: "Chưa xong" },
+                { id: "done", label: "Đã hoàn thành" },
+              ] as const
+            ).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setStatusFilter(st.id)}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                  statusFilter === st.id
+                    ? "bg-teal-600 text-white shadow-sm"
+                    : "bg-white/85 hover:bg-white border border-slate-200 text-slate-700"
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
           </div>
 
           {/* Search Box */}
@@ -326,7 +352,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">
                     <Sparkles className="w-3 h-3 text-amber-500" />
-                    {lesson.quiz_count} câu Trắc nghiệm
+                    {lesson.quiz_count} câu · ~{Math.max(5, lesson.quiz_count * 2)} phút
                   </span>
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800">
                     <Pencil className="w-3 h-3 text-sky-600" />

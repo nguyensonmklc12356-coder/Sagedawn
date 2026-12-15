@@ -78,7 +78,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 className={`min-h-[50px] rounded-[22px] flex flex-col items-center justify-center gap-0.5 px-1 transition-all active:scale-95 ${
                   isActive
                     ? "bg-gradient-to-br from-[#5B4CE6] to-[#2563EB] text-white font-extrabold shadow-[0_6px_16px_-4px_rgba(79,70,229,0.65)]"
-                    : "text-slate-500 hover:text-indigo-600 font-semibold"
+                    : "bg-transparent text-slate-600 hover:text-indigo-600 font-semibold"
                 }`}
               >
                 {tab.icon}

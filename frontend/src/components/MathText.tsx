@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { resolveMediaUrl } from "../api/client";
 
 interface MathTextProps {
   text: string;
@@ -101,12 +102,13 @@ function renderMarkdownWithMath(input: string): string {
       const rawUrl = imgMatch[2].trim();
       const isSafe = rawUrl.startsWith("/uploads/") || rawUrl.startsWith("https://") || rawUrl.startsWith("http://");
       if (isSafe) {
+        const resolvedUrl = resolveMediaUrl(rawUrl);
         const capHtml = altText
           ? `<figcaption class="mt-1.5 text-xs italic text-slate-500 text-center">${formatInlineMarkdown(altText)}</figcaption>`
           : "";
         htmlParts.push(
           `<figure class="my-3.5 max-w-full flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 shadow-2xs"><img src="${escapeHtml(
-            rawUrl
+            resolvedUrl
           )}" alt="${escapeHtml(altText)}" loading="lazy" class="max-h-72 w-auto max-w-full h-auto object-contain rounded-lg" />${capHtml}</figure>`
         );
       }

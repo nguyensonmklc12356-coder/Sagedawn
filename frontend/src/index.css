@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --sd-primary: #4f46e5;
+  --sd-primary-strong: #2563eb;
+  --sd-bg: #ceddfc;
+  --sd-surface: #ffffff;
+  --sd-border: #c7d6fa;
+  --sd-text-primary: #0f172a;
+  --sd-text-secondary: #475569;
+}
+
 @layer base {
   html,
   body {
@@ -17,6 +27,15 @@
     text-rendering: optimizeSpeed;
     overflow-x: clip;
     max-width: 100%;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--sd-primary);
+    outline-offset: 2px;
   }
 
   h1,
@@ -179,6 +198,18 @@
   background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 22px 22px, 100% 100%;
 }
 
+.desktop-stem-aurora {
+  background-color: #d4e3fc;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 12% 28%, rgba(56, 189, 248, 0.26) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 44% at 88% 36%, rgba(99, 102, 241, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 42% at 24% 82%, rgba(16, 185, 129, 0.14) 0%, transparent 64%),
+    radial-gradient(ellipse 58% 40% at 86% 88%, rgba(59, 130, 246, 0.18) 0%, transparent 62%),
+    radial-gradient(rgba(30, 58, 138, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, #c7dcff 0%, #d4e2fe 45%, #cfdefc 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px, 100% 100%;
+}
+
 /* ============================================================================
    ELEVATED 3D GLASS BEVEL SYSTEM (60 FPS GPU-friendly, zero layout shift)
    ============================================================================ */
@@ -258,7 +289,7 @@
     0 4px 8px -2px rgba(55, 86, 202, 0.2);
 }
 
-/* 3D Violet-Blue Highlight Card (Trình chiếu F5 & 3D) */
+/* 3D Violet-Blue Highlight Card */
 .slide-card-3d {
   border: 1px solid rgba(255, 255, 255, 0.38);
   box-shadow:
@@ -299,7 +330,7 @@
     0 4px 10px -2px rgba(88, 68, 236, 0.42);
 }
 
-/* White 3D Tactile Pill Button (Mở Slide ->) */
+/* White 3D Tactile Pill Button */
 .btn-3d-white {
   border: 1px solid rgba(255, 255, 255, 1);
   box-shadow:
@@ -355,7 +386,7 @@
     0 4px 8px -2px rgba(42, 74, 180, 0.2);
 }
 
-/* Topbar 3D Search Bar (Sculpted crystal outer shell) */
+/* Topbar 3D Search Bar */
 .search-3d-glass {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 246, 255, 0.84) 100%);
   backdrop-filter: blur(12px);

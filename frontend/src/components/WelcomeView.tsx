@@ -1,8 +1,12 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   ArrowRight,
+  Atom,
+  BookOpen,
   Box,
+  Calculator,
   CheckCircle2,
+  Clock,
   Flame,
   FlaskConical,
   Play,
@@ -35,6 +39,34 @@ interface WelcomeViewProps {
   onQuickGeometry3D: () => void;
 }
 
+interface LastLessonCache {
+  id: string;
+  title: string;
+  chapter?: string;
+  subjectId?: SubjectId;
+  grade?: number;
+  mode?: "lesson" | "lab" | "practice";
+}
+
+function getTimeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Chào buổi sáng";
+  if (hour < 18) return "Chào buổi chiều";
+  return "Chào buổi tối";
+}
+
+function readLastLesson(): LastLessonCache | null {
+  try {
+    const raw = localStorage.getItem("sagedawn_last_lesson");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LastLessonCache;
+    if (parsed && parsed.id && parsed.title) return parsed;
+  } catch {
+    // ignore invalid cache
+  }
+  return null;
+}
+
 const FLAGSHIP_LESSON_ID = "phys-11-kntt-bai-01";
 
 interface TopLabCard {
@@ -48,7 +80,7 @@ interface TopLabCard {
 }
 
 export const WelcomeView: React.FC<WelcomeViewProps> = ({
-  grade: _grade,
+  grade,
   subjects,
   dashboard,
   userName,
@@ -82,6 +114,13 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
   const ringRadius = 30;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - Math.max(0.05, overallPct / 100));
+  const greeting = getTimeGreeting();
+  const shortName = userName ? userName.trim().split(/\s+/).slice(-1)[0] : null;
+  const lastLesson = useMemo(() => readLastLesson(), []);
+  const orderedSubjects = useMemo(() => {
+    const order: SubjectId[] = ["math", "physics", "chemistry"];
+    return [...subjects].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  }, [subjects]);
 
   const featuredLabs: TopLabCard[] = [
     {
@@ -128,7 +167,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
         onOpenAchievements={onOpenAchievements}
         onQuickGeometry3D={onQuickGeometry3D}
       />
-      <div className="hidden lg:flex flex-col min-h-screen bg-[radial-gradient(ellipse_at_18%_0%,_#C9DFFF_0%,_#D7E1FD_48%,_#D8D6FF_100%)]">
+      <div className="hidden lg:flex flex-col min-h-screen desktop-stem-aurora">
       {/* BLOCK 1: COMPACT DYNAMIC SUNLIT HERO + 4 QUICK-ACTION ENTRY CARDS */}
       <section className="relative overflow-hidden bg-[#EEF5FF] min-h-[300px] sm:min-h-[340px] lg:min-h-[390px] flex items-center pt-[72px] pb-12 px-4 sm:px-9">
         <img
@@ -224,63 +263,208 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-3.5">
           {[
             {
-              title: "Mô phỏng thí nghiệm",
-              sub: "Vật lí · Hóa học · Toán học",
-              icon: (
-                <QuickFlask3DIcon className="w-14 h-14 -my-3 -ml-1.5 shrink-0 drop-shadow-[0_10px_14px_rgba(99,102,241,0.34)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
-              ),
-              onClick: onOpenSandbox,
-            },
-            {
-              title: "Luyện đề / Thi thử",
-              sub: "Theo chương trình THPT",
-              icon: (
-                <QuickPlay3DIcon className="w-14 h-14 -my-3 -ml-1.5 shrink-0 drop-shadow-[0_10px_14px_rgba(59,130,246,0.34)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
-              ),
-              onClick: onOpenExam,
-            },
-            {
+              step: "01",
               title: "Lý thuyết trọng tâm",
-              sub: "80 bài giảng Toán – Lý – Hóa",
+              sub: "80 bài Toán · Lý · Hóa",
+              badgeClass: "bg-sky-100/90 text-sky-700 border-sky-200/80",
+              arrowHover: "group-hover:text-sky-600",
               icon: (
-                <QuickFolder3DIcon className="w-14 h-14 -my-3 -ml-1.5 shrink-0 drop-shadow-[0_10px_14px_rgba(59,130,246,0.34)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
+                <QuickFolder3DIcon className="w-12 h-12 -my-2 -ml-1 shrink-0 drop-shadow-[0_10px_14px_rgba(14,165,233,0.34)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
               ),
               onClick: () => onOpenSubject("physics"),
             },
             {
+              step: "02",
+              title: "Mô phỏng thí nghiệm",
+              sub: "Phòng Lab 2D/3D trực quan",
+              badgeClass: "bg-indigo-100/90 text-indigo-700 border-indigo-200/80",
+              arrowHover: "group-hover:text-indigo-600",
+              icon: (
+                <QuickFlask3DIcon className="w-12 h-12 -my-2 -ml-1 shrink-0 drop-shadow-[0_10px_14px_rgba(99,102,241,0.34)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
+              ),
+              onClick: onOpenSandbox,
+            },
+            {
+              step: "03",
               title: "Thử thách kiến thức",
               sub: "Luyện tập & Nhận thưởng",
+              badgeClass: "bg-amber-100/90 text-amber-800 border-amber-200/80",
+              arrowHover: "group-hover:text-amber-600",
               icon: (
-                <QuickTrophy3DIcon className="w-14 h-14 -my-3 -ml-1.5 shrink-0 drop-shadow-[0_10px_14px_rgba(245,158,11,0.38)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
+                <QuickTrophy3DIcon className="w-12 h-12 -my-2 -ml-1 shrink-0 drop-shadow-[0_10px_14px_rgba(245,158,11,0.38)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
               ),
               onClick: onOpenPractice,
+            },
+            {
+              step: "04",
+              title: "Luyện đề / Thi thử",
+              sub: "Đề 3 phần chuẩn THPTQG",
+              badgeClass: "bg-emerald-100/90 text-emerald-700 border-emerald-200/80",
+              arrowHover: "group-hover:text-emerald-600",
+              icon: (
+                <QuickPlay3DIcon className="w-12 h-12 -my-2 -ml-1 shrink-0 drop-shadow-[0_10px_14px_rgba(16,185,129,0.34)] transition-transform duration-150 group-hover:-translate-y-1 group-hover:scale-105" />
+              ),
+              onClick: onOpenExam,
             },
           ].map((card) => (
             <button
               key={card.title}
               type="button"
               onClick={card.onClick}
-              className="group text-left quick-card-3d rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2.5 overflow-visible min-w-0 w-full"
+              className="group relative text-left quick-card-3d rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2 overflow-hidden min-w-0 w-full"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
                 {card.icon}
                 <div className="min-w-0">
-                  <div className="font-display font-bold text-[13.5px] text-slate-900 truncate">
-                    {card.title}
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[9px] font-extrabold leading-none shrink-0 ${card.badgeClass}`}
+                    >
+                      {card.step}
+                    </span>
+                    <div className="font-display font-bold text-[12.5px] xl:text-[13px] text-slate-900 leading-snug">
+                      {card.title}
+                    </div>
                   </div>
-                  <div className="text-[11.5px] text-slate-600 truncate">{card.sub}</div>
+                  <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">{card.sub}</div>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+              <ArrowRight
+                className={`w-3.5 h-3.5 text-slate-400 ${card.arrowHover} group-hover:translate-x-0.5 transition-all shrink-0`}
+              />
             </button>
           ))}
         </div>
       </div>
 
       {/* MAIN CONTENT: BLOCK 2 & BLOCK 3 */}
-      <div className="px-4 sm:px-7 pt-5 pb-8 max-w-[1320px] w-full mx-auto space-y-6 flex-1">
-        {/* BLOCK 2: FLAGSHIP PILOT BANNER CARD + 3 TOP FEATURED LABS */}
+      <div className="relative z-10 px-4 sm:px-7 pt-5 pb-8 max-w-[1320px] w-full mx-auto space-y-6 flex-1">
+        {/* BLOCK 2: PERSONAL LEARNING DASHBOARD (CONTINUE + SUBJECTS + FLAGSHIP + LABS) */}
         <section className="space-y-5">
+          {/* Greeting + Continue Learning + 3 Subjects Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="lg:col-span-5 glass-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[11px] font-bold text-indigo-700">
+                    <Clock className="w-3 h-3" />
+                    {lastLesson ? "Tiếp tục học tập" : "Gợi ý hôm nay"}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {greeting}
+                    {shortName ? `, ${shortName}` : ""}!
+                  </span>
+                </div>
+                <h3 className="font-display font-extrabold text-base sm:text-[17px] text-slate-900 leading-snug line-clamp-2">
+                  {lastLesson ? lastLesson.title : "Vật lí 11 · Bài 1: Dao động điều hoà"}
+                </h3>
+                <p className="text-xs text-slate-600">
+                  {lastLesson?.chapter
+                    ? `${lastLesson.chapter} · Học thông minh – Hiểu trực quan`
+                    : "Bắt đầu hành trình chinh phục kiến thức THPT chuẩn GDPT 2018."}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenLesson(
+                      lastLesson?.id || FLAGSHIP_LESSON_ID,
+                      lastLesson?.mode || "lesson"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#4F46E5] to-[#2563EB] text-white text-xs font-bold shadow-sm hover:brightness-105 transition-all"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  {lastLesson ? "Tiếp tục bài học" : "Bắt đầu bài 1"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenSubject(lastLesson?.subjectId || "physics")}
+                  className="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Xem mục lục môn
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 glass-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-indigo-600" />
+                  <h3 className="font-display font-extrabold text-sm sm:text-[15px] text-slate-900">
+                    Các môn học THPT
+                  </h3>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {grade === "all" ? "Lớp 10–12" : `Khối ${grade}`} · GDPT 2018
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {(orderedSubjects.length > 0
+                  ? orderedSubjects
+                  : ([
+                      { id: "math", name: "Toán học", completed_lessons: 0, total_lessons: 28 },
+                      { id: "physics", name: "Vật lí", completed_lessons: 0, total_lessons: 27 },
+                      { id: "chemistry", name: "Hóa học", completed_lessons: 0, total_lessons: 25 },
+                    ] as SubjectSummary[])
+                ).map((sub) => {
+                  const pct =
+                    sub.total_lessons > 0
+                      ? Math.round((sub.completed_lessons / sub.total_lessons) * 100)
+                      : 0;
+                  const meta =
+                    sub.id === "math"
+                      ? {
+                          label: "Toán học",
+                          icon: <Calculator className="w-4 h-4 text-blue-600" />,
+                          pill: "bg-blue-50 border-blue-100 hover:border-blue-300",
+                          bar: "bg-blue-600",
+                        }
+                      : sub.id === "chemistry"
+                      ? {
+                          label: "Hóa học",
+                          icon: <FlaskConical className="w-4 h-4 text-teal-600" />,
+                          pill: "bg-teal-50/70 border-teal-100 hover:border-teal-300",
+                          bar: "bg-teal-600",
+                        }
+                      : {
+                          label: "Vật lí",
+                          icon: <Atom className="w-4 h-4 text-indigo-600" />,
+                          pill: "bg-indigo-50/80 border-indigo-100 hover:border-indigo-300",
+                          bar: "bg-indigo-600",
+                        };
+
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => onOpenSubject(sub.id)}
+                      className={`text-left rounded-xl border p-3 transition-all hover:-translate-y-0.5 ${meta.pill}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-display font-bold text-xs sm:text-[13px] text-slate-900">
+                          {meta.icon}
+                          {meta.label}
+                        </span>
+                        <span className="text-[10.5px] font-mono-num font-bold text-slate-600">
+                          {sub.completed_lessons}/{sub.total_lessons}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/90 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${meta.bar}`}
+                          style={{ width: `${Math.max(4, pct)}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
           <div
             data-testid="flagship-pilot-card"
             className="glass-card-3d rounded-3xl p-4 sm:p-6 min-w-0 overflow-hidden"

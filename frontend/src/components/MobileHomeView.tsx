@@ -100,55 +100,6 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       data-testid="mobile-home-view"
       className="lg:hidden min-h-screen text-slate-900 pb-6 relative overflow-hidden mobile-home-aurora"
     >
-      {/* Ambient Aurora Light Plumes & STEM Orbital Rings Backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
-      >
-        <div className="absolute top-[295px] -left-16 w-56 h-56 rounded-full bg-sky-300/35 blur-3xl" />
-        <div className="absolute top-[470px] -right-16 w-60 h-60 rounded-full bg-indigo-400/22 blur-3xl" />
-        <div className="absolute bottom-24 -left-12 w-56 h-56 rounded-full bg-blue-400/22 blur-3xl" />
-        <svg
-          viewBox="0 0 375 680"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="absolute inset-x-0 top-[275px] h-[680px] w-full opacity-35"
-          preserveAspectRatio="none"
-        >
-          <ellipse
-            cx="320"
-            cy="145"
-            rx="170"
-            ry="88"
-            transform="rotate(-18 320 145)"
-            stroke="rgba(255,255,255,0.7)"
-            strokeWidth="1.1"
-            strokeDasharray="6 6"
-          />
-          <ellipse
-            cx="65"
-            cy="340"
-            rx="165"
-            ry="96"
-            transform="rotate(22 65 340)"
-            stroke="rgba(99,102,241,0.35)"
-            strokeWidth="1.1"
-          />
-          <ellipse
-            cx="310"
-            cy="550"
-            rx="185"
-            ry="92"
-            transform="rotate(-14 310 550)"
-            stroke="rgba(255,255,255,0.65)"
-            strokeWidth="1.1"
-            strokeDasharray="4 7"
-          />
-          <circle cx="328" cy="64" r="2.5" fill="rgba(255,255,255,0.85)" />
-          <circle cx="28" cy="396" r="2.2" fill="rgba(99,102,241,0.45)" />
-          <circle cx="344" cy="462" r="2.5" fill="rgba(56,189,248,0.6)" />
-        </svg>
-      </div>
 
       {/* 1. FULL-BLEED IMMERSIVE ROBOT HERO (rounded-b-[36px]) */}
       <section className="relative z-10 overflow-hidden rounded-b-[36px] bg-[#0F1E5C] shadow-[0_20px_50px_-14px_rgba(30,41,120,0.45)]">
@@ -237,90 +188,84 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             </div>
           </div>
 
-          {/* Asymmetric 2-Column Clean Frosted Glass Bento with 3D Pop-out Icons */}
-          <div className="grid grid-cols-12 gap-3">
-            {/* Left Tall Card: Thi thử THPTQG */}
+          {/* 4-Step Learning Path Bento (01 Lý thuyết -> 02 Mô phỏng -> 03 Thử thách -> 04 Luyện đề) */}
+          <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={onOpenExam}
-              className="col-span-6 rounded-[24px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_26px_-10px_rgba(30,58,138,0.2)] p-4 text-left flex flex-col justify-between min-h-[164px] active:scale-[0.97] transition-transform relative overflow-hidden"
+              onClick={() => onOpenSubject("physics")}
+              className="rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(14,116,144,0.18)] p-3.5 text-left flex flex-col justify-between min-h-[112px] active:scale-[0.97] transition-transform"
             >
-              <div
-                className="pointer-events-none absolute -right-6 -bottom-6 w-28 h-28 rounded-full opacity-25"
-                style={{ background: "radial-gradient(circle, #6366F1 0%, transparent 70%)" }}
-              />
-              <QuickPlay3DIcon className="w-[52px] h-[52px] -ml-1 -mt-0.5 drop-shadow-[0_8px_12px_rgba(59,130,246,0.3)]" />
-              <div className="relative z-10 space-y-0.5 pt-2">
-                <div className="font-display font-extrabold text-[15px] text-slate-900 leading-tight">
-                  Thi thử THPTQG
+              <div className="flex items-start justify-between gap-2">
+                <QuickFolder3DIcon className="w-11 h-11 -ml-1 -mt-1 shrink-0 drop-shadow-[0_6px_10px_rgba(14,165,233,0.28)]" />
+                <span className="px-1.5 py-0.5 rounded-md bg-sky-100/90 border border-sky-200/80 text-[9.5px] font-extrabold text-sky-700 leading-none">
+                  01
+                </span>
+              </div>
+              <div className="space-y-0.5 pt-2">
+                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                  Lý thuyết
                 </div>
-                <div className="text-[11.5px] text-slate-500 font-medium">
-                  Đề 3 phần chuẩn Bộ
-                </div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">80 bài SGK</div>
               </div>
             </button>
 
-            {/* Right Column: 2 Compact Stacked Frosted Glass Cards */}
-            <div className="col-span-6 flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => onOpenSubject("physics")}
-                className="flex-1 rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(14,116,144,0.16)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform relative overflow-hidden"
-              >
-                <div
-                  className="pointer-events-none absolute -left-4 -top-4 w-20 h-20 rounded-full opacity-20"
-                  style={{ background: "radial-gradient(circle, #38BDF8 0%, transparent 70%)" }}
-                />
-                <QuickFolder3DIcon className="relative z-10 w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_6px_10px_rgba(14,165,233,0.28)]" />
-                <div className="relative z-10 min-w-0">
-                  <div className="font-display font-extrabold text-[13.5px] text-slate-900 leading-tight truncate">
-                    Lý thuyết
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-medium truncate">80 bài SGK</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenPractice}
-                className="flex-1 rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(180,83,9,0.14)] px-3.5 py-3 text-left flex items-center gap-2.5 active:scale-[0.97] transition-transform relative overflow-hidden"
-              >
-                <div
-                  className="pointer-events-none absolute -left-4 -bottom-4 w-20 h-20 rounded-full opacity-22"
-                  style={{ background: "radial-gradient(circle, #F59E0B 0%, transparent 70%)" }}
-                />
-                <QuickTrophy3DIcon className="relative z-10 w-11 h-11 -ml-1 shrink-0 drop-shadow-[0_6px_10px_rgba(245,158,11,0.3)]" />
-                <div className="relative z-10 min-w-0">
-                  <div className="font-display font-extrabold text-[13.5px] text-slate-900 leading-tight truncate">
-                    Bài tập
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-medium truncate">Luyện &amp; Quiz</div>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Full-width Spatial Lab Gallery Banner Pill */}
-          <button
-            type="button"
-            onClick={onOpenSandbox}
-            className="w-full rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_26px_-10px_rgba(30,58,138,0.18)] px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <QuickFlask3DIcon className="w-12 h-12 -my-1 -ml-1 shrink-0 drop-shadow-[0_8px_12px_rgba(99,102,241,0.38)]" />
-              <div className="text-left min-w-0">
-                <div className="font-display font-extrabold text-[14.5px] text-[#0F2152] truncate">
-                  Phòng Thí Nghiệm Ảo 2D/3D
-                </div>
-                <div className="text-[11.5px] text-indigo-900/75 font-semibold truncate">
-                  11 mô hình Toán · Vật lí · Hóa học
-                </div>
+            <button
+              type="button"
+              onClick={onOpenSandbox}
+              className="rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(79,70,229,0.2)] p-3.5 text-left flex flex-col justify-between min-h-[112px] active:scale-[0.97] transition-transform"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <QuickFlask3DIcon className="w-11 h-11 -ml-1 -mt-1 shrink-0 drop-shadow-[0_6px_10px_rgba(99,102,241,0.3)]" />
+                <span className="px-1.5 py-0.5 rounded-md bg-indigo-100/90 border border-indigo-200/80 text-[9.5px] font-extrabold text-indigo-700 leading-none">
+                  02
+                </span>
               </div>
-            </div>
-            <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#5B4CE6] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-md">
-              <ArrowRight className="w-4 h-4" />
-            </span>
-          </button>
+              <div className="space-y-0.5 pt-2">
+                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                  Mô phỏng 2D/3D
+                </div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">11 Phòng Lab</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenPractice}
+              className="rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(180,83,9,0.16)] p-3.5 text-left flex flex-col justify-between min-h-[112px] active:scale-[0.97] transition-transform"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <QuickTrophy3DIcon className="w-11 h-11 -ml-1 -mt-1 shrink-0 drop-shadow-[0_6px_10px_rgba(245,158,11,0.3)]" />
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-100/90 border border-amber-200/80 text-[9.5px] font-extrabold text-amber-800 leading-none">
+                  03
+                </span>
+              </div>
+              <div className="space-y-0.5 pt-2">
+                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                  Thử thách
+                </div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">Luyện &amp; Quiz</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenExam}
+              className="rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(5,150,105,0.18)] p-3.5 text-left flex flex-col justify-between min-h-[112px] active:scale-[0.97] transition-transform"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <QuickPlay3DIcon className="w-11 h-11 -ml-1 -mt-1 shrink-0 drop-shadow-[0_6px_10px_rgba(16,185,129,0.28)]" />
+                <span className="px-1.5 py-0.5 rounded-md bg-emerald-100/90 border border-emerald-200/80 text-[9.5px] font-extrabold text-emerald-700 leading-none">
+                  04
+                </span>
+              </div>
+              <div className="space-y-0.5 pt-2">
+                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                  Luyện đề
+                </div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">Đề 3 phần chuẩn Bộ</div>
+              </div>
+            </button>
+          </div>
         </section>
 
         {/* 3. CINEMATIC POSTER LAB CAROUSEL */}
