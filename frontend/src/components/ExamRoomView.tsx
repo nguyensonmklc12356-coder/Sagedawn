@@ -396,8 +396,8 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-4 min-w-0">
       {/* Sticky Exam Room Top Bar */}
-      <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl p-3 sm:px-4 shadow-md flex flex-wrap items-center justify-between gap-2.5 min-w-0">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-16 z-30 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl p-3 sm:px-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 w-full sm:flex-1">
           <button
             type="button"
             onClick={() => void handleExit()}
@@ -406,8 +406,8 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Lưu &amp; Thoát</span>
           </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
               <h1 className="font-display font-extrabold text-sm sm:text-base text-slate-900 truncate">
                 {attempt.exam.title}
               </h1>
@@ -421,24 +421,24 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
                 {isInstantPractice ? "Luyện tập tức thì" : "Thi thử bấm giờ"}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-slate-500">
-              <span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+              <span className="whitespace-nowrap">
                 Đã trả lời{" "}
                 <strong className="font-mono-num text-indigo-700">
                   {answeredCount}/{questions.length}
                 </strong>{" "}
                 câu
               </span>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span
                 data-testid="autosave-status"
-                className={
+                className={`whitespace-nowrap ${
                   saveStatus === "error"
                     ? "text-rose-600 font-semibold"
                     : saveStatus === "saving"
                       ? "text-indigo-600 font-semibold"
                       : "text-emerald-700 font-semibold"
-                }
+                }`}
               >
                 {saveStatus === "saving"
                   ? "Đang tự lưu..."
@@ -454,7 +454,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100">
           {isInstantPractice ? (
             <div
               data-testid="exam-elapsed-timer"

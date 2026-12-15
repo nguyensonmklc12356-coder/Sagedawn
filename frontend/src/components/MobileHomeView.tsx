@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { DashboardOut, SubjectId, SubjectSummary } from "../types";
 import { HeroAmbientCanvas } from "./HeroAmbientCanvas";
+import { getStreakTier } from "./StreakPopover";
 import {
   QuickFlask3DIcon,
   QuickFolder3DIcon,
@@ -101,9 +102,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       className="lg:hidden min-h-screen text-slate-900 pb-6 relative overflow-hidden mobile-home-aurora"
     >
 
-      {/* 1. FULL-BLEED IMMERSIVE ROBOT HERO (rounded-b-[36px]) */}
+      {/* 1. FULL-BLEED IMMERSIVE ROBOT HERO (rounded-b-[36px], bleeds into iOS safe-area-inset-top) */}
       <section className="relative z-10 overflow-hidden rounded-b-[36px] bg-[#0F1E5C] shadow-[0_20px_50px_-14px_rgba(30,41,120,0.45)]">
-        <div className="relative h-[305px] w-full overflow-hidden">
+        <div className="relative h-[calc(305px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] w-full overflow-hidden">
           <img
             src="/hero-daylight-home.png"
             alt="Robot Sagedawn trong phòng thí nghiệm"
@@ -331,8 +332,17 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 <Flame className="w-5 h-5" />
               </div>
               <div>
-                <div className="font-display font-extrabold text-sm text-slate-900">
-                  Chuỗi học: {currentStreak} ngày
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="font-display font-extrabold text-sm text-slate-900">
+                    Chuỗi học: {currentStreak} ngày
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${
+                      getStreakTier(currentStreak).badgeClass
+                    }`}
+                  >
+                    {getStreakTier(currentStreak).title}
+                  </span>
                 </div>
                 <div className="text-xs text-slate-700 font-medium">
                   Hoàn thành {totalDone}/{totalLessons} bài ({progressPct}%)

@@ -1,11 +1,9 @@
 import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
   Bell,
   BookOpen,
-  Box,
   ChevronDown,
   Flame,
   FlaskConical,
@@ -40,6 +38,7 @@ import { LessonListView } from "./components/LessonListView";
 import { MobileBottomNav, MobileNavTabId } from "./components/MobileBottomNav";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
+import { StreakPopover } from "./components/StreakPopover";
 import { SubjectView } from "./components/SubjectView";
 import { PageSkeleton } from "./components/ui/SagedawnUI";
 import { WelcomeView } from "./components/WelcomeView";
@@ -92,6 +91,16 @@ const ProfileView = lazy(() =>
     default: m.ProfileView,
   }))
 );
+const SettingsView = lazy(() =>
+  import("./components/SettingsView").then((m) => ({
+    default: m.SettingsView,
+  }))
+);
+const AccountSettingsView = lazy(() =>
+  import("./components/AccountSettingsView").then((m) => ({
+    default: m.AccountSettingsView,
+  }))
+);
 import {
   BookSeries,
   CommunityRemixOut,
@@ -117,6 +126,8 @@ type Step =
   | "sim_gallery"
   | "achievements"
   | "profile"
+  | "account"
+  | "settings"
   | "exam"
   | "community"
   | "exam_builder"
@@ -199,7 +210,7 @@ function AppShell() {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  const [showStreakPopover, setShowStreakPopover] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationsRead, setNotificationsRead] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -221,15 +232,6 @@ function AppShell() {
       return false;
     }
   });
-
-  useEffect(() => {
-    if (!showSettings) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowSettings(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showSettings]);
 
   const pushPath = useCallback((path: string) => {
     try {
@@ -499,6 +501,14 @@ function AppShell() {
         setStep("profile");
         return;
       }
+      if (cleanPath === "/tai-khoan") {
+        setStep("account");
+        return;
+      }
+      if (cleanPath === "/cai-dat") {
+        setStep("settings");
+        return;
+      }
       if (cleanPath === "/") {
         setStep("welcome");
       }
@@ -610,6 +620,18 @@ function AppShell() {
     pushPath("/ho-so");
   };
 
+  const openSettingsPage = () => {
+    setStep("settings");
+    setMobileMenuOpen(false);
+    pushPath("/cai-dat");
+  };
+
+  const openAccountPage = () => {
+    setStep("account");
+    setMobileMenuOpen(false);
+    pushPath("/tai-khoan");
+  };
+
   const userInitials = user
     ? user.full_name
         .trim()
@@ -623,6 +645,7 @@ function AppShell() {
     {
       id: "home",
       label: "Trang chủ",
+      inBottomBar: true,
       icon: <Home className="w-4 h-4 shrink-0" />,
       active: step === "welcome",
       onClick: () => {
@@ -634,6 +657,7 @@ function AppShell() {
     {
       id: "theory-hub",
       label: "Lý thuyết",
+      inBottomBar: true,
       icon: <BookOpen className="w-4 h-4 shrink-0" />,
       active:
         ((step === "lessons" || step === "subjects") && studyMode === "theory") ||
@@ -643,6 +667,7 @@ function AppShell() {
     {
       id: "practice",
       label: "Bài tập",
+      inBottomBar: false,
       icon: <Pencil className="w-4 h-4 shrink-0" />,
       active:
         step === "practice_hub" ||
@@ -653,6 +678,7 @@ function AppShell() {
     {
       id: "sandbox",
       label: "Mô phỏng 2D/3D",
+      inBottomBar: true,
       icon: <FlaskConical className="w-4 h-4 shrink-0" />,
       active:
         step === "sim_gallery" ||
@@ -664,6 +690,7 @@ function AppShell() {
     {
       id: "exam",
       label: "Luyện đề / Thi thử",
+      inBottomBar: true,
       icon: <GraduationCap className="w-4 h-4 shrink-0" />,
       active: step === "exam",
       onClick: openExamHub,
@@ -671,6 +698,7 @@ function AppShell() {
     {
       id: "community",
       label: "Chợ học liệu",
+      inBottomBar: false,
       icon: <Store className="w-4 h-4 shrink-0" />,
       active: step === "community" || step === "exam_builder",
       onClick: openCommunityHub,
@@ -678,6 +706,7 @@ function AppShell() {
     {
       id: "library",
       label: "Thư viện của tôi",
+      inBottomBar: false,
       icon: <FolderHeart className="w-4 h-4 shrink-0" />,
       active: step === "library",
       onClick: openLibraryHub,
@@ -685,6 +714,7 @@ function AppShell() {
     {
       id: "achievements",
       label: "Thành tích",
+      inBottomBar: true,
       icon: <ShieldCheck className="w-4 h-4 shrink-0" />,
       active: step === "achievements" || showAchievements,
       onClick: openAchievementsPage,
@@ -692,12 +722,10 @@ function AppShell() {
     {
       id: "settings",
       label: "Cài đặt",
+      inBottomBar: false,
       icon: <Settings className="w-4 h-4 shrink-0" />,
-      active: showSettings,
-      onClick: () => {
-        setShowSettings(true);
-        setMobileMenuOpen(false);
-      },
+      active: step === "settings",
+      onClick: openSettingsPage,
     },
   ];
 
@@ -773,6 +801,11 @@ function AppShell() {
             >
               <span className={item.active ? "text-white drop-shadow-xs" : "text-[#67B8FF]"}>{item.icon}</span>
               <span className="truncate">{item.label}</span>
+              {!item.active && item.inBottomBar && (
+                <span className="lg:hidden ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-sky-200/80 shrink-0">
+                  Tab dưới
+                </span>
+              )}
               {item.active && <ArrowRight className="w-3.5 h-3.5 ml-auto shrink-0 opacity-95" />}
             </button>
           ))}
@@ -805,11 +838,11 @@ function AppShell() {
               style={{ top: "36.5%", bottom: "36.5%" }}
             >
               <p className="text-[12px] font-bold text-white leading-[1.35] drop-shadow-[0_2px_10px_rgba(10,20,76,0.9)]">
-                Học tốt hơn
+                Ôn tập ngay
                 <br />
-                Mỗi ngày cùng
+                80 bài SGK
                 <br />
-                <span className="text-sky-100 font-extrabold">Sagedawn</span>
+                <span className="text-sky-100 font-extrabold">Sagedawn →</span>
               </p>
             </div>
           </div>
@@ -828,7 +861,7 @@ function AppShell() {
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full pt-2.5 bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] shadow-2xl overflow-y-auto">
+          <div className="w-64 h-full pt-[max(0.75rem,env(safe-area-inset-top))] bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] shadow-2xl overflow-y-auto">
             {sidebarContent}
           </div>
           <div className="flex-1 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
@@ -840,10 +873,10 @@ function AppShell() {
         {/* Dedicated iOS-style Mobile App Header (< lg) */}
         <header
           data-testid="mobile-app-header"
-          className={`lg:hidden z-40 h-14 px-3.5 flex items-center justify-between gap-2 ${
+          className={`lg:hidden z-40 min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-3.5 flex items-center justify-between gap-2 ${
             step === "welcome"
               ? "absolute top-0 inset-x-0 bg-transparent"
-              : "sticky top-0 bg-white/75 backdrop-blur-2xl backdrop-saturate-150 border-b border-white/80 shadow-xs"
+              : "sticky top-0 bg-white/85 backdrop-blur-2xl backdrop-saturate-150 border-b border-white/80 shadow-xs"
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -898,6 +931,10 @@ function AppShell() {
                     ? "Thành tích"
                     : step === "profile"
                     ? "Hồ sơ"
+                    : step === "account"
+                    ? "Tài khoản"
+                    : step === "settings"
+                    ? "Cài đặt"
                     : step === "workspace"
                     ? activeLesson?.title || "Bài học"
                     : "Sagedawn"}
@@ -909,8 +946,8 @@ function AppShell() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={openAchievementsPage}
-              title="Chuỗi ngày học & Thành tích"
+              onClick={() => setShowStreakPopover(true)}
+              title="Chuỗi ngày học & Khiên đóng băng Streak"
               className={`h-9 px-2.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1 ${
                 step === "welcome"
                   ? "bg-white/20 backdrop-blur-md border border-white/35 text-white"
@@ -991,7 +1028,7 @@ function AppShell() {
               }}
               onOpenSettings={() => {
                 setMobileSearchOpen(false);
-                setShowSettings(true);
+                openSettingsPage();
               }}
             />
           </div>
@@ -1035,7 +1072,7 @@ function AppShell() {
               }}
               onOpenGeometry3D={() => void handleQuickGeometry3D()}
               onOpenPractice={() => void handleQuickPractice()}
-              onOpenSettings={() => setShowSettings(true)}
+              onOpenSettings={openSettingsPage}
             />
           </div>
 
@@ -1044,7 +1081,20 @@ function AppShell() {
 
             <button
               type="button"
-              onClick={() => setShowSettings(true)}
+              onClick={() => setShowStreakPopover(true)}
+              title="Chuỗi ngày học & Khiên đóng băng Streak"
+              className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold ${isOverlayTopbar
+                ? "pill-3d-glass text-amber-700"
+                : "bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors"
+                }`}
+            >
+              <Flame className="w-3.5 h-3.5 text-amber-500" />
+              <span className="font-mono-num">{dashboard?.streak.current_streak ?? 0}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openSettingsPage}
               title="Đổi Khối lớp & Cài đặt"
               className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold ${isOverlayTopbar
                 ? "pill-3d-glass text-[#0F2152]"
@@ -1402,6 +1452,34 @@ function AppShell() {
               />
             )}
 
+            {step === "settings" && (
+              <SettingsView
+                grade={grade}
+                onGradeChange={setGrade}
+                showFpsHud={showFpsHud}
+                onToggleFpsHud={toggleFpsHud}
+                onOpenAccountSettings={openAccountPage}
+                onOpenProfile={openProfilePage}
+                onOpenAuth={() => setShowAuthModal(true)}
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+              />
+            )}
+
+            {step === "account" && (
+              <AccountSettingsView
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
+                onOpenSettings={openSettingsPage}
+                onOpenProfile={openProfilePage}
+                onOpenAuth={() => setShowAuthModal(true)}
+              />
+            )}
+
             {step === "library" && (
               <MyLibraryView
                 dashboard={dashboard}
@@ -1528,83 +1606,14 @@ function AppShell() {
         onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
       />
 
-      {/* Quick Settings (Grade, Offline PWA Cache & FPS) Modal */}
-      {showSettings && (
-        <div className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-6 text-slate-900 space-y-4 my-auto">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Box className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-display font-bold text-lg">Cài đặt Khối lớp &amp; Hệ thống</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowSettings(false)}
-                className="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-500 mb-2">Chọn khối lớp</div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {([10, 11, 12, "all"] as GradeFilter[]).map((g) => (
-                  <button
-                    key={String(g)}
-                    type="button"
-                    onClick={() => setGrade(g)}
-                    className={`py-2 rounded-xl text-xs font-bold border ${grade === g ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 border-slate-200 text-slate-700"
-                      }`}
-                  >
-                    {g === "all" ? "Tất cả" : `Lớp ${g}`}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-500 mb-2">Khung chương trình</div>
-              <div className="py-2.5 px-3.5 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800">
-                Chuẩn Chương trình GDPT 2018 (Toán – Lý – Hóa THPT)
-              </div>
-            </div>
-
-            <PwaInstallPrompt />
-
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <Activity className="w-4 h-4 text-emerald-600 shrink-0" />
-                <div>
-                  <div className="text-xs font-bold text-slate-800">
-                    Hiển thị bộ đếm FPS thời gian thực
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    Phím tắt Ctrl+Shift+F · Theo dõi mượt mà 60 FPS
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={showFpsHud}
-                onClick={() => toggleFpsHud()}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${showFpsHud
-                  ? "bg-emerald-600 text-white border-emerald-600"
-                  : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
-                  }`}
-              >
-                {showFpsHud ? "Đang bật" : "Đang tắt"}
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowSettings(false)}
-              className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold"
-            >
-              Áp dụng bộ lọc
-            </button>
-          </div>
-        </div>
-      )}
+      <StreakPopover
+        isOpen={showStreakPopover}
+        currentStreak={dashboard?.streak.current_streak ?? 0}
+        longestStreak={dashboard?.streak.longest_streak ?? 0}
+        lastActivityDates={[]}
+        onClose={() => setShowStreakPopover(false)}
+        onOpenAchievements={openAchievementsPage}
+      />
 
       <AuthProfileModal
         isOpen={showAuthModal}
