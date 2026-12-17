@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { resolveMediaUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { DashboardOut, LeaderboardEntryOut } from "../types";
 
 interface ProfileViewProps {
@@ -64,6 +65,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenAchievements,
 }) => {
   const { user, updateProfile, uploadProfileMedia, logout } = useAuth();
+  const { t } = useLanguage();
 
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [bio, setBio] = useState(user?.bio || "");
@@ -557,7 +559,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <section className="glass-card-3d rounded-3xl p-8 text-center space-y-3">
           <UserIcon className="w-10 h-10 text-indigo-500 mx-auto" />
           <h2 className="font-display font-extrabold text-lg text-slate-900">
-            Đăng nhập để tùy chỉnh Avatar, Ảnh bìa &amp; Tiểu sử
+            {t("Đăng nhập để tùy chỉnh Avatar, Ảnh bìa & Tiểu sử", "Sign in to customize Avatar, Cover & Bio")}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
             Sau khi đăng nhập bằng Google, toàn bộ tiến độ bài học, bài thi thử và điểm XP của khách sẽ tự động được gộp về hồ sơ của bạn.

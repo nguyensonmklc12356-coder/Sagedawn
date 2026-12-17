@@ -396,7 +396,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-4 min-w-0">
       {/* Sticky Exam Room Top Bar */}
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-16 z-30 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl p-3 sm:px-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-[calc(4rem+env(safe-area-inset-top))] z-30 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl p-3 sm:px-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0 w-full sm:flex-1">
           <button
             type="button"

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { fetchLeaderboard, fetchUserDashboard, resolveMediaUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import {
   DashboardOut,
   GradeFilter,
@@ -103,6 +104,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
   onOpenExamHub,
 }) => {
   const { user, sessionVersion } = useAuth();
+  const { t } = useLanguage();
   const [dashboard, setDashboard] = useState<DashboardOut | null>(initialDashboard ?? null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardOut | null>(null);
   const [lbGrade, setLbGrade] = useState<10 | 11 | 12 | "all">("all");
@@ -296,11 +298,11 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                Trang chủ
+                {t("Trang chủ", "Home")}
               </button>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-100 text-[11px] font-bold">
                 <Trophy className="w-3.5 h-3.5 text-amber-300" />
-                Bảng Vàng Thành Tích &amp; Streak Sagedawn
+                {t("Bảng Vàng Thành Tích & Streak Sagedawn", "Sagedawn Achievements & Streak Leaderboard")}
               </span>
               <button
                 type="button"
@@ -309,12 +311,12 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white"
               >
                 <RefreshCw className={`w-3 h-3 ${loadingDash || loadingLb ? "animate-spin" : ""}`} />
-                Làm mới
+                {t("Làm mới", "Refresh")}
               </button>
             </div>
 
             <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
-              Hồ sơ Vinh danh, Chuỗi ngày học &amp; Xếp hạng
+              {t("Hồ sơ Vinh danh, Chuỗi ngày học & Xếp hạng", "Achievements, Study Streak & Rankings")}
             </h1>
             <p className="text-xs sm:text-sm text-sky-100/95">
               Tích lũy <strong>XP</strong> từ hoàn thành bài học (+20), giữ chuỗi ngày học (+15/ngày), luyện đề thi thử &amp; mở khóa huy hiệu để vươn lên bục Top 1 toàn quốc.

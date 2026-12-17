@@ -1,5 +1,6 @@
 import React from "react";
 import { BookOpen, FlaskConical, GraduationCap, Home, Trophy } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 export type MobileNavTabId = "welcome" | "theory" | "simulation" | "exam" | "achievements";
 
@@ -20,6 +21,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onSelectExam,
   onSelectAchievements,
 }) => {
+  const { t } = useLanguage();
   const tabs: Array<{
     id: MobileNavTabId;
     label: string;
@@ -28,31 +30,31 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   }> = [
     {
       id: "welcome",
-      label: "Trang chủ",
+      label: t("Trang chủ", "Home"),
       icon: <Home className="w-[18px] h-[18px] shrink-0" />,
       onClick: onSelectHome,
     },
     {
       id: "theory",
-      label: "Lý thuyết",
+      label: t("Lý thuyết", "Theory"),
       icon: <BookOpen className="w-[18px] h-[18px] shrink-0" />,
       onClick: onSelectTheory,
     },
     {
       id: "simulation",
-      label: "Mô phỏng",
+      label: t("Mô phỏng", "Labs"),
       icon: <FlaskConical className="w-[18px] h-[18px] shrink-0" />,
       onClick: onSelectSimulation,
     },
     {
       id: "exam",
-      label: "Thi thử",
+      label: t("Thi thử", "Exams"),
       icon: <GraduationCap className="w-[18px] h-[18px] shrink-0" />,
       onClick: onSelectExam,
     },
     {
       id: "achievements",
-      label: "Thành tích",
+      label: t("Thành tích", "Awards"),
       icon: <Trophy className="w-[18px] h-[18px] shrink-0" />,
       onClick: onSelectAchievements,
     },

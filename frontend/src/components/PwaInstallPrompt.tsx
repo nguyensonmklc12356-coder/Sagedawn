@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Download, HardDriveDownload, WifiOff } from "lucide-react";
 import { fetchLessonDetail, fetchLessons, fetchSubjects } from "../api/client";
+import { useLanguage } from "../context/LanguageContext";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -32,6 +33,7 @@ function readOfflineCacheFlag(): boolean {
 }
 
 export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({ compact = false }) => {
+  const { t } = useLanguage();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isOffline, setIsOffline] = useState<boolean>(() =>
@@ -136,7 +138,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({ compact = fa
             className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs"
           >
             <Download className="w-3.5 h-3.5" />
-            Cài đặt App
+            {t("Cài đặt App", "Install App")}
           </button>
         )}
       </div>
@@ -150,12 +152,12 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({ compact = fa
           <HardDriveDownload className="w-4 h-4 text-indigo-600 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-bold text-slate-900">
-              Ứng dụng PWA &amp; Học Offline (80 bài + KaTeX)
+              {t("Ứng dụng PWA & Học Offline (80 bài + KaTeX)", "PWA App & Offline Cache (80 Lessons + KaTeX)")}
             </div>
             <div className="text-[11px] text-slate-600">
               {cachedReady
-                ? "Đã lưu 80 bài lý thuyết & công thức KaTeX vào bộ nhớ ngoại tuyến."
-                : "Lưu trước toàn bộ 80 bài lý thuyết để ôn tập không cần Internet."}
+                ? t("Đã lưu 80 bài lý thuyết & công thức KaTeX vào bộ nhớ ngoại tuyến.", "80 lessons & KaTeX formulas cached for offline study.")
+                : t("Lưu trước toàn bộ 80 bài lý thuyết để ôn tập không cần Internet.", "Pre-download all 80 lessons for offline study.")}
             </div>
           </div>
         </div>
@@ -163,7 +165,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({ compact = fa
         {cachedReady && !caching && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
             <CheckCircle2 className="w-3 h-3" />
-            Sẵn sàng Offline
+            {t("Sẵn sàng Offline", "Offline Ready")}
           </span>
         )}
       </div>

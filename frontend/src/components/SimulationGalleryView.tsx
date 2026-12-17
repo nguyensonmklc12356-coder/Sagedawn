@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import { SimType, SubjectId } from "../types";
+import { useLanguage } from "../context/LanguageContext";
 
 interface SimulationGalleryViewProps {
   onLaunchLab: (simType: SimType, preset?: Record<string, unknown> | null) => void;
@@ -201,6 +202,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
   onOpenLessonLab,
   onBack,
 }) => {
+  const { t } = useLanguage();
   const [subjectFilter, setSubjectFilter] = useState<SubjectId | "all">("all");
   const [dimFilter, setDimFilter] = useState<"all" | "3D" | "2D">("all");
   const [query, setQuery] = useState("");
@@ -240,7 +242,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                Trang chủ
+                {t("Trang chủ", "Home")}
               </button>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-400/20 border border-cyan-300/40 text-cyan-100 text-[11px] font-bold">
                 <Box className="w-3.5 h-3.5 text-cyan-300" />
@@ -249,7 +251,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
             </div>
 
             <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
-              Phòng Thí Nghiệm Ảo Tương tác 2D/3D
+              {t("Phòng Thí Nghiệm Ảo Tương tác 2D/3D", "Interactive 2D/3D Virtual Labs")}
             </h1>
             <p className="text-xs sm:text-sm text-sky-100/95">
               Bấm chọn bất kỳ mô hình thí nghiệm nào bên dưới để chạy trực tiếp ngay lập tức — kéo thanh trượt, đổi thông số, quan sát đồ thị thời gian thực và đối chiếu công thức.
@@ -262,7 +264,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
             className="btn-3d-white w-full sm:w-auto px-5 py-3 rounded-2xl bg-white text-[#0F2152] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0"
           >
             <FlaskConical className="w-4 h-4 text-cyan-600" />
-            Mở Xưởng Lab Tự Do
+            {t("Mở Xưởng Lab Tự Do", "Open Sandbox Lab")}
           </button>
         </div>
       </section>

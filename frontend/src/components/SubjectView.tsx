@@ -13,6 +13,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { BookSeries, GradeFilter, StudyMode, SubjectId, SubjectSummary } from "../types";
+import { useLanguage } from "../context/LanguageContext";
 
 interface SubjectViewProps {
   subjects: SubjectSummary[];
@@ -110,6 +111,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
   onOpenSandbox,
   onBack,
 }) => {
+  const { t } = useLanguage();
   const modeInfo = MODE_META[studyMode];
   const orderedSubjects = React.useMemo(() => {
     const order: SubjectId[] = ["physics", "math", "chemistry"];
@@ -132,7 +134,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full pill-3d-glass text-xs font-bold text-[#0F2152]"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-indigo-600" />
-              Quay lại Trang chủ
+              {t("Quay lại Trang chủ", "Back to Home")}
             </button>
 
             <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-white/90 border border-white shadow-[0_3px_0_#C2D3FA,0_8px_18px_-6px_rgba(52,85,204,0.2)] gap-1 max-w-full">
@@ -150,7 +152,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
                     }`}
                   >
                     {MODE_META[m].icon}
-                    {MODE_META[m].label}
+                    {m === "theory" ? t("Lý thuyết", "Theory") : m === "practice" ? t("Bài tập", "Practice") : t("Mô phỏng", "Labs")}
                   </button>
                 );
               })}
@@ -158,7 +160,11 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
           </div>
 
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2152] tracking-tight pt-1">
-            {modeInfo.headline}
+            {studyMode === "theory"
+              ? t("Chọn Môn học & Lớp để học Lý thuyết", "Choose Subject & Grade for Theory")
+              : studyMode === "practice"
+              ? t("Chọn Môn học & Lớp để làm Bài tập", "Choose Subject & Grade for Practice")
+              : t("Chọn Môn học & Lớp để mở Mô phỏng 2D/3D", "Choose Subject & Grade for 2D/3D Labs")}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
             Chọn nhanh <strong>Môn học</strong> bên trên → <strong>Khối lớp</strong> bên dưới theo chuẩn GDPT 2018. Khi đã vào trong, bạn có thể chuyển qua lại{" "}

@@ -14,6 +14,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { DashboardOut, GradeFilter, SubjectId, SubjectSummary } from "../types";
+import { useLanguage } from "../context/LanguageContext";
 import { HeroAmbientCanvas } from "./HeroAmbientCanvas";
 import { MobileHomeView } from "./MobileHomeView";
 import {
@@ -94,6 +95,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
   onOpenAchievements,
   onQuickGeometry3D,
 }) => {
+  const { t } = useLanguage();
   const totalDone =
     dashboard?.overview.total_completed_lessons ??
     subjects.reduce((s, item) => s + item.completed_lessons, 0);
@@ -169,7 +171,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
       />
       <div className="hidden lg:flex flex-col min-h-screen desktop-stem-aurora">
       {/* BLOCK 1: COMPACT DYNAMIC SUNLIT HERO + 4 QUICK-ACTION ENTRY CARDS */}
-      <section className="relative overflow-hidden bg-[#EEF5FF] min-h-[300px] sm:min-h-[340px] lg:min-h-[390px] flex items-center pt-[72px] pb-12 px-4 sm:px-9">
+      <section className="relative overflow-hidden bg-[#EEF5FF] min-h-[300px] sm:min-h-[340px] lg:min-h-[390px] flex items-center pt-[calc(72px+env(safe-area-inset-top))] pb-12 px-4 sm:px-9">
         <img
           src="/hero-daylight-home.png"
           alt="Sagedawn Robot trong phòng thí nghiệm ngập nắng"
@@ -224,20 +226,22 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
             </div>
 
             <h2 className="font-display text-[1.5rem] sm:text-[1.95rem] font-extrabold text-[#0F2152] leading-[1.2] tracking-tight">
-              Chạm{" "}
+              {t("Chạm", "Touch")}{" "}
               <span className="italic bg-gradient-to-r from-[#6366F1] via-[#3B82F6] to-[#0EA5E9] bg-clip-text text-transparent pr-1">
-                vào tri thức,
+                {t("vào tri thức,", "knowledge,")}
               </span>
               <br />
-              Khám phá{" "}
+              {t("Khám phá", "Explore")}{" "}
               <span className="italic bg-gradient-to-r from-[#4F46E5] to-[#0284C7] bg-clip-text text-transparent pr-1">
-                thế giới
+                {t("thế giới", "the world")}
               </span>
             </h2>
 
             <p className="text-[13.5px] sm:text-sm text-slate-800 leading-snug max-w-[420px] font-medium">
-              Nền tảng học tập hiện đại dành cho học sinh THPT với mô phỏng thí nghiệm trực quan và
-              kho tri thức toàn diện.
+              {t(
+                "Nền tảng học tập hiện đại dành cho học sinh THPT với mô phỏng thí nghiệm trực quan và kho tri thức toàn diện.",
+                "Modern STEM learning platform for high schoolers with interactive 2D/3D simulations and structured theory."
+              )}
             </p>
 
             <div className="pt-2">
@@ -249,7 +253,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 <span className="w-5 h-5 rounded-full bg-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] flex items-center justify-center">
                   <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
                 </span>
-                Bắt đầu khám phá
+                {t("Bắt đầu khám phá", "Start Exploring")}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -264,8 +268,8 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
           {[
             {
               step: "01",
-              title: "Lý thuyết trọng tâm",
-              sub: "80 bài Toán · Lý · Hóa",
+              title: t("Lý thuyết trọng tâm", "Core Theory"),
+              sub: t("80 bài Toán · Lý · Hóa", "80 Math · Physics · Chem"),
               badgeClass: "bg-sky-100/90 text-sky-700 border-sky-200/80",
               arrowHover: "group-hover:text-sky-600",
               icon: (
@@ -275,8 +279,8 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
             },
             {
               step: "02",
-              title: "Mô phỏng thí nghiệm",
-              sub: "Phòng Lab 2D/3D trực quan",
+              title: t("Mô phỏng thí nghiệm", "2D/3D Virtual Labs"),
+              sub: t("Phòng Lab 2D/3D trực quan", "Interactive STEM Labs"),
               badgeClass: "bg-indigo-100/90 text-indigo-700 border-indigo-200/80",
               arrowHover: "group-hover:text-indigo-600",
               icon: (
@@ -286,8 +290,8 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
             },
             {
               step: "03",
-              title: "Thử thách kiến thức",
-              sub: "Luyện tập & Nhận thưởng",
+              title: t("Thử thách kiến thức", "Practice & Quiz"),
+              sub: t("Luyện tập & Nhận thưởng", "Exercises & Rewards"),
               badgeClass: "bg-amber-100/90 text-amber-800 border-amber-200/80",
               arrowHover: "group-hover:text-amber-600",
               icon: (
@@ -297,8 +301,8 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
             },
             {
               step: "04",
-              title: "Luyện đề / Thi thử",
-              sub: "Đề 3 phần chuẩn THPTQG",
+              title: t("Luyện đề / Thi thử", "Mock Exams"),
+              sub: t("Đề 3 phần chuẩn THPTQG", "3-Part National Exam"),
               badgeClass: "bg-emerald-100/90 text-emerald-700 border-emerald-200/80",
               arrowHover: "group-hover:text-emerald-600",
               icon: (
@@ -348,10 +352,10 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[11px] font-bold text-indigo-700">
                     <Clock className="w-3 h-3" />
-                    {lastLesson ? "Tiếp tục học tập" : "Gợi ý hôm nay"}
+                    {lastLesson ? t("Tiếp tục học tập", "Continue Learning") : t("Gợi ý hôm nay", "Today's Pick")}
                   </span>
                   <span className="text-[11px] font-semibold text-slate-500">
-                    {greeting}
+                    {t(greeting, new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening")}
                     {shortName ? `, ${shortName}` : ""}!
                   </span>
                 </div>
@@ -360,8 +364,8 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 </h3>
                 <p className="text-xs text-slate-600">
                   {lastLesson?.chapter
-                    ? `${lastLesson.chapter} · Học thông minh – Hiểu trực quan`
-                    : "Bắt đầu hành trình chinh phục kiến thức THPT chuẩn GDPT 2018."}
+                    ? `${lastLesson.chapter} · ${t("Học thông minh – Hiểu trực quan", "Smart & Visual Learning")}`
+                    : t("Bắt đầu hành trình chinh phục kiến thức THPT chuẩn GDPT 2018.", "Start your high school STEM learning journey.")}
                 </p>
               </div>
               <div className="flex items-center gap-2 pt-1">
@@ -376,14 +380,14 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#4F46E5] to-[#2563EB] text-white text-xs font-bold shadow-sm hover:brightness-105 transition-all"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  {lastLesson ? "Tiếp tục bài học" : "Bắt đầu bài 1"}
+                  {lastLesson ? t("Tiếp tục bài học", "Resume Lesson") : t("Bắt đầu bài 1", "Start Lesson 1")}
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenSubject(lastLesson?.subjectId || "physics")}
                   className="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
                 >
-                  Xem mục lục môn
+                  {t("Xem mục lục môn", "Browse Subjects")}
                 </button>
               </div>
             </div>
@@ -393,11 +397,11 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-indigo-600" />
                   <h3 className="font-display font-extrabold text-sm sm:text-[15px] text-slate-900">
-                    Các môn học THPT
+                    {t("Các môn học THPT", "High School Subjects")}
                   </h3>
                 </div>
                 <span className="text-[11px] font-semibold text-slate-500">
-                  {grade === "all" ? "Lớp 10–12" : `Khối ${grade}`} · GDPT 2018
+                  {grade === "all" ? t("Lớp 10–12", "Grades 10–12") : t(`Khối ${grade}`, `Grade ${grade}`)} · GDPT 2018
                 </span>
               </div>
 
@@ -417,20 +421,20 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                   const meta =
                     sub.id === "math"
                       ? {
-                          label: "Toán học",
+                          label: t("Toán học", "Mathematics"),
                           icon: <Calculator className="w-4 h-4 text-blue-600" />,
                           pill: "bg-blue-50 border-blue-100 hover:border-blue-300",
                           bar: "bg-blue-600",
                         }
                       : sub.id === "chemistry"
                       ? {
-                          label: "Hóa học",
+                          label: t("Hóa học", "Chemistry"),
                           icon: <FlaskConical className="w-4 h-4 text-teal-600" />,
                           pill: "bg-teal-50/70 border-teal-100 hover:border-teal-300",
                           bar: "bg-teal-600",
                         }
                       : {
-                          label: "Vật lí",
+                          label: t("Vật lí", "Physics"),
                           icon: <Atom className="w-4 h-4 text-indigo-600" />,
                           pill: "bg-indigo-50/80 border-indigo-100 hover:border-indigo-300",
                           bar: "bg-indigo-600",
@@ -498,7 +502,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                     className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#635BFF] to-[#38BDF8] text-white text-xs sm:text-sm font-bold btn-3d-primary"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    Vào học ngay
+                    {t("Vào học ngay", "Start Learning")}
                   </button>
                   <button
                     type="button"
@@ -506,7 +510,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                     className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full pill-3d-glass text-indigo-700 text-xs sm:text-sm font-bold"
                   >
                     <Box className="w-4 h-4" />
-                    Mở Lab 2D/3D
+                    {t("Mở Lab 2D/3D", "Open 2D/3D Lab")}
                   </button>
                 </div>
               </div>
@@ -542,7 +546,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                   <FlaskConical className="w-4 h-4" />
                 </span>
                 <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
-                  Phòng Lab nổi bật
+                  {t("Phòng Lab nổi bật", "Featured Labs")}
                 </h3>
               </div>
               <button
@@ -550,7 +554,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 onClick={onOpenSandbox}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-indigo-600 hover:text-indigo-800 shrink-0"
               >
-                Xem tất cả phòng Lab
+                {t("Xem tất cả phòng Lab", "View all Labs")}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -640,21 +644,23 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 <div className="flex items-center gap-2 min-w-0">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span className="truncate">
-                    Hoàn thành {totalDone}/{totalLessons} bài
+                    {t(`Hoàn thành ${totalDone}/${totalLessons} bài`, `Completed ${totalDone}/${totalLessons} lessons`)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 min-w-0">
                   <Flame className="w-4 h-4 text-orange-500 shrink-0" />
-                  <span className="truncate">Chuỗi học: {currentStreak} ngày</span>
+                  <span className="truncate">
+                    {t(`Chuỗi học: ${currentStreak} ngày`, `Study Streak: ${currentStreak} days`)}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 min-w-0">
                   <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
                   <span className="truncate">
                     {averageExamScore > 0
-                      ? `Điểm TB đề thi: ${averageExamScore}/10`
+                      ? t(`Điểm TB đề thi: ${averageExamScore}/10`, `Avg Exam Score: ${averageExamScore}/10`)
                       : totalQuizAttempts > 0
-                      ? `${totalQuizAttempts} lượt trắc nghiệm`
-                      : "Điểm TB đề thi: Sẵn sàng thi thử"}
+                      ? t(`${totalQuizAttempts} lượt trắc nghiệm`, `${totalQuizAttempts} quiz attempts`)
+                      : t("Điểm TB đề thi: Sẵn sàng thi thử", "Avg Exam Score: Ready to start")}
                   </span>
                 </div>
               </div>
@@ -666,7 +672,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 onClick={onOpenAchievements}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full pill-3d-glass text-indigo-700 text-xs sm:text-sm font-bold w-full sm:w-auto"
               >
-                Xem chi tiết
+                {t("Xem chi tiết", "View Details")}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

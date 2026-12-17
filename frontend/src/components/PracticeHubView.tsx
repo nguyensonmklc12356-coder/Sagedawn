@@ -23,6 +23,7 @@ import {
   SubjectId,
   WorkspaceLaunchMode,
 } from "../types";
+import { useLanguage } from "../context/LanguageContext";
 
 interface PracticeHubViewProps {
   subjectId: SubjectId;
@@ -83,6 +84,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
   onSelectLesson,
   onBack,
 }) => {
+  const { t } = useLanguage();
   const [difficulty, setDifficulty] = useState<StudyDifficulty>("all");
   const [selectedChapter, setSelectedChapter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "todo" | "done">("all");
@@ -141,16 +143,16 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                Trang chủ
+                {t("Trang chủ", "Home")}
               </button>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-100 text-[11px] font-bold">
                 <Flame className="w-3.5 h-3.5 text-amber-300" />
-                Đấu trường Luyện tập · 3 Định dạng GDPT 2018
+                {t("Đấu trường Luyện tập · 3 Định dạng GDPT 2018", "Practice Arena · 3 GDPT 2018 Formats")}
               </span>
             </div>
 
             <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
-              Trung tâm Bài tập &amp; Thử thách Kiến thức
+              {t("Trung tâm Bài tập & Thử thách Kiến thức", "Practice Hub & Knowledge Challenges")}
             </h1>
             <p className="text-xs sm:text-sm text-indigo-100/95">
               Chọn thẳng môn, khối lớp và mức độ mong muốn để làm bài tập tự luận kèm Lab kiểm chứng hoặc luyện nhanh trắc nghiệm 3 phần (TN · Đúng/Sai · Trả lời ngắn).

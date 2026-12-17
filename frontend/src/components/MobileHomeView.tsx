@@ -8,6 +8,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { DashboardOut, SubjectId, SubjectSummary } from "../types";
+import { useLanguage } from "../context/LanguageContext";
 import { HeroAmbientCanvas } from "./HeroAmbientCanvas";
 import { getStreakTier } from "./StreakPopover";
 import {
@@ -46,6 +47,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   onOpenAchievements,
   onQuickGeometry3D,
 }) => {
+  const { t } = useLanguage();
   const totalDone =
     dashboard?.overview.total_completed_lessons ??
     subjects.reduce((s, item) => s + item.completed_lessons, 0);
@@ -123,13 +125,16 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               Sagedawn · Học STEM 2D/3D
             </div>
             <h1 className="font-display font-extrabold text-[24px] leading-[1.18] text-white tracking-tight drop-shadow-xs">
-              {shortName ? `Chào ${shortName},` : "Chào bạn,"}{" "}
+              {shortName ? t(`Chào ${shortName},`, `Hi ${shortName},`) : t("Chào bạn,", "Hi there,")}{" "}
               <span className="bg-gradient-to-r from-sky-200 via-white to-amber-200 bg-clip-text text-transparent">
-                học gì hôm nay?
+                {t("học gì hôm nay?", "what's today's goal?")}
               </span>
             </h1>
             <p className="text-[12.5px] text-sky-100/90 leading-snug">
-              Khám phá phòng thí nghiệm tương tác &amp; đề thi thử chuẩn GDPT 2018.
+              {t(
+                "Khám phá phòng thí nghiệm tương tác & đề thi thử chuẩn GDPT 2018.",
+                "Explore interactive 2D/3D labs & national mock exams."
+              )}
             </p>
           </div>
         </div>
@@ -175,14 +180,14 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                   className="flex-1 py-2.5 px-4 rounded-2xl bg-white text-[#1E1B4B] font-extrabold text-xs inline-flex items-center justify-center gap-1.5 shadow-md active:scale-[0.97] transition-transform"
                 >
                   <Play className="w-3.5 h-3.5 fill-[#1E1B4B]" />
-                  Mở Lab 2D/3D
+                  {t("Mở Lab 2D/3D", "Open 2D/3D Lab")}
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenLesson(FLAGSHIP_LESSON_ID, "lesson")}
                   className="py-2.5 px-4 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white font-bold text-xs inline-flex items-center justify-center gap-1 active:scale-[0.97] transition-transform"
                 >
-                  Lý thuyết
+                  {t("Lý thuyết", "Theory")}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -204,9 +209,11 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               </div>
               <div className="space-y-0.5 pt-2">
                 <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
-                  Lý thuyết
+                  {t("Lý thuyết", "Theory")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">80 bài SGK</div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">
+                  {t("80 bài SGK", "80 Lessons")}
+                </div>
               </div>
             </button>
 
@@ -223,9 +230,11 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               </div>
               <div className="space-y-0.5 pt-2">
                 <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
-                  Mô phỏng 2D/3D
+                  {t("Mô phỏng 2D/3D", "2D/3D Labs")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">11 Phòng Lab</div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">
+                  {t("11 Phòng Lab", "11 Simulations")}
+                </div>
               </div>
             </button>
 
@@ -242,9 +251,11 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               </div>
               <div className="space-y-0.5 pt-2">
                 <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
-                  Thử thách
+                  {t("Thử thách", "Challenges")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">Luyện &amp; Quiz</div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">
+                  {t("Luyện & Quiz", "Practice & Quiz")}
+                </div>
               </div>
             </button>
 
@@ -261,9 +272,11 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               </div>
               <div className="space-y-0.5 pt-2">
                 <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
-                  Luyện đề
+                  {t("Luyện đề", "Mock Exams")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">Đề 3 phần chuẩn Bộ</div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">
+                  {t("Đề 3 phần chuẩn Bộ", "3-Part Format")}
+                </div>
               </div>
             </button>
           </div>
@@ -273,14 +286,14 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
         <section className="space-y-3">
           <div className="flex items-center justify-between px-0.5">
             <h2 className="font-display font-extrabold text-[17px] text-[#0F172A] drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
-              Trải nghiệm Lab nổi bật
+              {t("Trải nghiệm Lab nổi bật", "Featured Labs")}
             </h2>
             <button
               type="button"
               onClick={onOpenSandbox}
               className="px-3 py-1 rounded-full bg-white/68 backdrop-blur-md border border-white/85 text-[#1E1B4B] text-xs font-extrabold inline-flex items-center gap-1 shadow-xs active:scale-95 transition-transform"
             >
-              Tất cả
+              {t("Tất cả", "All")}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -334,7 +347,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               <div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <div className="font-display font-extrabold text-sm text-slate-900">
-                    Chuỗi học: {currentStreak} ngày
+                    {t(`Chuỗi học: ${currentStreak} ngày`, `Streak: ${currentStreak} days`)}
                   </div>
                   <span
                     className={`px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${
@@ -345,7 +358,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                   </span>
                 </div>
                 <div className="text-xs text-slate-700 font-medium">
-                  Hoàn thành {totalDone}/{totalLessons} bài ({progressPct}%)
+                  {t(`Hoàn thành ${totalDone}/${totalLessons} bài (${progressPct}%)`, `Completed ${totalDone}/${totalLessons} (${progressPct}%)`)}
                 </div>
               </div>
             </div>
@@ -356,7 +369,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               className="px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
             >
               <Trophy className="w-3.5 h-3.5" />
-              Bảng vàng
+              {t("Bảng vàng", "Leaderboard")}
             </button>
           </div>
 
@@ -375,7 +388,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             >
               <span className="inline-flex items-center gap-2">
                 <Store className="w-4 h-4 text-indigo-600" />
-                Chợ học liệu &amp; Đề cộng đồng
+                {t("Chợ học liệu & Đề cộng đồng", "Community Marketplace")}
               </span>
               <ArrowRight className="w-4 h-4 text-indigo-500" />
             </button>

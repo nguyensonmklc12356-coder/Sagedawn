@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { searchGlobal } from "../api/client";
+import { useLanguage } from "../context/LanguageContext";
 import { SearchHitItem, WorkspaceLaunchMode } from "../types";
 import { HighlightMatch, SIM_LABELS, SUBJECT_BADGE, normalizeVn } from "../utils/vnSearch";
 
@@ -95,6 +96,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
   onOpenPractice,
   onOpenSettings,
 }) => {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -329,7 +331,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
             setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Tìm kiếm bài học, mô phỏng, công cụ..."
+          placeholder={t("Tìm kiếm bài học, mô phỏng, công cụ...", "Search lessons, labs, tools...")}
           className={`w-full pl-9 sm:pl-10 pr-9 sm:pr-20 py-2 rounded-full text-xs sm:text-[13px] font-medium focus:outline-none ${
             isOverlayTopbar
               ? "search-3d-glass text-[#0F2152] placeholder:text-slate-600"

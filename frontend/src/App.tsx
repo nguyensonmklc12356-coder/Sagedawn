@@ -43,6 +43,7 @@ import { SubjectView } from "./components/SubjectView";
 import { PageSkeleton } from "./components/ui/SagedawnUI";
 import { WelcomeView } from "./components/WelcomeView";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 
 const AddLessonModal = lazy(() =>
   import("./components/AddLessonModal").then((m) => ({ default: m.AddLessonModal }))
@@ -171,6 +172,7 @@ function parsePresetFromSearch(search: string): Record<string, unknown> | null {
 
 function AppShell() {
   const { user, loading: authLoading, sessionVersion } = useAuth();
+  const { t } = useLanguage();
 
   const [step, setStep] = useState<Step>("welcome");
   const stepRef = useRef<Step>(step);
@@ -644,7 +646,7 @@ function AppShell() {
   const navItems = [
     {
       id: "home",
-      label: "Trang chủ",
+      label: t("Trang chủ", "Home"),
       inBottomBar: true,
       icon: <Home className="w-4 h-4 shrink-0" />,
       active: step === "welcome",
@@ -656,7 +658,7 @@ function AppShell() {
     },
     {
       id: "theory-hub",
-      label: "Lý thuyết",
+      label: t("Lý thuyết", "Theory"),
       inBottomBar: true,
       icon: <BookOpen className="w-4 h-4 shrink-0" />,
       active:
@@ -666,7 +668,7 @@ function AppShell() {
     },
     {
       id: "practice",
-      label: "Bài tập",
+      label: t("Bài tập", "Practice"),
       inBottomBar: false,
       icon: <Pencil className="w-4 h-4 shrink-0" />,
       active:
@@ -677,7 +679,7 @@ function AppShell() {
     },
     {
       id: "sandbox",
-      label: "Mô phỏng 2D/3D",
+      label: t("Mô phỏng 2D/3D", "2D/3D Labs"),
       inBottomBar: true,
       icon: <FlaskConical className="w-4 h-4 shrink-0" />,
       active:
@@ -689,7 +691,7 @@ function AppShell() {
     },
     {
       id: "exam",
-      label: "Luyện đề / Thi thử",
+      label: t("Luyện đề / Thi thử", "Mock Exams"),
       inBottomBar: true,
       icon: <GraduationCap className="w-4 h-4 shrink-0" />,
       active: step === "exam",
@@ -697,7 +699,7 @@ function AppShell() {
     },
     {
       id: "community",
-      label: "Chợ học liệu",
+      label: t("Chợ học liệu", "Community"),
       inBottomBar: false,
       icon: <Store className="w-4 h-4 shrink-0" />,
       active: step === "community" || step === "exam_builder",
@@ -705,7 +707,7 @@ function AppShell() {
     },
     {
       id: "library",
-      label: "Thư viện của tôi",
+      label: t("Thư viện của tôi", "My Library"),
       inBottomBar: false,
       icon: <FolderHeart className="w-4 h-4 shrink-0" />,
       active: step === "library",
@@ -713,7 +715,7 @@ function AppShell() {
     },
     {
       id: "achievements",
-      label: "Thành tích",
+      label: t("Thành tích", "Achievements"),
       inBottomBar: true,
       icon: <ShieldCheck className="w-4 h-4 shrink-0" />,
       active: step === "achievements" || showAchievements,
@@ -721,7 +723,7 @@ function AppShell() {
     },
     {
       id: "settings",
-      label: "Cài đặt",
+      label: t("Cài đặt", "Settings"),
       inBottomBar: false,
       icon: <Settings className="w-4 h-4 shrink-0" />,
       active: step === "settings",
@@ -784,7 +786,7 @@ function AppShell() {
             Sagedawn
           </div>
           <div className="text-[10.5px] text-sky-200/95 font-medium mt-0.5">
-            Học để vươn xa
+            {t("Học để vươn xa", "Learn to Reach Further")}
           </div>
         </button>
 
@@ -803,7 +805,7 @@ function AppShell() {
               <span className="truncate">{item.label}</span>
               {!item.active && item.inBottomBar && (
                 <span className="lg:hidden ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-sky-200/80 shrink-0">
-                  Tab dưới
+                  {t("Tab dưới", "Bottom")}
                 </span>
               )}
               {item.active && <ArrowRight className="w-3.5 h-3.5 ml-auto shrink-0 opacity-95" />}
@@ -838,9 +840,9 @@ function AppShell() {
               style={{ top: "36.5%", bottom: "36.5%" }}
             >
               <p className="text-[12px] font-bold text-white leading-[1.35] drop-shadow-[0_2px_10px_rgba(10,20,76,0.9)]">
-                Ôn tập ngay
+                {t("Ôn tập ngay", "Quick Review")}
                 <br />
-                80 bài SGK
+                {t("80 bài SGK", "80 Lessons")}
                 <br />
                 <span className="text-sky-100 font-extrabold">Sagedawn →</span>
               </p>
@@ -854,7 +856,7 @@ function AppShell() {
   return (
     <div className="min-h-screen flex bg-[#CEDDFC] mobile-aurora-shell text-[#0F172A] overflow-x-clip">
       {/* Desktop Fixed Cosmic Left Sidebar */}
-      <aside className="hidden lg:block w-[224px] shrink-0 sticky top-0 h-screen overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] border-r border-[#4A5BE8]/55 shadow-2xl z-30">
+      <aside className="hidden lg:block w-[224px] shrink-0 sticky top-0 h-screen pt-[env(safe-area-inset-top)] overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] border-r border-[#4A5BE8]/55 shadow-2xl z-30">
         {sidebarContent}
       </aside>
 
@@ -916,27 +918,27 @@ function AppShell() {
                 <ArrowLeft className="w-4 h-4 text-indigo-600 shrink-0" />
                 <span className="truncate">
                   {step === "lessons" || step === "subjects"
-                    ? "Lý thuyết"
+                    ? t("Lý thuyết", "Theory")
                     : step === "practice_hub"
-                    ? "Bài tập"
+                    ? t("Bài tập", "Practice")
                     : step === "sim_gallery" || step === "sandbox"
-                    ? "Mô phỏng 2D/3D"
+                    ? t("Mô phỏng 2D/3D", "2D/3D Labs")
                     : step === "exam"
-                    ? "Thi thử THPTQG"
+                    ? t("Thi thử THPTQG", "Mock Exams")
                     : step === "community" || step === "exam_builder"
-                    ? "Chợ học liệu"
+                    ? t("Chợ học liệu", "Community")
                     : step === "library"
-                    ? "Thư viện"
+                    ? t("Thư viện", "Library")
                     : step === "achievements"
-                    ? "Thành tích"
+                    ? t("Thành tích", "Awards")
                     : step === "profile"
-                    ? "Hồ sơ"
+                    ? t("Hồ sơ", "Profile")
                     : step === "account"
-                    ? "Tài khoản"
+                    ? t("Tài khoản", "Account")
                     : step === "settings"
-                    ? "Cài đặt"
+                    ? t("Cài đặt", "Settings")
                     : step === "workspace"
-                    ? activeLesson?.title || "Bài học"
+                    ? activeLesson?.title || t("Bài học", "Lesson")
                     : "Sagedawn"}
                 </span>
               </button>
@@ -1036,7 +1038,7 @@ function AppShell() {
 
         {/* Desktop Top Floating Translucent Search, PWA & Auth Bar (>= lg) */}
         <header
-          className={`hidden lg:flex z-40 h-16 px-2.5 sm:px-7 items-center justify-between gap-1.5 sm:gap-4 ${isOverlayTopbar
+          className={`hidden lg:flex z-40 min-h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-2.5 sm:px-7 items-center justify-between gap-1.5 sm:gap-4 ${isOverlayTopbar
             ? "absolute top-0 inset-x-0"
             : "sticky top-0 bg-[#E6ECFF]/85 backdrop-blur-md border-b border-white/60"
             }`}
@@ -1101,7 +1103,7 @@ function AppShell() {
                 : "bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors"
                 }`}
             >
-              {grade === "all" ? "Tất cả khối" : `Lớp ${grade}`} · GDPT 2018
+              {grade === "all" ? t("Tất cả khối", "All Grades") : t(`Lớp ${grade}`, `Grade ${grade}`)} · GDPT 2018
               <ChevronDown className="w-3.5 h-3.5 opacity-80" />
             </button>
 
@@ -1131,7 +1133,7 @@ function AppShell() {
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                      Cập nhật mới trên Sagedawn
+                      {t("Cập nhật mới trên Sagedawn", "What's New on Sagedawn")}
                     </span>
                     <button
                       type="button"
@@ -1179,7 +1181,7 @@ function AppShell() {
               }`}
             >
               <UserIcon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Hồ sơ</span>
+              <span className="hidden sm:inline">{t("Hồ sơ", "Profile")}</span>
             </button>
 
             {/* Real Auth / Profile Pill (replaces hardcoded HS pill) */}
@@ -1204,7 +1206,7 @@ function AppShell() {
                 </span>
               )}
               <span className="hidden sm:inline text-xs font-bold truncate">
-                {authLoading ? "..." : user ? user.full_name : "Đăng nhập"}
+                {authLoading ? "..." : user ? user.full_name : t("Đăng nhập", "Sign in")}
               </span>
               {user && <ChevronDown className="hidden sm:inline w-3.5 h-3.5 opacity-90 shrink-0" />}
             </button>
@@ -1666,9 +1668,11 @@ function AppShell() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <AppShell />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
+    </LanguageProvider>
   );
 }
 

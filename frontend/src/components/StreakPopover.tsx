@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, Flame, Shield, Sparkles, Trophy, X } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 interface StreakPopoverProps {
   isOpen: boolean;
@@ -64,6 +65,7 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
   onClose,
   onOpenAchievements,
 }) => {
+  const { t } = useLanguage();
   const [freezeActive, setFreezeActive] = useState<boolean>(() => {
     try {
       return localStorage.getItem("sagedawn_streak_freeze") === "1";
@@ -137,10 +139,11 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
                 {tier.title}
               </div>
               <div className="font-display font-extrabold text-2xl mt-1 leading-none">
-                {currentStreak} ngày liên tiếp
+                {currentStreak} {t("ngày liên tiếp", "day streak")}
               </div>
               <div className="text-[11px] text-white/85 mt-1">
-                Kỷ lục dài nhất: <strong>{Math.max(longestStreak, currentStreak)} ngày</strong>
+                {t("Kỷ lục dài nhất:", "Best record:")}{" "}
+                <strong>{Math.max(longestStreak, currentStreak)} {t("ngày", "days")}</strong>
               </div>
             </div>
           </div>
@@ -151,9 +154,9 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
           {/* 7-day calendar */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-              <span>Lịch giữ lửa 7 ngày</span>
+              <span>{t("Lịch giữ lửa 7 ngày", "7-Day Streak Calendar")}</span>
               <span className="text-[11px] text-indigo-600">
-                Mục tiêu tiếp theo: {tier.nextMilestone} ngày
+                {t("Mục tiêu tiếp theo:", "Next milestone:")} {tier.nextMilestone} {t("ngày", "days")}
               </span>
             </div>
 
@@ -211,11 +214,13 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
                 <Shield className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-extrabold text-sky-950">Khiên Đóng Băng Streak</div>
+                <div className="text-xs font-extrabold text-sky-950">
+                  {t("Khiên Đóng Băng Streak", "Streak Freeze Shield")}
+                </div>
                 <div className="text-[11px] text-sky-700">
                   {freezeActive
-                    ? "Đang kích hoạt — Chuỗi của bạn được bảo vệ hôm nay"
-                    : "Bảo vệ chuỗi ngày học nếu hôm nay bạn bận"}
+                    ? t("Đang kích hoạt — Chuỗi của bạn được bảo vệ hôm nay", "Active — Your streak is protected today")
+                    : t("Bảo vệ chuỗi ngày học nếu hôm nay bạn bận", "Protect your streak if you miss a day")}
                 </div>
               </div>
             </div>
@@ -228,7 +233,7 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
                   : "bg-white text-sky-700 border-sky-300 hover:bg-sky-100"
               }`}
             >
-              {freezeActive ? "Đã bật" : "Kích hoạt"}
+              {freezeActive ? t("Đã bật", "Active") : t("Kích hoạt", "Activate")}
             </button>
           </div>
 
@@ -241,7 +246,7 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
             className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md"
           >
             <Trophy className="w-4 h-4 text-amber-300" />
-            Xem Bảng vàng &amp; Thành tích đầy đủ
+            {t("Xem Bảng vàng & Thành tích đầy đủ", "View Full Leaderboard & Achievements")}
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

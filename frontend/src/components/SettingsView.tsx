@@ -10,6 +10,7 @@ import {
   Sparkles,
   User as UserIcon,
 } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 import { GradeFilter } from "../types";
 import { PwaInstallPrompt } from "./PwaInstallPrompt";
 
@@ -34,6 +35,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenAuth: _onOpenAuth,
   onBack,
 }) => {
+  const { t } = useLanguage();
   const [studyReminder, setStudyReminder] = useState<boolean>(() => {
     try {
       return localStorage.getItem("sagedawn_pref_reminder") !== "0";
@@ -69,13 +71,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full pill-3d-glass text-xs font-bold text-[#0F2152]"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-indigo-600" />
-            Quay lại Trang chủ
+            {t("Quay lại Trang chủ", "Back to Home")}
           </button>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F2152] tracking-tight pt-1">
-            Cài đặt Hệ thống &amp; Học tập
+            {t("Cài đặt Hệ thống & Học tập", "System & Learning Settings")}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
-            Tùy chỉnh khối lớp, dữ liệu học Offline, giao diện đọc và liên kết sang trang Cài đặt Tài khoản riêng.
+            {t(
+              "Tùy chỉnh khối lớp, dữ liệu học Offline, giao diện đọc và liên kết sang trang Cài đặt Tài khoản riêng.",
+              "Customize grade level, offline cache, reading mode, or switch to Account & Language settings."
+            )}
           </p>
         </div>
 
@@ -85,7 +90,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           className="btn-3d-primary px-4 py-2.5 rounded-full bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
         >
           <UserIcon className="w-3.5 h-3.5" />
-          Cài đặt Tài khoản &amp; Ngôn ngữ →
+          {t("Cài đặt Tài khoản & Ngôn ngữ →", "Account & Language Settings →")}
         </button>
 
         {savedToast && (
@@ -100,11 +105,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <section className="glass-card-3d rounded-3xl p-4 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
           <GraduationCap className="w-4 h-4 text-indigo-600" />
-          Khối lớp &amp; Khung chương trình
+          {t("Khối lớp & Khung chương trình", "Grade Level & Curriculum")}
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-bold text-slate-500">Chọn khối lớp mặc định</div>
+          <div className="text-xs font-bold text-slate-500">
+            {t("Chọn khối lớp mặc định", "Default Grade Level")}
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {([10, 11, 12, "all"] as GradeFilter[]).map((g) => (
               <button
@@ -112,7 +119,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={() => {
                   onGradeChange(g);
-                  flashSaved(g === "all" ? "Đã chọn Tất cả khối" : `Đã chuyển sang Lớp ${g}`);
+                  flashSaved(
+                    g === "all"
+                      ? t("Đã chọn Tất cả khối", "Selected All Grades")
+                      : t(`Đã chuyển sang Lớp ${g}`, `Switched to Grade ${g}`)
+                  );
                 }}
                 className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
                   grade === g
@@ -120,7 +131,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     : "bg-white hover:bg-indigo-50/70 border-slate-200 text-slate-700"
                 }`}
               >
-                {g === "all" ? "Tất cả (10–12)" : `Lớp ${g}`}
+                {g === "all" ? t("Tất cả (10–12)", "All (10–12)") : t(`Lớp ${g}`, `Grade ${g}`)}
               </button>
             ))}
           </div>
@@ -128,7 +139,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <div className="py-3 px-4 rounded-2xl text-xs font-bold border bg-emerald-50/85 border-emerald-200 text-emerald-800 flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-          Chuẩn Chương trình GDPT 2018 (Toán – Vật lí – Hóa học THPT · Kết nối tri thức / Chân trời / Cánh diều)
+          {t(
+            "Chuẩn Chương trình GDPT 2018 (Toán – Vật lí – Hóa học THPT · Kết nối tri thức / Chân trời / Cánh diều)",
+            "Vietnam National Curriculum GDPT 2018 (Math · Physics · Chemistry)"
+          )}
         </div>
       </section>
 
@@ -136,7 +150,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <section className="glass-card-3d rounded-3xl p-4 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
           <BookOpen className="w-4 h-4 text-indigo-600" />
-          Ứng dụng PWA &amp; Tải học Offline
+          {t("Ứng dụng PWA & Tải học Offline", "PWA App & Offline Cache")}
         </div>
         <PwaInstallPrompt />
       </section>
@@ -145,7 +159,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <section className="glass-card-3d rounded-3xl p-4 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
           <Sliders className="w-4 h-4 text-indigo-600" />
-          Hiển thị &amp; Tùy chỉnh học tập
+          {t("Hiển thị & Tùy chỉnh học tập", "Display & Learning Preferences")}
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">
@@ -153,8 +167,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center gap-2.5 min-w-0">
               <Bell className="w-4 h-4 text-amber-500 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-800">Nhắc nhở chuỗi ngày học</div>
-                <div className="text-[11px] text-slate-500">Giữ lửa Streak mỗi ngày</div>
+                <div className="text-xs font-bold text-slate-800">
+                  {t("Nhắc nhở chuỗi ngày học", "Daily Streak Reminder")}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {t("Giữ lửa Streak mỗi ngày", "Keep your daily learning streak")}
+                </div>
               </div>
             </div>
             <button
@@ -169,7 +187,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 } catch {
                   // ignore
                 }
-                flashSaved("Đã cập nhật nhắc nhở");
+                flashSaved(t("Đã cập nhật nhắc nhở", "Reminder preference saved"));
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors shrink-0 ${
                 studyReminder
@@ -177,7 +195,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   : "bg-slate-100 text-slate-600 border-slate-200"
               }`}
             >
-              {studyReminder ? "Đang bật" : "Đang tắt"}
+              {studyReminder ? t("Đang bật", "On") : t("Đang tắt", "Off")}
             </button>
           </div>
 
@@ -185,8 +203,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center gap-2.5 min-w-0">
               <BookOpen className="w-4 h-4 text-indigo-500 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-800">Chế độ đọc tập trung</div>
-                <div className="text-[11px] text-slate-500">Cỡ chữ thoáng khi đọc lý thuyết</div>
+                <div className="text-xs font-bold text-slate-800">
+                  {t("Chế độ đọc tập trung", "Focus Reading Mode")}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {t("Cỡ chữ thoáng khi đọc lý thuyết", "Larger comfortable font for theory")}
+                </div>
               </div>
             </div>
             <button
@@ -201,7 +223,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 } catch {
                   // ignore
                 }
-                flashSaved("Đã cập nhật chế độ đọc");
+                flashSaved(t("Đã cập nhật chế độ đọc", "Reading mode saved"));
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors shrink-0 ${
                 focusModeDefault
@@ -209,7 +231,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   : "bg-slate-100 text-slate-600 border-slate-200"
               }`}
             >
-              {focusModeDefault ? "Đang bật" : "Đang tắt"}
+              {focusModeDefault ? t("Đang bật", "On") : t("Đang tắt", "Off")}
             </button>
           </div>
 
@@ -217,8 +239,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center gap-2.5 min-w-0">
               <Activity className="w-4 h-4 text-emerald-600 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-800">Hiển thị bộ đếm FPS thời gian thực</div>
-                <div className="text-[11px] text-slate-500">Phím tắt Ctrl+Shift+F · Theo dõi mượt mà 60 FPS khi chạy mô phỏng 2D/3D</div>
+                <div className="text-xs font-bold text-slate-800">
+                  {t("Hiển thị bộ đếm FPS thời gian thực", "Real-time FPS Counter")}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {t(
+                    "Phím tắt Ctrl+Shift+F · Theo dõi mượt mà 60 FPS khi chạy mô phỏng 2D/3D",
+                    "Shortcut Ctrl+Shift+F · Monitor 60 FPS performance in 2D/3D Labs"
+                  )}
+                </div>
               </div>
             </div>
             <button
@@ -227,7 +256,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               aria-checked={showFpsHud}
               onClick={() => {
                 onToggleFpsHud();
-                flashSaved("Đã cập nhật FPS HUD");
+                flashSaved(t("Đã cập nhật FPS HUD", "FPS HUD updated"));
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors shrink-0 ${
                 showFpsHud
@@ -235,7 +264,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
               }`}
             >
-              {showFpsHud ? "Đang bật" : "Đang tắt"}
+              {showFpsHud ? t("Đang bật", "On") : t("Đang tắt", "Off")}
             </button>
           </div>
         </div>

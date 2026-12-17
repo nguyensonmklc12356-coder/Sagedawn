@@ -172,6 +172,8 @@
   html,
   body {
     scrollbar-width: none;
+    background-color: #0f1e5c;
+    background-image: none;
   }
   .mobile-aurora-shell {
     background-color: #dbe7fc;
