@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import logging
 import os
 import threading
@@ -87,6 +87,13 @@ def get_refresh_token_expire_days() -> int:
         return max(1, int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")))
     except ValueError:
         return 7
+
+
+def get_admin_emails() -> set:
+    raw = os.getenv("ADMIN_EMAILS")
+    if raw is None:
+        raw = "nguyensonmklc12356@gmail.com"
+    return {e.strip().lower() for e in raw.split(",") if e.strip()}
 
 
 def get_frontend_url() -> str:
@@ -317,6 +324,10 @@ def upsert_user(
                 user.grade = grade
         if onboarding_completed is True and not user.onboarding_completed:
             user.onboarding_completed = True
+
+    # Only Google-verified accounts can be elevated to admin via ADMIN_EMAILS allowlist.
+    if auth_provider == "google" and norm_email in get_admin_emails() and user.role != "admin":
+        user.role = "admin"
 
     db.commit()
     db.refresh(user)
@@ -663,3 +674,4 @@ def get_optional_user(
     if not user_id:
         return None
     return db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
+
