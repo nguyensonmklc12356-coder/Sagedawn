@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#CBD5E1" stroke-width="1.6"/></pattern>
+    <pattern id="hatch-rose" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#FDA4AF" stroke-width="1.5"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.06"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.26"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.05"/></linearGradient>
+    <radialGradient id="grad-sphere" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#EFF6FF" stop-opacity="0.95"/><stop offset="55%" stop-color="#DBEAFE" stop-opacity="0.55"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0.35"/></radialGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">TOÁN 12</text>
+  <text x="424" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0F1E5C">BIẾN NGẪU NHIÊN RỜI RẠC &amp; PHÂN BỐ NHỊ THỨC B(n ; p)</text>
+  
+  <!-- Main Binomial PMF Bar Chart -->
+  <rect x="24" y="54" width="468" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="258" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">Biểu đồ phân bố Nhị thức X ~ B(n = 8 ; p = 0,5)</text>
+
+  <line x1="46.0" y1="290.0" x2="480.0" y2="290.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="58.0" y1="306.0" x2="58.0" y2="94.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="476.0" y="307.0" text-anchor="end" font-size="13" font-weight="700" font-style="italic" fill="#334155">k</text>
+  <text x="68.0" y="105.0" font-size="13" font-weight="700" font-style="italic" fill="#334155">P(X=k)</text>
+  <rect x="75.0" y="287.6" width="30.0" height="2.4" rx="4" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.6"/><text x="90.0" y="281.6" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">0,4%</text><text x="90.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">0</text><rect x="119.0" y="270.6" width="30.0" height="19.4" rx="4" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.6"/><text x="134.0" y="264.6" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">3,1%</text><text x="134.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">1</text><rect x="163.0" y="222.2" width="30.0" height="67.8" rx="4" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.6"/><text x="178.0" y="216.2" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">10,9%</text><text x="178.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">2</text><rect x="207.0" y="154.4" width="30.0" height="135.6" rx="4" fill="#60A5FA" stroke="#2563EB" stroke-width="1.6"/><text x="222.0" y="148.4" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">21,9%</text><text x="222.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">3</text><rect x="251.0" y="120.5" width="30.0" height="169.5" rx="4" fill="#4F46E5" stroke="#0F1E5C" stroke-width="1.6"/><text x="266.0" y="114.5" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E5C">27,3%</text><text x="266.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">4</text><rect x="295.0" y="154.4" width="30.0" height="135.6" rx="4" fill="#60A5FA" stroke="#2563EB" stroke-width="1.6"/><text x="310.0" y="148.4" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">21,9%</text><text x="310.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">5</text><rect x="339.0" y="222.2" width="30.0" height="67.8" rx="4" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.6"/><text x="354.0" y="216.2" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">10,9%</text><text x="354.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">6</text><rect x="383.0" y="270.6" width="30.0" height="19.4" rx="4" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.6"/><text x="398.0" y="264.6" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">3,1%</text><text x="398.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">7</text><rect x="427.0" y="287.6" width="30.0" height="2.4" rx="4" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.6"/><text x="442.0" y="281.6" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">0,4%</text><text x="442.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">8</text>
+
+  <!-- E(X) = 4 dashed line -->
+  <line x1="266.0" y1="92" x2="266.0" y2="290.0" stroke="#E11D48" stroke-width="2" stroke-dasharray="5 3"/>
+  <rect x="210.0" y="85.0" width="112.0" height="22.0" rx="6" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="1.2"/><text x="266.0" y="100.2" text-anchor="middle" font-size="12.0" font-weight="700" fill="#E11D48">E(X) = np = 4</text>
+
+  <!-- Spread ±σ bracket -->
+  <line x1="203.8" y1="324" x2="328.2" y2="324" stroke="#059669" stroke-width="2.4"/>
+  <line x1="203.8" y1="318" x2="203.8" y2="330" stroke="#059669" stroke-width="2.4"/>
+  <line x1="328.2" y1="318" x2="328.2" y2="330" stroke="#059669" stroke-width="2.4"/>
+  <text x="266.0" y="338" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">E(X) ± σ   (σ = √2 ≈ 1,41)</text>
+
+  <!-- Right Panel: Formula Cards -->
+  <rect x="506" y="54" width="230" height="140" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+  <text x="621" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#2563EB">Biến ngẫu nhiên rời rạc X</text>
+  <text x="621" y="102" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">• Tổng xác suất: Σ pᵢ = 1</text>
+  <text x="621" y="128" text-anchor="middle" font-size="12.5" font-weight="700" fill="#E11D48">• Kì vọng: E(X) = Σ xᵢ·pᵢ</text>
+  <text x="621" y="154" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">• Phương sai:</text>
+  <text x="621" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E5C">V(X) = Σ xᵢ²pᵢ − [E(X)]²</text>
+
+  <rect x="506" y="204" width="230" height="140" rx="10" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+  <text x="621" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Phân bố Nhị thức B(n; p)</text>
+  <text x="621" y="254" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">P(X = k) = Cₙᵏ · pᵏ · (1−p)ⁿ⁻ᵏ</text>
+  <text x="621" y="284" text-anchor="middle" font-size="12.5" font-weight="700" fill="#E11D48">E(X) = n · p  (= 4)</text>
+  <text x="621" y="310" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4F46E5">V(X) = n·p·(1 − p)  (= 2)</text>
+  <text x="621" y="334" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">σ(X) = √V(X) ≈ 1,41</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">Phân bố nhị thức B(n; p): E(X) = np  |  V(X) = np(1 − p)  |  Tổng xác suất luôn bằng Σ pᵢ = 1</text>
+</svg>

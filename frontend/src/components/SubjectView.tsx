@@ -125,7 +125,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
       {/* Top Header + Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
+      <div className="glass-card-3d rounded-[24px] p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3 min-w-0">
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -137,7 +137,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
               {t("Quay lại Trang chủ", "Back to Home")}
             </button>
 
-            <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-white/90 border border-white shadow-[0_3px_0_#C2D3FA,0_8px_18px_-6px_rgba(52,85,204,0.2)] gap-1 max-w-full">
+            <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-white/95 border border-indigo-100 shadow-2xs gap-1 max-w-full">
               {(["theory", "practice", "simulation"] as StudyMode[]).map((m) => {
                 const active = studyMode === m;
                 return (
@@ -166,8 +166,8 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
               ? t("Chọn Môn học & Lớp để làm Bài tập", "Choose Subject & Grade for Practice")
               : t("Chọn Môn học & Lớp để mở Mô phỏng 2D/3D", "Choose Subject & Grade for 2D/3D Labs")}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
-            Chọn nhanh <strong>Môn học</strong> bên trên → <strong>Khối lớp</strong> bên dưới theo chuẩn GDPT 2018. Khi đã vào trong, bạn có thể chuyển qua lại{" "}
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
+            Chọn nhanh <strong className="text-[#0F2152]">Môn học</strong> bên trên → <strong className="text-[#0F2152]">Khối lớp</strong> bên dưới theo chuẩn GDPT 2018. Khi đã vào trong, bạn có thể chuyển qua lại{" "}
             <span className="font-bold text-indigo-700">Lý thuyết ↔ Bài tập ↔ Mô phỏng</span> ngay lập tức mà không cần chọn lại.
           </p>
         </div>
@@ -225,6 +225,7 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
                       alt={sub.name}
                       className="w-full h-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-300"
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1437]/45 via-transparent to-transparent pointer-events-none" />
                     <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
                       <div className="w-9 h-9 rounded-xl bg-white/95 border border-white flex items-center justify-center shadow-sm">
                         {meta.icon}

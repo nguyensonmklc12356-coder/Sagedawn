@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-orange" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#EA580C"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#94A3B8" stroke-width="1.6"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.26"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.55"/><stop offset="100%" stop-color="#0284C7" stop-opacity="0.40"/></linearGradient>
+    <linearGradient id="grad-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EA580C" stop-opacity="0.28"/><stop offset="100%" stop-color="#EA580C" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.24"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.22"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FACC15" stop-opacity="0.95"/><stop offset="60%" stop-color="#EA580C" stop-opacity="0.85"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.1"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="84" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="66" y="31" text-anchor="middle" font-size="11.8" font-weight="700" fill="#FFFFFF">VẬT LÍ 10</text>
+  <text x="428" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F1E5C">SAI SỐ ĐO LƯỜNG, ĐỌC THƯỚC KẸP &amp; AN TOÀN PHÒNG THÍ NGHIỆM</text>
+  
+  <!-- Top-Left: Vernier Caliper Reading -->
+  <rect x="20" y="52" width="438" height="142" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="79.0" y="58.0" width="320.0" height="22.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.1"/><text x="239.0" y="73.1" text-anchor="middle" font-size="11.8" font-weight="700" fill="#2563EB">1. CÁCH ĐỌC THƯỚC KẸP (ĐCNN = 0,1 mm)</text>
+  <!-- Main bar -->
+  <rect x="42" y="84" width="398" height="34" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="415" y="97" font-size="10.5" font-weight="700" fill="#475569">cm</text>
+  <line x1="54.0" y1="118" x2="54.0" y2="102" stroke="#0F1E5C" stroke-width="1.6"/><text x="54.0" y="97" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">0</text><line x1="63.0" y1="118" x2="63.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="72.0" y1="118" x2="72.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="81.0" y1="118" x2="81.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="90.0" y1="118" x2="90.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="99.0" y1="118" x2="99.0" y2="106" stroke="#334155" stroke-width="1.3"/><line x1="108.0" y1="118" x2="108.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="117.0" y1="118" x2="117.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="126.0" y1="118" x2="126.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="135.0" y1="118" x2="135.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="144.0" y1="118" x2="144.0" y2="102" stroke="#0F1E5C" stroke-width="1.6"/><text x="144.0" y="97" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">1</text><line x1="153.0" y1="118" x2="153.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="162.0" y1="118" x2="162.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="171.0" y1="118" x2="171.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="180.0" y1="118" x2="180.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="189.0" y1="118" x2="189.0" y2="106" stroke="#334155" stroke-width="1.3"/><line x1="198.0" y1="118" x2="198.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="207.0" y1="118" x2="207.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="216.0" y1="118" x2="216.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="225.0" y1="118" x2="225.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="234.0" y1="118" x2="234.0" y2="102" stroke="#0F1E5C" stroke-width="1.6"/><text x="234.0" y="97" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">2</text><line x1="243.0" y1="118" x2="243.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="252.0" y1="118" x2="252.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="261.0" y1="118" x2="261.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="270.0" y1="118" x2="270.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="279.0" y1="118" x2="279.0" y2="106" stroke="#334155" stroke-width="1.3"/><line x1="288.0" y1="118" x2="288.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="297.0" y1="118" x2="297.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="306.0" y1="118" x2="306.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="315.0" y1="118" x2="315.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="324.0" y1="118" x2="324.0" y2="102" stroke="#0F1E5C" stroke-width="1.6"/><text x="324.0" y="97" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">3</text><line x1="333.0" y1="118" x2="333.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="342.0" y1="118" x2="342.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="351.0" y1="118" x2="351.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="360.0" y1="118" x2="360.0" y2="110" stroke="#475569" stroke-width="1"/><line x1="369.0" y1="118" x2="369.0" y2="106" stroke="#334155" stroke-width="1.3"/>
+  <!-- Vernier slider -->
+  <rect x="155.4" y="120" width="112" height="29" rx="4" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <line x1="167.4" y1="120" x2="167.4" y2="133" stroke="#2563EB" stroke-width="1.2"/><text x="167.4" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB">0</text><line x1="175.5" y1="120" x2="175.5" y2="129" stroke="#2563EB" stroke-width="1.2"/><line x1="183.6" y1="120" x2="183.6" y2="129" stroke="#2563EB" stroke-width="1.2"/><line x1="191.7" y1="120" x2="191.7" y2="129" stroke="#2563EB" stroke-width="1.2"/><line x1="199.8" y1="120" x2="199.8" y2="129" stroke="#2563EB" stroke-width="1.2"/><line x1="207.9" y1="120" x2="207.9" y2="133" stroke="#2563EB" stroke-width="1.2"/><text x="207.9" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB">5</text><line x1="216.0" y1="120" x2="216.0" y2="133" stroke="#EA580C" stroke-width="2.0"/><text x="216.0" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#EA580C">6</text><line x1="224.1" y1="120" x2="224.1" y2="129" stroke="#2563EB" stroke-width="1.2"/><line x1="232.2" y1="120" x2="232.2" y2="129" stroke="#2563EB" stroke-width="1.2"/><line x1="240.3" y1="120" x2="240.3" y2="129" stroke="#2563EB" stroke-width="1.2"/><line x1="248.4" y1="120" x2="248.4" y2="133" stroke="#2563EB" stroke-width="1.2"/><text x="248.4" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB">10</text>
+  <!-- Highlight alignment at 12.6 mm -->
+  <line x1="167.4" y1="118" x2="167.4" y2="165" stroke="#2563EB" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <line x1="216.0" y1="102" x2="216.0" y2="165" stroke="#EA580C" stroke-width="1.8" stroke-dasharray="3 2"/>
+  <circle cx="216.0" cy="119" r="5.5" fill="none" stroke="#EA580C" stroke-width="2"/>
+  <text x="42" y="168" font-size="11.2" font-weight="700" fill="#2563EB">Vạch 0 qua 12 mm</text>
+  <text x="202" y="168" font-size="11.2" font-weight="700" fill="#EA580C">Vạch 6 trùng khớp (+0,6 mm)</text>
+  <rect x="42" y="174" width="398" height="15" rx="4" fill="#FFF7ED"/>
+  <text x="241" y="185" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F1E5C">Kết quả đọc: d = 12 + 6 × 0,1 = 12,6 mm  |  Đồng hồ: Δt_dc = ½ ĐCNN</text>
+
+  <!-- Bottom-Left: Error Calculation Rules -->
+  <rect x="20" y="202" width="438" height="144" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="104.0" y="208.0" width="270.0" height="22.0" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.1"/><text x="239.0" y="223.1" text-anchor="middle" font-size="11.8" font-weight="700" fill="#4F46E5">2. QUY TẮC TÍNH SAI SỐ PHÉP ĐO</text>
+  <rect x="30" y="236" width="204" height="50" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="132" y="253" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F1E5C">Giá trị trung bình &amp; Tuyệt đối</text>
+  <text x="132" y="270" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563EB">ΔA = ΔĀ + ΔA_dc</text>
+  <text x="132" y="282" text-anchor="middle" font-size="10.5" fill="#475569">Ghi kết quả: A = Ā ± ΔA</text>
+
+  <rect x="244" y="236" width="204" height="50" rx="7" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="346" y="253" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">Sai số tỉ đối (độ chính xác)</text>
+  <text x="346" y="271" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E5C">δA = (ΔA / Ā) × 100%</text>
+  <text x="346" y="282" text-anchor="middle" font-size="10.5" fill="#475569">δA càng nhỏ ⇒ phép đo càng chính xác</text>
+
+  <rect x="30" y="292" width="418" height="46" rx="7" fill="#FFF7ED" stroke="#FED7AA"/>
+  <text x="239" y="309" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EA580C">Phép đo gián tiếp (F phụ thuộc X, Y):</text>
+  <text x="132" y="328" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">F = X ± Y  ⇒  ΔF = ΔX + ΔY</text>
+  <line x1="239" y1="314" x2="239" y2="334" stroke="#FDBA74" stroke-width="1.4"/>
+  <text x="346" y="328" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">F = X·Y / Z  ⇒  δF = δX + δY + δZ</text>
+
+  <!-- Right Panel: Lab Safety Signs -->
+  <rect x="468" y="52" width="272" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="495.0" y="58.0" width="218.0" height="22.0" rx="6" fill="#FEF2F2" stroke="#FECDD3" stroke-width="1.1"/><text x="604.0" y="73.1" text-anchor="middle" font-size="11.8" font-weight="700" fill="#E11D48">3. BIỂN BÁO AN TOÀN PTN</text>
+
+  <!-- Sign 1: High Voltage -->
+  <rect x="480" y="90" width="118" height="96" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+  <polygon points="539,98 508,150 570,150" fill="#FACC15" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+  <polygon points="542,112 530,130 540,130 534,146 550,126 540,126" fill="#0F172A"/>
+  <text x="539" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">Nguy hiểm Điện</text>
+  <text x="539" y="180" text-anchor="middle" font-size="10" fill="#475569">Ngắt nguồn trước lắp</text>
+
+  <!-- Sign 2: Laser Radiation -->
+  <rect x="610" y="90" width="118" height="96" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+  <polygon points="669,98 638,150 700,150" fill="#FACC15" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="662" cy="134" r="4.5" fill="#0F172A"/>
+  <line x1="662" y1="134" x2="688" y2="134" stroke="#E11D48" stroke-width="2.2"/>
+  <g stroke="#0F172A" stroke-width="1.4">
+    <line x1="662" y1="123" x2="662" y2="145"/><line x1="652" y1="128" x2="672" y2="140"/>
+    <line x1="652" y1="140" x2="672" y2="128"/>
+  </g>
+  <text x="669" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">Cảnh báo Tia Laser</text>
+  <text x="669" y="180" text-anchor="middle" font-size="10" fill="#475569">Không chiếu vào mắt</text>
+
+  <!-- Sign 3: High Temp / Flammable -->
+  <rect x="480" y="196" width="118" height="96" rx="8" fill="#FFF7ED" stroke="#FED7AA"/>
+  <polygon points="539,204 508,256 570,256" fill="#FACC15" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M 539 218 C 546 227, 550 236, 546 247 C 543 252, 535 252, 532 247 C 528 238, 534 228, 539 218 Z" fill="#EA580C"/>
+  <path d="M 539 231 C 542 236, 544 242, 541 247 C 538 249, 536 246, 536 242 C 536 237, 538 234, 539 231 Z" fill="#FEF08A"/>
+  <text x="539" y="272" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">Nhiệt cao / Dễ cháy</text>
+  <text x="539" y="286" text-anchor="middle" font-size="10" fill="#475569">Dùng kẹp cách nhiệt</text>
+
+  <!-- Sign 4: Prohibition / Wet Hand -->
+  <rect x="610" y="196" width="118" height="96" rx="8" fill="#FEF2F2" stroke="#FECDD3"/>
+  <circle cx="669" cy="233" r="24" fill="#FFFFFF" stroke="#E11D48" stroke-width="4"/>
+  <line x1="652" y1="216" x2="686" y2="250" stroke="#E11D48" stroke-width="3.6"/>
+  <path d="M 669 217 C 674 226, 678 232, 678 237 A 9 9 0 1 1 660 237 C 660 232, 664 226, 669 217 Z" fill="#2563EB" fill-opacity="0.75"/>
+  <text x="669" y="272" text-anchor="middle" font-size="11" font-weight="700" fill="#E11D48">Cấm tiếp xúc nước</text>
+  <text x="669" y="286" text-anchor="middle" font-size="10" fill="#475569">Tránh chập điện PTN</text>
+
+  <!-- Safety reminder footer inside panel -->
+  <rect x="480" y="300" width="248" height="36" rx="7" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="604" y="316" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">Quy tắc vàng: Mặc đồ bảo hộ · Kiểm tra mạch</text>
+  <text x="604" y="330" text-anchor="middle" font-size="10.5" fill="#334155">ΔA làm tròn tối đa 2 chữ số có nghĩa</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.2" font-weight="700" fill="#0F1E5C">A = Ā ± ΔA   |   ΔA = ΔĀ + ΔA_dc   |   δA = (ΔA / Ā)·100%   |   Tích/Thương: δF = Σδ thành phần</text>
+</svg>

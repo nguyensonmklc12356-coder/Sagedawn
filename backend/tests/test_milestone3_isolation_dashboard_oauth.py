@@ -106,7 +106,7 @@ def test_seed_system_flags_and_non_destructive_upsert(client: TestClient, db_ses
     seed_database(db_session, force=False)
     db_session.expire_all()
 
-    assert db_session.query(Lesson).count() == 80
+    assert db_session.query(Lesson).count() == 97
     assert (
         db_session.query(UserLessonProgress)
         .filter(
@@ -518,7 +518,7 @@ def test_dashboard_streaks_weak_chapters_and_achievements(client: TestClient, db
     assert ad["is_authenticated"] is False
     assert ad["user"] is None
     assert ad["streak"]["current_streak"] == 0
-    assert ad["overview"]["total_lessons"] == 80
+    assert ad["overview"]["total_lessons"] == 97
     assert ad["overview"]["total_completed_lessons"] == 0
     assert len(ad["achievements"]) == 8
 
@@ -547,7 +547,7 @@ def test_dashboard_streaks_weak_chapters_and_achievements(client: TestClient, db
         return dt_vn - timedelta(hours=7)
 
     all_lessons = db_session.query(Lesson).order_by(Lesson.grade.asc(), Lesson.sort_order.asc()).all()
-    assert len(all_lessons) == 80
+    assert len(all_lessons) == 97
     sample_lessons = all_lessons[:5]
 
     # Older 3-day streak: days -6, -5, -4 -> longest_streak = 3
@@ -671,7 +671,7 @@ def test_dashboard_streaks_weak_chapters_and_achievements(client: TestClient, db
     assert d["streak"]["last_active_date"] == now_vn_date.isoformat()
 
     ov = d["overview"]
-    assert ov["total_lessons"] == 80
+    assert ov["total_lessons"] == 97
     assert ov["total_completed_lessons"] == 5
     assert ov["total_quiz_attempts"] == 2
     assert math.isclose(ov["average_quiz_percent"], 62.5, abs_tol=0.2)
@@ -683,7 +683,7 @@ def test_dashboard_streaks_weak_chapters_and_achievements(client: TestClient, db
 
     assert len(d["subject_progress"]) == 3
     assert [gp["grade"] for gp in d["grade_progress"]] == [10, 11, 12]
-    assert sum(gp["total_lessons"] for gp in d["grade_progress"]) == 80
+    assert sum(gp["total_lessons"] for gp in d["grade_progress"]) == 97
     assert sum(gp["completed_lessons"] for gp in d["grade_progress"]) == 5
 
     weak_chapters = d["weak_chapters"]

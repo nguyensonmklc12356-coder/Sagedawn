@@ -23,4 +23,4 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://sagedawn.vercel.app/sitemap.xml
+Sitemap: https://sagedawn-edu.vercel.app/sitemap.xml

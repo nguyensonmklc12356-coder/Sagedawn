@@ -145,6 +145,10 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
   const achievements = dashboard?.achievements ?? [];
   const weakChapters = dashboard?.weak_chapters ?? [];
   const subjectList = dashboard?.subject_progress ?? subjects;
+  const totalLessons =
+    overview?.total_lessons && overview.total_lessons > 0
+      ? overview.total_lessons
+      : subjectList.reduce((s, item) => s + item.total_lessons, 0) || 97;
 
   const entries = leaderboard?.entries ?? [];
   const top1 = entries[0] ?? null;
@@ -239,7 +243,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                 </div>
 
                 <div className="mt-2 space-y-0.5 max-w-full">
-                  <div className="font-display font-extrabold text-sm sm:text-base text-slate-900 truncate px-1">
+                  <div className="font-display font-extrabold text-sm sm:text-base text-[#0F2152] truncate px-1">
                     {entry.full_name}
                     {entry.is_current_user && (
                       <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-600 text-white align-middle">
@@ -381,7 +385,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                 Bài hoàn thành
               </div>
               <div className="font-mono-num text-2xl font-extrabold mt-1">
-                {overview?.total_completed_lessons ?? 0}/{overview?.total_lessons ?? 80}
+                {overview?.total_completed_lessons ?? 0}/{totalLessons}
               </div>
               <div className="text-[11px] text-sky-100/90">
                 {overview?.overall_progress_percent ?? 0}% chương trình
@@ -429,11 +433,11 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
       <section className="glass-card-3d rounded-3xl p-4 sm:p-7 space-y-6 min-w-0">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 flex items-center gap-2">
+            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#0F2152] flex items-center gap-2 tracking-tight">
               <Trophy className="w-6 h-6 text-amber-500" />
               Bảng Xếp Hạng Học Tập ({leaderboard?.total_users ?? 0} thành viên)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Dữ liệu thời gian thực từ tài khoản học sinh &amp; giáo viên đang hoạt động trên Sagedawn.
             </p>
           </div>
@@ -542,9 +546,9 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
 
         {/* FULL RANKED TABLE */}
         {entries.length > 0 && (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/85">
+          <div className="overflow-x-auto rounded-2xl border border-indigo-100 bg-white/95 shadow-2xs">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/90 text-slate-500 font-bold border-b border-slate-200/80">
+              <thead className="bg-gradient-to-r from-[#EEF3FF] via-[#F3F6FF] to-[#ECF4FF] text-[#0F2152] font-extrabold border-b border-indigo-200/80">
                 <tr>
                   <th className="py-2.5 px-3.5">Hạng</th>
                   <th className="py-2.5 px-3.5">Thành viên</th>
@@ -554,14 +558,14 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                   <th className="py-2.5 px-3.5 text-right">Điểm XP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-indigo-50">
                 {entries.slice(0, 20).map((entry) => (
                   <tr
                     key={entry.user_id}
                     className={
                       entry.is_current_user
                         ? "bg-indigo-50/85 font-semibold"
-                        : "hover:bg-slate-50/70"
+                        : "hover:bg-indigo-50/40 transition-colors"
                     }
                   >
                     <td className="py-2.5 px-3.5 font-mono-num font-extrabold text-slate-700">
@@ -571,7 +575,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                       <div className="flex items-center gap-2.5">
                         <UserAvatar entry={entry} sizeClass="w-8 h-8" textClass="text-[11px]" />
                         <div className="min-w-0">
-                          <div className="font-bold text-slate-900 truncate">
+                          <div className="font-bold text-[#0F2152] truncate">
                             {entry.full_name}
                             {entry.is_current_user && (
                               <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-600 text-white">
@@ -587,7 +591,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                       {entry.school ? ` · ${entry.school}` : ""}
                     </td>
                     <td className="py-2.5 px-3.5 text-center font-mono-num text-slate-700">
-                      {entry.completed_lessons}/80
+                      {entry.completed_lessons}/{totalLessons}
                     </td>
                     <td className="py-2.5 px-3.5 text-center">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-mono-num font-bold">
@@ -611,7 +615,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
         {/* Badges Grid */}
         <section className="lg:col-span-7 glass-card-3d rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
+            <h2 className="font-display font-extrabold text-lg text-[#0F2152] flex items-center gap-2">
               <Award className="w-5 h-5 text-indigo-600" />
               Huy hiệu Thành tựu ({unlockedCount}/{achievements.length})
             </h2>
@@ -686,7 +690,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
         {/* Subject Progress & Weak Chapters */}
         <section className="lg:col-span-5 space-y-5 min-w-0">
           <div className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-3.5 min-w-0">
-            <h2 className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
+            <h2 className="font-display font-extrabold text-lg text-[#0F2152] flex items-center gap-2">
               <CalendarCheck className="w-5 h-5 text-emerald-600" />
               Tiến độ theo Môn học
             </h2>
@@ -720,7 +724,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
 
           <div className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-3.5 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
+              <h2 className="font-display font-extrabold text-lg text-[#0F2152] flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-500" />
                 Chương cần ôn thêm
               </h2>

@@ -39,16 +39,16 @@ def test_lessons_preserved_80_gdpt2018(client: TestClient):
     assert resp.status_code == 200
     lessons = resp.json()
     assert isinstance(lessons, list)
-    assert len(lessons) == 80
+    assert len(lessons) == 97
 
     by_subject = {}
     for lesson in lessons:
         sid = lesson["subject_id"]
         by_subject[sid] = by_subject.get(sid, 0) + 1
 
-    assert by_subject.get("math") == 23
-    assert by_subject.get("physics") == 37
-    assert by_subject.get("chemistry") == 20
+    assert by_subject.get("math") == 34
+    assert by_subject.get("physics") == 40
+    assert by_subject.get("chemistry") == 23
 
 
 def test_lesson_detail_and_not_found(client: TestClient):

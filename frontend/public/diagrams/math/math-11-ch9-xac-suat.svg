@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#CBD5E1" stroke-width="1.6"/></pattern>
+    <pattern id="hatch-rose" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#FDA4AF" stroke-width="1.5"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.06"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.26"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.05"/></linearGradient>
+    <radialGradient id="grad-sphere" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#EFF6FF" stop-opacity="0.95"/><stop offset="55%" stop-color="#DBEAFE" stop-opacity="0.55"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0.35"/></radialGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">TOÁN 11</text>
+  <text x="424" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0F1E5C">CÁC QUY TẮC TÍNH XÁC SUẤT — CỘNG, XUNG KHẮC &amp; NHÂN ĐỘC LẬP</text>
+  
+  <!-- Left Top: General Addition Rule -->
+  <rect x="24" y="54" width="356" height="138" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="202" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">1. Quy tắc cộng tổng quát (A ∩ B ≠ ∅)</text>
+  <circle cx="164" cy="126" r="38" fill="#2563EB" fill-opacity="0.18" stroke="#2563EB" stroke-width="2.2"/>
+  <circle cx="230" cy="126" r="38" fill="#059669" fill-opacity="0.18" stroke="#059669" stroke-width="2.2"/>
+  <text x="148" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#2563EB">A</text>
+  <text x="197" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">AB</text>
+  <text x="246" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">B</text>
+  <text x="202" y="182" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4F46E5">P(A ∪ B) = P(A) + P(B) − P(AB)</text>
+
+  <!-- Left Bottom: Mutually Exclusive Events -->
+  <rect x="24" y="202" width="356" height="142" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="202" y="223" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">2. Hai biến cố xung khắc (A ∩ B = ∅)</text>
+  <circle cx="136" cy="274" r="36" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.2"/>
+  <circle cx="268" cy="274" r="36" fill="#ECFDF5" stroke="#059669" stroke-width="2.2"/>
+  <text x="136" y="279" text-anchor="middle" font-size="13" font-weight="700" fill="#2563EB">A</text>
+  <text x="202" y="279" text-anchor="middle" font-size="13" font-weight="700" fill="#E11D48">∩ = ∅</text>
+  <text x="268" y="279" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">B</text>
+  <text x="202" y="332" text-anchor="middle" font-size="12.5" font-weight="700" fill="#059669">P(AB) = 0  ⇒  P(A ∪ B) = P(A) + P(B)</text>
+
+  <!-- Right Panel: Independent Events Tree -->
+  <rect x="396" y="54" width="340" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="566" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">3. Sơ đồ cây 2 biến cố ĐỘC LẬP</text>
+  <line x1="434" y1="194" x2="526" y2="134" stroke="#2563EB" stroke-width="2.4"/><text x="476.0" y="156.0" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">0,7</text><line x1="526" y1="134" x2="628" y2="102" stroke="#059669" stroke-width="2.2"/><text x="577.0" y="112.0" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">0,8</text><circle cx="628" cy="102" r="13" fill="#ECFDF5" stroke="#059669" stroke-width="2"/><text x="628" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">B</text><text x="648" y="106" font-size="12" font-weight="700" fill="#059669">AB: 0,56</text><line x1="526" y1="134" x2="628" y2="162" stroke="#2563EB" stroke-width="2.2"/><text x="577.0" y="163.0" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">0,2</text><circle cx="628" cy="162" r="13" fill="#ECFDF5" stroke="#2563EB" stroke-width="2"/><text x="628" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">B̄</text><text x="648" y="166" font-size="12" font-weight="700" fill="#2563EB">AB̄: 0,14</text><circle cx="526" cy="134" r="15" fill="#FFFFFF" stroke="#2563EB" stroke-width="2.4"/><text x="526" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2563EB">A</text><line x1="434" y1="194" x2="526" y2="254" stroke="#64748B" stroke-width="2.4"/><text x="476.0" y="242.0" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">0,3</text><line x1="526" y1="254" x2="628" y2="224" stroke="#4F46E5" stroke-width="2.2"/><text x="577.0" y="233.0" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">0,8</text><circle cx="628" cy="224" r="13" fill="#ECFDF5" stroke="#4F46E5" stroke-width="2"/><text x="628" y="228" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">B</text><text x="648" y="228" font-size="12" font-weight="700" fill="#4F46E5">ĀB: 0,24</text><line x1="526" y1="254" x2="628" y2="286" stroke="#E11D48" stroke-width="2.2"/><text x="577.0" y="285.0" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">0,2</text><circle cx="628" cy="286" r="13" fill="#FFF1F2" stroke="#E11D48" stroke-width="2"/><text x="628" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">B̄</text><text x="648" y="290" font-size="12" font-weight="700" fill="#E11D48">ĀB̄: 0,06</text><circle cx="526" cy="254" r="15" fill="#FFFFFF" stroke="#64748B" stroke-width="2.4"/><text x="526" y="258" text-anchor="middle" font-size="12.5" font-weight="700" fill="#64748B">Ā</text><circle cx="434.0" cy="194.0" r="6.5" fill="#0F1E5C" stroke="#FFFFFF" stroke-width="1.6"/>
+  <rect x="418.0" y="314.0" width="296.0" height="24.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/><text x="566.0" y="330.2" text-anchor="middle" font-size="12.0" font-weight="700" fill="#059669">P(A ∪ B) = 1 − P(ĀB̄) = 1 − 0,06 = 0,94</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">Độc lập: P(AB) = P(A)·P(B)  |  Phân biệt: Xung khắc (P(AB)=0) KHÁC Độc lập (P(AB)=P(A)·P(B))</text>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#CBD5E1" stroke-width="1.6"/></pattern>
+    <pattern id="hatch-rose" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#FDA4AF" stroke-width="1.5"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.06"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.26"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.05"/></linearGradient>
+    <radialGradient id="grad-sphere" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#EFF6FF" stop-opacity="0.95"/><stop offset="55%" stop-color="#DBEAFE" stop-opacity="0.55"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0.35"/></radialGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">TOÁN 12</text>
+  <text x="424" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0F1E5C">MỨC ĐỘ PHÂN TÁN MẪU SỐ LIỆU GHÉP NHÓM — SO SÁNH ĐỘ LỆCH CHUẨN</text>
+  
+  <!-- Main Comparison Plot -->
+  <rect x="24" y="54" width="468" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="258" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">So sánh 2 mẫu cùng trung bình x̄ = 25 nhưng khác độ lệch chuẩn s</text>
+
+  <!-- Wide distribution fill &amp; curve -->
+  <path d="M 66.1 290.0 L 66.1 286.2 L 70.6 285.7 L 75.0 285.1 L 79.5 284.4 L 84.0 283.7 L 88.4 282.9 L 92.9 282.0 L 97.4 281.1 L 101.8 280.0 L 106.3 278.9 L 110.7 277.6 L 115.2 276.3 L 119.7 274.9 L 124.1 273.3 L 128.6 271.7 L 133.1 270.0 L 137.5 268.1 L 142.0 266.2 L 146.5 264.2 L 150.9 262.1 L 155.4 259.9 L 159.9 257.6 L 164.3 255.3 L 168.8 252.9 L 173.2 250.5 L 177.7 248.0 L 182.2 245.5 L 186.6 243.0 L 191.1 240.5 L 195.6 238.0 L 200.0 235.6 L 204.5 233.2 L 209.0 230.8 L 213.4 228.6 L 217.9 226.5 L 222.4 224.5 L 226.8 222.6 L 231.3 220.9 L 235.7 219.3 L 240.2 217.9 L 244.7 216.8 L 249.1 215.8 L 253.6 215.0 L 258.1 214.4 L 262.5 214.1 L 267.0 214.0 L 271.5 214.1 L 275.9 214.4 L 280.4 215.0 L 284.9 215.8 L 289.3 216.8 L 293.8 217.9 L 298.3 219.3 L 302.7 220.9 L 307.2 222.6 L 311.6 224.5 L 316.1 226.5 L 320.6 228.6 L 325.0 230.8 L 329.5 233.2 L 334.0 235.6 L 338.4 238.0 L 342.9 240.5 L 347.4 243.0 L 351.8 245.5 L 356.3 248.0 L 360.8 250.5 L 365.2 252.9 L 369.7 255.3 L 374.1 257.6 L 378.6 259.9 L 383.1 262.1 L 387.5 264.2 L 392.0 266.2 L 396.5 268.1 L 400.9 270.0 L 405.4 271.7 L 409.9 273.3 L 414.3 274.9 L 418.8 276.3 L 423.3 277.6 L 427.7 278.9 L 432.2 280.0 L 436.6 281.1 L 441.1 282.0 L 445.6 282.9 L 450.0 283.7 L 454.5 284.4 L 459.0 285.1 L 463.4 285.7 L 467.9 286.2 L 467.9 290.0 Z" fill="#E11D48" fill-opacity="0.12"/>
+  <path d="M 66.1 286.2 L 69.2 285.9 L 72.3 285.5 L 75.4 285.0 L 78.5 284.6 L 81.6 284.1 L 84.6 283.6 L 87.7 283.0 L 90.8 282.4 L 93.9 281.8 L 97.0 281.1 L 100.1 280.4 L 103.2 279.7 L 106.3 278.9 L 109.4 278.0 L 112.5 277.1 L 115.6 276.2 L 118.6 275.2 L 121.7 274.2 L 124.8 273.1 L 127.9 272.0 L 131.0 270.8 L 134.1 269.6 L 137.2 268.3 L 140.3 267.0 L 143.4 265.6 L 146.5 264.2 L 149.6 262.8 L 152.6 261.3 L 155.7 259.7 L 158.8 258.2 L 161.9 256.6 L 165.0 254.9 L 168.1 253.3 L 171.2 251.6 L 174.3 249.9 L 177.4 248.2 L 180.5 246.5 L 183.5 244.7 L 186.6 243.0 L 189.7 241.2 L 192.8 239.5 L 195.9 237.8 L 199.0 236.1 L 202.1 234.4 L 205.2 232.8 L 208.3 231.2 L 211.4 229.6 L 214.5 228.1 L 217.5 226.6 L 220.6 225.2 L 223.7 223.9 L 226.8 222.6 L 229.9 221.4 L 233.0 220.3 L 236.1 219.2 L 239.2 218.2 L 242.3 217.4 L 245.4 216.6 L 248.5 215.9 L 251.5 215.3 L 254.6 214.9 L 257.7 214.5 L 260.8 214.2 L 263.9 214.1 L 267.0 214.0 L 270.1 214.1 L 273.2 214.2 L 276.3 214.5 L 279.4 214.9 L 282.5 215.3 L 285.5 215.9 L 288.6 216.6 L 291.7 217.4 L 294.8 218.2 L 297.9 219.2 L 301.0 220.3 L 304.1 221.4 L 307.2 222.6 L 310.3 223.9 L 313.4 225.2 L 316.5 226.6 L 319.5 228.1 L 322.6 229.6 L 325.7 231.2 L 328.8 232.8 L 331.9 234.4 L 335.0 236.1 L 338.1 237.8 L 341.2 239.5 L 344.3 241.2 L 347.4 243.0 L 350.5 244.7 L 353.5 246.5 L 356.6 248.2 L 359.7 249.9 L 362.8 251.6 L 365.9 253.3 L 369.0 254.9 L 372.1 256.6 L 375.2 258.2 L 378.3 259.7 L 381.4 261.3 L 384.4 262.8 L 387.5 264.2 L 390.6 265.6 L 393.7 267.0 L 396.8 268.3 L 399.9 269.6 L 403.0 270.8 L 406.1 272.0 L 409.2 273.1 L 412.3 274.2 L 415.4 275.2 L 418.4 276.2 L 421.5 277.1 L 424.6 278.0 L 427.7 278.9 L 430.8 279.7 L 433.9 280.4 L 437.0 281.1 L 440.1 281.8 L 443.2 282.4 L 446.3 283.0 L 449.4 283.6 L 452.4 284.1 L 455.5 284.6 L 458.6 285.0 L 461.7 285.5 L 464.8 285.9 L 467.9 286.2" fill="none" stroke="#E11D48" stroke-width="3" stroke-dasharray="7 4"/>
+
+  <!-- Narrow distribution ±s band &amp; curve -->
+  <path d="M 232.6 290.0 L 232.6 180.8 L 233.7 177.2 L 234.9 173.6 L 236.0 169.9 L 237.2 166.4 L 238.3 162.8 L 239.4 159.3 L 240.6 155.8 L 241.7 152.4 L 242.9 149.1 L 244.0 145.9 L 245.2 142.7 L 246.3 139.7 L 247.5 136.7 L 248.6 133.9 L 249.8 131.2 L 250.9 128.6 L 252.1 126.1 L 253.2 123.8 L 254.4 121.7 L 255.5 119.7 L 256.7 117.9 L 257.8 116.3 L 259.0 114.8 L 260.1 113.6 L 261.3 112.5 L 262.4 111.6 L 263.6 110.9 L 264.7 110.4 L 265.9 110.1 L 267.0 110.0 L 268.1 110.1 L 269.3 110.4 L 270.4 110.9 L 271.6 111.6 L 272.7 112.5 L 273.9 113.6 L 275.0 114.8 L 276.2 116.3 L 277.3 117.9 L 278.5 119.7 L 279.6 121.7 L 280.8 123.8 L 281.9 126.1 L 283.1 128.6 L 284.2 131.2 L 285.4 133.9 L 286.5 136.7 L 287.7 139.7 L 288.8 142.7 L 290.0 145.9 L 291.1 149.1 L 292.3 152.4 L 293.4 155.8 L 294.6 159.3 L 295.7 162.8 L 296.8 166.4 L 298.0 169.9 L 299.1 173.6 L 300.3 177.2 L 301.4 180.8 L 301.4 290.0 Z" fill="url(#grad-emerald)"/>
+  <path d="M 94.8 290.0 L 97.4 290.0 L 100.1 290.0 L 102.7 290.0 L 105.4 290.0 L 108.0 290.0 L 110.7 290.0 L 113.3 290.0 L 116.0 290.0 L 118.6 290.0 L 121.3 290.0 L 123.9 290.0 L 126.6 290.0 L 129.2 289.9 L 131.9 289.9 L 134.5 289.9 L 137.2 289.9 L 139.8 289.8 L 142.5 289.7 L 145.1 289.7 L 147.8 289.5 L 150.4 289.4 L 153.1 289.2 L 155.7 289.0 L 158.4 288.8 L 161.0 288.4 L 163.7 288.0 L 166.3 287.5 L 169.0 286.9 L 171.6 286.1 L 174.3 285.2 L 176.9 284.1 L 179.6 282.8 L 182.2 281.3 L 184.9 279.5 L 187.5 277.4 L 190.2 275.0 L 192.8 272.3 L 195.5 269.2 L 198.1 265.6 L 200.8 261.7 L 203.4 257.3 L 206.1 252.4 L 208.7 247.0 L 211.4 241.2 L 214.0 234.9 L 216.7 228.1 L 219.3 221.0 L 222.0 213.5 L 224.6 205.6 L 227.3 197.5 L 229.9 189.2 L 232.6 180.8 L 235.2 172.4 L 237.9 164.2 L 240.5 156.1 L 243.2 148.4 L 245.8 141.1 L 248.5 134.3 L 251.1 128.2 L 253.8 122.8 L 256.4 118.3 L 259.1 114.7 L 261.7 112.1 L 264.4 110.5 L 267.0 110.0 L 269.6 110.5 L 272.3 112.1 L 274.9 114.7 L 277.6 118.3 L 280.2 122.8 L 282.9 128.2 L 285.5 134.3 L 288.2 141.1 L 290.8 148.4 L 293.5 156.1 L 296.1 164.2 L 298.8 172.4 L 301.4 180.8 L 304.1 189.2 L 306.7 197.5 L 309.4 205.6 L 312.0 213.5 L 314.7 221.0 L 317.3 228.1 L 320.0 234.9 L 322.6 241.2 L 325.3 247.0 L 327.9 252.4 L 330.6 257.3 L 333.2 261.7 L 335.9 265.6 L 338.5 269.2 L 341.2 272.3 L 343.8 275.0 L 346.5 277.4 L 349.1 279.5 L 351.8 281.3 L 354.4 282.8 L 357.1 284.1 L 359.7 285.2 L 362.4 286.1 L 365.0 286.9 L 367.7 287.5 L 370.3 288.0 L 373.0 288.4 L 375.6 288.8 L 378.3 289.0 L 380.9 289.2 L 383.6 289.4 L 386.2 289.5 L 388.9 289.7 L 391.5 289.7 L 394.2 289.8 L 396.8 289.9 L 399.5 289.9 L 402.1 289.9 L 404.8 289.9 L 407.4 290.0 L 410.1 290.0 L 412.7 290.0 L 415.4 290.0 L 418.0 290.0 L 420.7 290.0 L 423.3 290.0 L 426.0 290.0 L 428.6 290.0 L 431.3 290.0 L 433.9 290.0 L 436.6 290.0 L 439.2 290.0" fill="none" stroke="#059669" stroke-width="3.4"/>
+
+  <!-- Mean vertical line -->
+  <line x1="267.0" y1="92" x2="267.0" y2="290.0" stroke="#0F1E5C" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="275.0" y="106" font-size="12.5" font-weight="700" fill="#0F1E5C">x̄ = 25</text>
+
+  <!-- Spread arrows for narrow s1 and wide s2 -->
+  <line x1="232.6" y1="184" x2="301.4" y2="184" stroke="#059669" stroke-width="2.2"/>
+  <text x="309.4" y="188" font-size="12" font-weight="700" fill="#059669">±s₁ (nhỏ · ổn định)</text>
+
+  <line x1="185.0" y1="242" x2="349.0" y2="242" stroke="#E11D48" stroke-width="2.2"/>
+  <text x="357.0" y="246" font-size="12" font-weight="700" fill="#E11D48">±s₂ (lớn · phân tán)</text>
+
+  <!-- Axis -->
+  <line x1="44.0" y1="290.0" x2="480.0" y2="290.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="62.0" y1="306.0" x2="62.0" y2="92.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="476.0" y="307.0" text-anchor="end" font-size="13" font-weight="700" font-style="italic" fill="#334155">x</text>
+  <text x="72.0" y="103.0" font-size="13" font-weight="700" font-style="italic" fill="#334155">Tần số</text>
+  <line x1="103.0" y1="286.0" x2="103.0" y2="294.0" stroke="#64748B" stroke-width="1.4"/><text x="103.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">5</text><line x1="185.0" y1="286.0" x2="185.0" y2="294.0" stroke="#64748B" stroke-width="1.4"/><text x="185.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">15</text><line x1="267.0" y1="286.0" x2="267.0" y2="294.0" stroke="#64748B" stroke-width="1.4"/><text x="267.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">25</text><line x1="349.0" y1="286.0" x2="349.0" y2="294.0" stroke="#64748B" stroke-width="1.4"/><text x="349.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">35</text><line x1="431.0" y1="286.0" x2="431.0" y2="294.0" stroke="#64748B" stroke-width="1.4"/><text x="431.0" y="308.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">45</text>
+
+  <!-- Legend badges -->
+  <rect x="51.0" y="315.0" width="202.0" height="22.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/><text x="152.0" y="330.2" text-anchor="middle" font-size="12.0" font-weight="700" fill="#059669">— Mẫu A: s₁ nhỏ (đồng đều)</text>
+  <rect x="269.0" y="315.0" width="206.0" height="22.0" rx="6" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.2"/><text x="372.0" y="330.2" text-anchor="middle" font-size="12.0" font-weight="700" fill="#E11D48">- - Mẫu B: s₂ lớn (biến động)</text>
+
+  <!-- Right Panel: 4 Dispersion Metrics -->
+  <rect x="506" y="54" width="230" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="621" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">4 Số đặc trưng Phân tán</text>
+
+  <rect x="520" y="90" width="202" height="52" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="621" y="110" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">1. Khoảng biến thiên R</text>
+  <text x="621" y="131" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">R = u_(k+1) − u₁</text>
+
+  <rect x="520" y="150" width="202" height="52" rx="8" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="621" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">2. Khoảng tứ phân vị ΔQ</text>
+  <text x="621" y="191" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">ΔQ = Q₃ − Q₁  (ít nhiễu)</text>
+
+  <rect x="520" y="210" width="202" height="58" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="621" y="230" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">3. Phương sai s²</text>
+  <text x="621" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E5C">s² = (1/n)Σ mᵢcᵢ² − x̄²</text>
+
+  <rect x="520" y="276" width="202" height="56" rx="8" fill="#FFF1F2" stroke="#FECDD3"/>
+  <text x="621" y="296" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">4. Độ lệch chuẩn s</text>
+  <text x="621" y="319" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">s = √s²  (cùng đơn vị)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">Khoảng biến thiên R = u_(k+1) − u₁ (hiệu 2 đầu mút)  |  Độ lệch chuẩn s nhỏ ⇒ mẫu ổn định hơn</text>
+</svg>

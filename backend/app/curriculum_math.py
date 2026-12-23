@@ -61,7 +61,7 @@ MATH_CURRICULUM: List[LessonSpec] = [
         "exercises": [
             {
                 "source_label": "Cơ bản · Bài 1 (Toán 10)",
-                "prompt_markdown": "Lập mệnh đề phủ định của mệnh đề: $P$: \"$\forall x \\in \\mathbb{R},\\; x^2 + 2x + 3 > 0$\" và xét tính đúng sai của mệnh đề phủ định đó.",
+                "prompt_markdown": "Lập mệnh đề phủ định của mệnh đề: $P$: \"$\\forall x \\in \\mathbb{R},\\; x^2 + 2x + 3 > 0$\" và xét tính đúng sai của mệnh đề phủ định đó.",
                 "hint_markdown": "Đổi $\\forall$ thành $\\exists$, đổi dấu $>$ thành $\\le$. Kiểm tra $x^2 + 2x + 3 = (x+1)^2 + 2 \\ge 2$.",
                 "solution_markdown": "Mệnh đề phủ định là $\\overline{P}$: \"$\\exists x \\in \\mathbb{R},\\; x^2 + 2x + 3 \\le 0$\".\nVì $x^2 + 2x + 3 = (x+1)^2 + 2 > 0,\\; \\forall x \\in \\mathbb{R}$ nên $P$ đúng, suy ra $\\overline{P}$ **sai**.",
             },
@@ -1549,4 +1549,10 @@ $$v(t) = \\int a(t)\\,dt \\qquad ; \\qquad S = \\int_{t_1}^{t_2} |v(t)|\\,dt$$
         ],
     },
 ]
+
+from .curriculum_math_10 import MATH_10_TOPICS
+from .curriculum_math_11 import MATH_11_TOPICS
+from .curriculum_math_12 import MATH_12_TOPICS
+
+MATH_CURRICULUM.extend(MATH_10_TOPICS + MATH_11_TOPICS + MATH_12_TOPICS)
 

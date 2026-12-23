@@ -52,8 +52,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
     dashboard?.overview.total_completed_lessons ??
     subjects.reduce((s, item) => s + item.completed_lessons, 0);
   const totalLessons =
-    dashboard?.overview.total_lessons ??
-    (subjects.reduce((s, item) => s + item.total_lessons, 0) || 80);
+    dashboard?.overview.total_lessons && dashboard.overview.total_lessons > 0
+      ? dashboard.overview.total_lessons
+      : subjects.reduce((s, item) => s + item.total_lessons, 0) || 97;
   const progressPct =
     dashboard?.overview.overall_progress_percent ??
     (totalLessons > 0 ? Math.round((totalDone / totalLessons) * 100) : 0);
@@ -208,11 +209,11 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </span>
               </div>
               <div className="space-y-0.5 pt-2">
-                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                <div className="font-display font-extrabold text-[14px] text-[#0F2152] leading-tight truncate">
                   {t("Lý thuyết", "Theory")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">
-                  {t("80 bài SGK", "80 Lessons")}
+                <div className="text-[11px] text-slate-600 font-medium truncate">
+                  {t(`${totalLessons} bài SGK`, `${totalLessons} Lessons`)}
                 </div>
               </div>
             </button>
@@ -229,10 +230,10 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </span>
               </div>
               <div className="space-y-0.5 pt-2">
-                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                <div className="font-display font-extrabold text-[14px] text-[#0F2152] leading-tight truncate">
                   {t("Mô phỏng 2D/3D", "2D/3D Labs")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">
+                <div className="text-[11px] text-slate-600 font-medium truncate">
                   {t("11 Phòng Lab", "11 Simulations")}
                 </div>
               </div>
@@ -250,10 +251,10 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </span>
               </div>
               <div className="space-y-0.5 pt-2">
-                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                <div className="font-display font-extrabold text-[14px] text-[#0F2152] leading-tight truncate">
                   {t("Thử thách", "Challenges")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">
+                <div className="text-[11px] text-slate-600 font-medium truncate">
                   {t("Luyện & Quiz", "Practice & Quiz")}
                 </div>
               </div>
@@ -271,10 +272,10 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </span>
               </div>
               <div className="space-y-0.5 pt-2">
-                <div className="font-display font-extrabold text-[14px] text-slate-900 leading-tight truncate">
+                <div className="font-display font-extrabold text-[14px] text-[#0F2152] leading-tight truncate">
                   {t("Luyện đề", "Mock Exams")}
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">
+                <div className="text-[11px] text-slate-600 font-medium truncate">
                   {t("Đề 3 phần chuẩn Bộ", "3-Part Format")}
                 </div>
               </div>
@@ -285,7 +286,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
         {/* 3. CINEMATIC POSTER LAB CAROUSEL */}
         <section className="space-y-3">
           <div className="flex items-center justify-between px-0.5">
-            <h2 className="font-display font-extrabold text-[17px] text-[#0F172A] drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
+            <h2 className="font-display font-extrabold text-[17px] text-[#0F2152] drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
               {t("Trải nghiệm Lab nổi bật", "Featured Labs")}
             </h2>
             <button
@@ -346,7 +347,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <div className="font-display font-extrabold text-sm text-slate-900">
+                  <div className="font-display font-extrabold text-sm text-[#0F2152]">
                     {t(`Chuỗi học: ${currentStreak} ngày`, `Streak: ${currentStreak} days`)}
                   </div>
                   <span

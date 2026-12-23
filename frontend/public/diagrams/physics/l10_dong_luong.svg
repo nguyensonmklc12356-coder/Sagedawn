@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="640" height="340" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="80" y1="36" x2="80" y2="288"/><line x1="160" y1="36" x2="160" y2="288"/>
+    <line x1="240" y1="36" x2="240" y2="288"/><line x1="320" y1="36" x2="320" y2="288"/>
+    <line x1="400" y1="36" x2="400" y2="288"/><line x1="480" y1="36" x2="480" y2="288"/>
+    <line x1="560" y1="36" x2="560" y2="288"/>
+    <line x1="24" y1="72" x2="616" y2="72"/><line x1="24" y1="126" x2="616" y2="126"/>
+    <line x1="24" y1="180" x2="616" y2="180"/><line x1="24" y1="234" x2="616" y2="234"/>
+  </g>
+  <rect x="18" y="10" width="604" height="28" rx="8" fill="#EFF6FF"/>
+  <text x="320" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">ĐỘNG LƯỢNG (p = m·v) &amp; ĐỊNH LUẬT BẢO TOÀN ĐỘNG LƯỢNG</text>
+  
+        <rect x="44" y="64" width="265" height="92" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+        <text x="176" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">Va chạm mềm (hệ cô lập)</text>
+        <circle cx="90" cy="124" r="16" fill="#EA580C"/><text x="90" y="129" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">m₁</text>
+        <line x1="108" y1="124" x2="155" y2="124" stroke="#EA580C" stroke-width="3"/>
+        <circle cx="215" cy="124" r="16" fill="#0D9488"/><text x="215" y="129" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">m₂</text>
+        <rect x="44" y="172" width="265" height="98" rx="12" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+        <text x="176" y="202" text-anchor="middle" font-size="13" font-weight="700" fill="#0F766E">m₁·v₁ + m₂·v₂ = (m₁ + m₂)·V</text>
+        <text x="176" y="232" text-anchor="middle" font-size="12.5" fill="#0F172A">Ví dụ tên lửa: p_khí + p_tên_lửa = 0</text>
+        <line x1="335" y1="48" x2="335" y2="280" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="358" y="80" width="248" height="168" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+        <text x="482" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">Xung lượng của Lực</text>
+        <text x="482" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">F · Δt = Δp = p₂ − p₁</text>
+        <text x="482" y="184" text-anchor="middle" font-size="12" fill="#334155">Túi khí ô tô tăng Δt va chạm</text>
+        <text x="482" y="206" text-anchor="middle" font-size="12" fill="#334155">⇒ giảm cực mạnh lực F tác dụng!</text>
+        
+  <rect x="18" y="296" width="604" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="320" y="317" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">Hệ cô lập (ΣF_ngoại = 0): Tổng vectơ động lượng p = m·v luôn được bảo toàn</text>
+</svg>

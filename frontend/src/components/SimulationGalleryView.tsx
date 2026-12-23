@@ -319,6 +319,28 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
       </section>
 
       {/* Lab Gallery Cards */}
+      {filteredLabs.length === 0 ? (
+        <div className="glass-card-3d rounded-3xl p-10 text-center space-y-3">
+          <FlaskConical className="w-10 h-10 text-indigo-400 mx-auto" />
+          <div className="font-display font-extrabold text-lg text-[#0F2152]">
+            Không tìm thấy mô phỏng phù hợp
+          </div>
+          <p className="text-xs sm:text-sm text-slate-600">
+            Thử đổi bộ lọc môn học, chiều 2D/3D hoặc xóa từ khóa tìm kiếm để xem toàn bộ {LAB_CATALOG.length} phòng thí nghiệm.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSubjectFilter("all");
+              setDimFilter("all");
+              setQuery("");
+            }}
+            className="btn-3d-primary px-4 py-2 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white text-xs font-bold"
+          >
+            Xem tất cả phòng Lab
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {filteredLabs.map((lab) => (
           <div
@@ -334,12 +356,12 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
                   loading="eager"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
                 <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                  <span className="px-2.5 py-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/25 text-[11px] font-extrabold text-cyan-300">
+                  <span className="px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-white/25 text-[11px] font-extrabold text-cyan-200">
                     {lab.dimBadge}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-bold text-slate-800">
+                  <span className="px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-[#0F2152] shadow-2xs">
                     {lab.subjectId === "physics"
                       ? "Vật lí"
                       : lab.subjectId === "math"
@@ -348,8 +370,8 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
                   </span>
                 </div>
                 <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center gap-2 text-white min-w-0">
-                  <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-md shrink-0">{lab.icon}</span>
-                  <h3 className="font-display font-extrabold text-sm sm:text-base leading-tight line-clamp-1 min-w-0">
+                  <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-md border border-white/20 shrink-0">{lab.icon}</span>
+                  <h3 className="font-display font-extrabold text-sm sm:text-base leading-tight line-clamp-1 drop-shadow-xs min-w-0">
                     {lab.title}
                   </h3>
                 </div>
@@ -364,7 +386,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
                   {lab.highlights.map((tag) => (
                     <span
                       key={tag}
-                      className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[10.5px] font-bold text-sky-800"
+                      className="px-2 py-0.5 rounded-md bg-sky-50/90 border border-sky-200/80 text-[10.5px] font-bold text-sky-800"
                     >
                       {tag}
                     </span>
@@ -386,7 +408,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenLessonLab(lab.sampleLessonId!)}
-                  className="pill-3d-glass py-2.5 px-3 rounded-xl text-slate-700 text-xs font-bold shrink-0"
+                  className="pill-3d-glass py-2.5 px-3 rounded-xl text-[#0F2152] text-xs font-bold shrink-0"
                 >
                   Bài học
                 </button>
@@ -395,6 +417,7 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 };

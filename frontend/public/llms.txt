@@ -13,5 +13,5 @@ Sagedawn là nền tảng học tập trực tuyến miễn phí dành cho học
 - **Cộng đồng & Thư viện**: Chia sẻ mô phỏng, đề thi và tài nguyên học tập.
 
 ## Truy cập
-- Web App: https://sagedawn.vercel.app/
-- Sitemap: https://sagedawn.vercel.app/sitemap.xml
+- Web App: https://sagedawn-edu.vercel.app/
+- Sitemap: https://sagedawn-edu.vercel.app/sitemap.xml

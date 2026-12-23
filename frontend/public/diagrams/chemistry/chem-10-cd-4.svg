@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 10</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">QUY LUẬT NHÓM HALOGEN (F₂ → I₂), ACID HX &amp; BẢNG KẾT TỦA AgX</text>
+  
+  <!-- Left main section: Halogen cards &amp; Trends -->
+  <rect x="20" y="52" width="484" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="262" y="72" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0F1E5C">QUY LUẬT NHÓM HALOGEN (VIIA — ns²np⁵) &amp; NHẬN BIẾT ION X⁻</text>
+
+  
+  <rect x="34" y="84" width="106" height="94" rx="8" fill="#D9F99D" fill-opacity="0.7" stroke="#3F6212" stroke-width="1.6"/>
+  <text x="87" y="110" text-anchor="middle" font-size="18" font-weight="800" fill="#3F6212">F₂</text>
+  <text x="87" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">Thể: Khí</text>
+  <text x="87" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#3F6212">Lục nhạt</text>
+  <text x="87" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">HF (yếu)</text>
+
+  <!-- AgX precipitation cell -->
+  <rect x="34" y="256" width="106" height="72" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="87" y="278" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">AgF</text>
+  <text x="87" y="300" text-anchor="middle" font-size="11.5" font-weight="800" fill="#64748B">Tan (ko ↓)</text>
+  <text x="87" y="318" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">+ AgNO₃</text>
+
+  <rect x="150" y="84" width="106" height="94" rx="8" fill="#FEF08A" fill-opacity="0.7" stroke="#854D0E" stroke-width="1.6"/>
+  <text x="203" y="110" text-anchor="middle" font-size="18" font-weight="800" fill="#854D0E">Cl₂</text>
+  <text x="203" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">Thể: Khí</text>
+  <text x="203" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#854D0E">Vàng lục</text>
+  <text x="203" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">HCl (mạnh)</text>
+
+  <!-- AgX precipitation cell -->
+  <rect x="150" y="256" width="106" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="203" y="278" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">AgCl</text>
+  <text x="203" y="300" text-anchor="middle" font-size="11.5" font-weight="800" fill="#334155">↓ Trắng</text>
+  <text x="203" y="318" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">+ AgNO₃</text>
+
+  <rect x="266" y="84" width="106" height="94" rx="8" fill="#FCA5A5" fill-opacity="0.7" stroke="#991B1B" stroke-width="1.6"/>
+  <text x="319" y="110" text-anchor="middle" font-size="18" font-weight="800" fill="#991B1B">Br₂</text>
+  <text x="319" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">Thể: Lỏng</text>
+  <text x="319" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#991B1B">Nâu đỏ</text>
+  <text x="319" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">HBr (mạnh)</text>
+
+  <!-- AgX precipitation cell -->
+  <rect x="266" y="256" width="106" height="72" rx="8" fill="#FEF9C3" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="319" y="278" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">AgBr</text>
+  <text x="319" y="300" text-anchor="middle" font-size="11.5" font-weight="800" fill="#B45309">↓ Vàng nhạt</text>
+  <text x="319" y="318" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">+ AgNO₃</text>
+
+  <rect x="382" y="84" width="106" height="94" rx="8" fill="#DDD6FE" fill-opacity="0.7" stroke="#5B21B6" stroke-width="1.6"/>
+  <text x="435" y="110" text-anchor="middle" font-size="18" font-weight="800" fill="#5B21B6">I₂</text>
+  <text x="435" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">Thể: Rắn</text>
+  <text x="435" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">Đen tím</text>
+  <text x="435" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">HI (mạnh nhất)</text>
+
+  <!-- AgX precipitation cell -->
+  <rect x="382" y="256" width="106" height="72" rx="8" fill="#FDE047" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="435" y="278" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">AgI</text>
+  <text x="435" y="300" text-anchor="middle" font-size="11.5" font-weight="800" fill="#B45309">↓ Vàng đậm</text>
+  <text x="435" y="318" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">+ AgNO₃</text>
+
+
+  <!-- Trend bars between halogen cards and AgX table -->
+  <!-- Trend 1: Oxidizing power decreases -->
+  <rect x="34" y="186" width="454" height="24" rx="6" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+  <line x1="46.0" y1="198.0" x2="476.0" y2="198.0" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+  <rect x="122" y="188" width="276" height="20" rx="4" fill="#FFF1F2"/>
+  <text x="260" y="202" text-anchor="middle" font-size="11" font-weight="800" fill="#E11D48">Tính OXI HÓA giảm dần:  F₂ &gt; Cl₂ &gt; Br₂ &gt; I₂</text>
+
+  <!-- Trend 2: Acid strength &amp; boiling point increase -->
+  <rect x="34" y="216" width="454" height="24" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <line x1="46.0" y1="228.0" x2="476.0" y2="228.0" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-emerald)"/>
+  <rect x="92" y="218" width="336" height="20" rx="4" fill="#ECFDF5"/>
+  <text x="260" y="232" text-anchor="middle" font-size="11" font-weight="800" fill="#065F46">t°sôi, t°nc X₂ tăng  &amp;  Tính ACID tăng: HF &lt; HCl &lt; HBr &lt; HI</text>
+
+  <text x="262" y="250" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">Thuốc thử nhận biết ion Halide (F⁻, Cl⁻, Br⁻, I⁻): Dung dịch AgNO₃</text>
+
+  <!-- Right Panel: Key Reactions &amp; Exceptions -->
+  <rect x="516" y="52" width="224" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="533.0" y="60.0" width="190.0" height="24.0" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/><text x="628.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4F46E5">PHẢN ỨNG TRỌNG TÂM</text>
+
+  <rect x="528" y="94" width="200" height="72" rx="8" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="628" y="112" text-anchor="middle" font-size="11" font-weight="800" fill="#1D4ED8">1. Đẩy Halogen yếu hơn</text>
+  <text x="628" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Cl₂ + 2NaBr → 2NaCl + Br₂</text>
+  <text x="628" y="147" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Br₂ + 2NaI → 2NaBr + I₂</text>
+  <text x="628" y="161" text-anchor="middle" font-size="9.5" font-weight="700" fill="#E11D48">(F₂ bốc cháy với H₂O, không đẩy)</text>
+
+  <rect x="528" y="174" width="200" height="74" rx="8" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.2"/>
+  <text x="628" y="192" text-anchor="middle" font-size="11" font-weight="800" fill="#0F766E">2. Nước Javel &amp; Tẩy trắng</text>
+  <text x="628" y="210" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">Cl₂ + 2NaOH → NaCl + NaClO</text>
+  <text x="628" y="226" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">+ H₂O (tự oxi hóa – khử)</text>
+  <text x="628" y="241" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065F46">HClO có tính oxi hóa &amp; sát khuẩn</text>
+
+  <rect x="528" y="256" width="200" height="78" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/>
+  <text x="628" y="274" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">3. Tính đặc biệt của HF &amp; I⁻</text>
+  <text x="628" y="292" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">• HF ăn mòn thủy tinh (SiO₂):</text>
+  <text x="628" y="308" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F1E5C">SiO₂ + 4HF → SiF₄↑ + 2H₂O</text>
+  <text x="628" y="326" text-anchor="middle" font-size="10" font-weight="700" fill="#E11D48">• Tính khử: F⁻ &lt; Cl⁻ &lt; Br⁻ &lt; I⁻</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Từ F₂→I₂: màu đậm dần · t°sôi tăng · oxi hóa giảm · acid HX tăng · AgCl trắng, AgBr vàng nhạt, AgI vàng đậm</text>
+</svg>

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 11</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">CÂN BẰNG HÓA HỌC &amp; NGUYÊN LÍ CHUYỂN DỊCH CÂN BẰNG LE CHATELIER</text>
+  
+  <!-- Left Panel: Đồ thị Cân bằng động -->
+  <rect x="20" y="52" width="336" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="35.0" y="60.0" width="306.0" height="24.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/><text x="188.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">1. TRẠNG THÁI CÂN BẰNG ĐỘNG (v_t = v_n)</text>
+
+  <!-- Equilibrium zone tint -->
+  <rect x="214.8" y="106" width="119.2" height="168" fill="#ECFDF5" fill-opacity="0.55"/>
+  <text x="274.4" y="124" text-anchor="middle" font-size="11" font-weight="800" fill="#065F46">Cân bằng động</text>
+  <text x="274.4" y="139" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">v_t = v_n &gt; 0</text>
+  <text x="274.4" y="153" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">(nồng độ không đổi)</text>
+
+  <!-- Axes -->
+  <line x1="58.0" y1="274.0" x2="344.0" y2="274.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="58.0" y1="274.0" x2="58.0" y2="98.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="342" y="292" text-anchor="end" font-size="11.5" font-weight="700" fill="#334155">Thời gian t</text>
+  <text x="32" y="110" font-size="11.5" font-weight="700" fill="#334155">v</text>
+
+  <!-- Dashed guides at t_cb -->
+  <line x1="214.8" y1="106" x2="214.8" y2="274" stroke="#059669" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="214.8" y="291" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">t_cb</text>
+  <text x="48" y="206.0" text-anchor="end" font-size="10.5" font-weight="700" fill="#065F46">v_cb</text>
+
+  <!-- Curves -->
+  <path d="M 58.0 128.4 L 61.0 131.5 L 64.1 134.6 L 67.1 137.5 L 70.2 140.4 L 73.2 143.2 L 76.3 146.0 L 79.3 148.7 L 82.4 151.3 L 85.4 153.8 L 88.5 156.3 L 91.5 158.7 L 94.6 161.0 L 97.6 163.2 L 100.7 165.4 L 103.7 167.5 L 106.8 169.6 L 109.8 171.6 L 112.9 173.5 L 115.9 175.3 L 119.0 177.1 L 122.0 178.8 L 125.1 180.4 L 128.1 182.0 L 131.2 183.5 L 134.2 185.0 L 137.3 186.4 L 140.3 187.7 L 143.4 188.9 L 146.4 190.1 L 149.5 191.3 L 152.5 192.3 L 155.6 193.4 L 158.6 194.3 L 161.7 195.2 L 164.7 196.0 L 167.8 196.8 L 170.8 197.5 L 173.9 198.2 L 176.9 198.8 L 180.0 199.3 L 183.0 199.8 L 186.1 200.2 L 189.1 200.6 L 192.2 201.0 L 195.2 201.2 L 198.2 201.5 L 201.3 201.7 L 204.3 201.8 L 207.4 201.9 L 210.4 202.0 L 213.5 202.0 L 216.5 202.0 L 219.6 202.0 L 222.6 202.0 L 225.7 202.0 L 228.7 202.0 L 231.8 202.0 L 234.8 202.0 L 237.9 202.0 L 240.9 202.0 L 244.0 202.0 L 247.0 202.0 L 250.1 202.0 L 253.1 202.0 L 256.2 202.0 L 259.2 202.0 L 262.3 202.0 L 265.3 202.0 L 268.4 202.0 L 271.4 202.0 L 274.5 202.0 L 277.5 202.0 L 280.6 202.0 L 283.6 202.0 L 286.7 202.0 L 289.7 202.0 L 292.8 202.0 L 295.8 202.0 L 298.9 202.0 L 301.9 202.0 L 305.0 202.0 L 308.0 202.0 L 311.1 202.0 L 314.1 202.0 L 317.2 202.0 L 320.2 202.0 L 323.3 202.0 L 326.3 202.0 L 329.4 202.0 L 332.4 202.0" fill="none" stroke="#2563EB" stroke-width="3"/>
+  <path d="M 58.0 274.0 L 61.0 271.0 L 64.1 268.0 L 67.1 265.1 L 70.2 262.3 L 73.2 259.5 L 76.3 256.8 L 79.3 254.2 L 82.4 251.6 L 85.4 249.2 L 88.5 246.7 L 91.5 244.4 L 94.6 242.1 L 97.6 239.9 L 100.7 237.8 L 103.7 235.7 L 106.8 233.7 L 109.8 231.8 L 112.9 229.9 L 115.9 228.1 L 119.0 226.4 L 122.0 224.7 L 125.1 223.1 L 128.1 221.5 L 131.2 220.1 L 134.2 218.6 L 137.3 217.3 L 140.3 216.0 L 143.4 214.8 L 146.4 213.6 L 149.5 212.5 L 152.5 211.4 L 155.6 210.5 L 158.6 209.5 L 161.7 208.7 L 164.7 207.8 L 167.8 207.1 L 170.8 206.4 L 173.9 205.8 L 176.9 205.2 L 180.0 204.6 L 183.0 204.2 L 186.1 203.7 L 189.1 203.3 L 192.2 203.0 L 195.2 202.7 L 198.2 202.5 L 201.3 202.3 L 204.3 202.2 L 207.4 202.1 L 210.4 202.0 L 213.5 202.0 L 216.5 202.0 L 219.6 202.0 L 222.6 202.0 L 225.7 202.0 L 228.7 202.0 L 231.8 202.0 L 234.8 202.0 L 237.9 202.0 L 240.9 202.0 L 244.0 202.0 L 247.0 202.0 L 250.1 202.0 L 253.1 202.0 L 256.2 202.0 L 259.2 202.0 L 262.3 202.0 L 265.3 202.0 L 268.4 202.0 L 271.4 202.0 L 274.5 202.0 L 277.5 202.0 L 280.6 202.0 L 283.6 202.0 L 286.7 202.0 L 289.7 202.0 L 292.8 202.0 L 295.8 202.0 L 298.9 202.0 L 301.9 202.0 L 305.0 202.0 L 308.0 202.0 L 311.1 202.0 L 314.1 202.0 L 317.2 202.0 L 320.2 202.0 L 323.3 202.0 L 326.3 202.0 L 329.4 202.0 L 332.4 202.0" fill="none" stroke="#E11D48" stroke-width="3"/>
+  <circle cx="214.8" cy="202.0" r="5.2" fill="#059669" stroke="#FFFFFF" stroke-width="1.8"/>
+
+  <text x="116" y="138" font-size="11.5" font-weight="800" fill="#2563EB">v_thuận (giảm)</text>
+  <text x="116" y="256" font-size="11.5" font-weight="800" fill="#E11D48">v_nghịch (tăng)</text>
+
+  <!-- KC Box -->
+  <rect x="32" y="302" width="312" height="34" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="188" y="323" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F1E5C">K_C = [C]ᶜ[D]ᵈ / ([A]ᵃ[B]ᵇ)  (chỉ phụ thuộc T°)</text>
+
+  <!-- Right Panel: Bảng Nguyên lí Le Chatelier -->
+  <rect x="368" y="52" width="372" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="389.0" y="60.0" width="330.0" height="24.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/><text x="554.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">2. NGUYÊN LÍ CHUYỂN DỊCH LE CHATELIER</text>
+
+  <text x="554" y="102" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">Xét hệ:  aA(g) + bB(g)  ⇌  cC(g) + dD(g)   (ΔᵣH°)</text>
+
+  <!-- Table header -->
+  <rect x="380" y="112" width="348" height="26" rx="6" fill="#0F1E5C"/>
+  <text x="436" y="129" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Yếu tố tác động</text>
+  <text x="614" y="129" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Chiều chuyển dịch cân bằng (chống lại)</text>
+
+  <!-- Row 1: Nồng độ C -->
+  <rect x="380" y="142" width="348" height="44" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="436" y="160" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1D4ED8">Nồng độ (C)</text>
+  <text x="436" y="176" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">(chất khí / dd)</text>
+  <line x1="494" y1="146" x2="494" y2="182" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="504" y="160" font-size="11" font-weight="700" fill="#0F172A">• Tăng [chất đầu] → Chiều THUẬN</text>
+  <text x="504" y="177" font-size="11" font-weight="700" fill="#0F172A">• Tăng [sản phẩm] → Chiều NGHỊCH</text>
+
+  <!-- Row 2: Áp suất P -->
+  <rect x="380" y="192" width="348" height="44" rx="6" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+  <text x="436" y="210" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F766E">Áp suất (P)</text>
+  <text x="436" y="226" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">(chỉ hệ có khí)</text>
+  <line x1="494" y1="196" x2="494" y2="232" stroke="#99F6E4" stroke-width="1"/>
+  <text x="502" y="210" font-size="10.5" font-weight="700" fill="#0F172A">• Tăng P → Chiều GIẢM tổng mol khí</text>
+  <text x="502" y="227" font-size="10" font-weight="700" fill="#0F172A">• Giảm P → TĂNG tổng mol khí (Δn=0: ko đổi)</text>
+
+  <!-- Row 3: Nhiệt độ T -->
+  <rect x="380" y="242" width="348" height="44" rx="6" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+  <text x="436" y="260" text-anchor="middle" font-size="11.5" font-weight="800" fill="#BE123C">Nhiệt độ (T°)</text>
+  <text x="436" y="276" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">(đổi cả K_C)</text>
+  <line x1="494" y1="246" x2="494" y2="282" stroke="#FECDD3" stroke-width="1"/>
+  <text x="504" y="260" font-size="11" font-weight="700" fill="#BE123C">• Tăng T° → Chiều THU NHIỆT (ΔH &gt; 0)</text>
+  <text x="504" y="277" font-size="11" font-weight="700" fill="#1D4ED8">• Giảm T° → Chiều TỎA NHIỆT (ΔH &lt; 0)</text>
+
+  <!-- Row 4: Chất xúc tác -->
+  <rect x="380" y="292" width="348" height="42" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/>
+  <text x="436" y="317" text-anchor="middle" font-size="11.5" font-weight="800" fill="#B45309">Xúc tác</text>
+  <line x1="494" y1="296" x2="494" y2="330" stroke="#FDE68A" stroke-width="1"/>
+  <text x="504" y="310" font-size="11" font-weight="800" fill="#B45309">KHÔNG làm chuyển dịch cân bằng!</text>
+  <text x="502" y="326" font-size="10" font-weight="600" fill="#334155">(Tăng đều v_t &amp; v_n ⇒ đạt CB nhanh hơn)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Tăng T → chiều Thu · Tăng P → giảm mol khí · Chất rắn không ghi vào K_C · Xúc tác không dịch chuyển CB</text>
+</svg>

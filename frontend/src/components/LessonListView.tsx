@@ -12,6 +12,7 @@ import {
   FileText,
   Flame,
   FlaskConical,
+  Image as ImageIcon,
   Layers,
   MoreHorizontal,
   Pencil,
@@ -98,7 +99,7 @@ const DIFFICULTY_OPTIONS: { id: StudyDifficulty; label: string }[] = [
 
 function getSimBadge(simType: SimType): { label: string; is3D: boolean } | null {
   if (simType === "none") return null;
-  if (simType === "geometry_3d") return { label: "3D", is3D: true };
+  if (simType === "geometry_3d") return { label: "Lab 3D", is3D: true };
   if (
     simType === "spring_pendulum" ||
     simType === "wave_interference" ||
@@ -106,26 +107,85 @@ function getSimBadge(simType: SimType): { label: string; is3D: boolean } | null 
     simType === "electric_field" ||
     simType === "dc_circuit"
   ) {
-    return { label: "2D + 3D", is3D: true };
+    return { label: "Lab 2D/3D", is3D: true };
   }
-  return { label: "2D", is3D: false };
+  return { label: "Lab 2D", is3D: false };
+}
+
+function truncateCleanPill(text: string, maxLen = 18): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen);
+  const lastSpace = slice.lastIndexOf(" ");
+  if (lastSpace >= 6) {
+    return `${slice.slice(0, lastSpace)}…`;
+  }
+  return `${slice.trim()}…`;
 }
 
 function getChapterParts(rawTitle: string): { prefix: string; mainTitle: string; shortPill: string } {
-  const match = rawTitle.match(/^(Chương\s+[IVX0-9]+|Chủ đề\s+[0-9]+)\s*[:.\-–]\s*(.+)$/i);
-  if (!match) {
+  const title = rawTitle.trim();
+
+  // 1. "Chuyên đề lựa chọn 11.1: ..." or "Chuyên đề lựa chọn: ..."
+  const electiveColonMatch = title.match(/^(Chuyên đề lựa chọn(?:\s+[0-9]+(?:\.[0-9]+)?)?)\s*[:.\-–—]\s*(.+)$/i);
+  if (electiveColonMatch) {
+    const prefix = electiveColonMatch[1].trim();
+    const numMatch = prefix.match(/([0-9]+(?:\.[0-9]+)?)$/);
     return {
-      prefix: "Chuyên đề",
-      mainTitle: rawTitle,
-      shortPill: rawTitle.slice(0, 12),
+      prefix,
+      mainTitle: electiveColonMatch[2].trim(),
+      shortPill: numMatch ? `CĐLC ${numMatch[1]}` : "CĐ lựa chọn",
     };
   }
-  const romanMatch = match[1].match(/([IVX0-9]+)$/i);
-  const tag = romanMatch ? `C.${romanMatch[1].toUpperCase()}` : match[1];
+
+  // 2. "Chuyên đề lựa chọn Toán 10" (no colon)
+  if (/^Chuyên đề lựa chọn\b/i.test(title)) {
+    const numMatch = title.match(/([0-9]+\.[0-9]+)/);
+    return {
+      prefix: "Chuyên đề lựa chọn",
+      mainTitle: title,
+      shortPill: numMatch ? `CĐLC ${numMatch[1]}` : "CĐ lựa chọn",
+    };
+  }
+
+  // 3. "Chương I: ...", "Chương I & II: ...", "Chương 1 & 2: ..."
+  const chuongMatch = title.match(
+    /^(Chương\s+[IVX0-9]+(?:\s*[&–\-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
+  );
+  if (chuongMatch) {
+    const prefix = chuongMatch[1].trim();
+    const numPart = prefix
+      .replace(/^Chương\s+/i, "")
+      .replace(/\s*[&–\-]\s*/g, "–")
+      .toUpperCase();
+    return {
+      prefix,
+      mainTitle: chuongMatch[2].trim(),
+      shortPill: `C.${numPart}`,
+    };
+  }
+
+  // 4. "Chủ đề 1: ...", "Chủ đề 1 & 2: ...", "Chuyên đề 1: ..."
+  const topicMatch = title.match(
+    /^((?:Chủ đề|Chuyên đề)\s+[IVX0-9]+(?:\s*[&–\-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
+  );
+  if (topicMatch) {
+    const prefix = topicMatch[1].trim();
+    const numPart = prefix
+      .replace(/^(?:Chủ đề|Chuyên đề)\s+/i, "")
+      .replace(/\s*[&–\-]\s*/g, "–")
+      .toUpperCase();
+    return {
+      prefix,
+      mainTitle: topicMatch[2].trim(),
+      shortPill: `CĐ ${numPart}`,
+    };
+  }
+
   return {
-    prefix: match[1],
-    mainTitle: match[2].trim(),
-    shortPill: tag,
+    prefix: "Chuyên đề",
+    mainTitle: title,
+    shortPill: truncateCleanPill(title),
   };
 }
 
@@ -198,6 +258,7 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
   const chapterGroups = useMemo(() => {
     const groups: {
       key: string;
+      grade: number;
       title: string;
       subtitle: string;
       prefix: string;
@@ -218,6 +279,7 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
         map.set(groupKey, groups.length);
         groups.push({
           key: groupKey,
+          grade: lesson.grade,
           title: lesson.chapter,
           subtitle: sub,
           prefix: parts.prefix,
@@ -517,40 +579,42 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
         <div className="grid lg:grid-cols-12 gap-5 items-start">
           {/* LEFT 4 COLS: CHAPTER SPOTLIGHT CARD + QUICK CHAPTER SWITCHER */}
           {activeGroup && (
-            <aside className="lg:col-span-4 lg:sticky lg:top-20 rounded-[24px] bg-gradient-to-b from-white via-[#F5F7FF] to-[#E8EEFF] border border-white shadow-[0_12px_32px_rgba(49,62,130,0.08)] p-5 space-y-4">
+            <aside className="lg:col-span-4 lg:sticky lg:top-20 rounded-[24px] bg-gradient-to-b from-[#F8FAFF] via-[#F2F6FF] to-[#E8EEFF] border border-white shadow-[0_12px_32px_rgba(49,62,130,0.08)] p-5 space-y-4">
               {/* Top Grade-Book Pill + Quick Chapter Selector */}
               <div className="flex flex-col items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-indigo-100 text-xs font-bold text-indigo-800 shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-indigo-200/80 text-xs font-bold text-indigo-800 shadow-2xs">
                   <SlidersHorizontal className="w-3 h-3 text-indigo-500" />
                   {activeGroup.subtitle}
                 </span>
 
                 {chapterGroups.length > 1 && (
-                  <div className="flex flex-wrap items-center justify-center gap-1">
+                  <div className="w-full rounded-2xl bg-indigo-50/75 border border-indigo-100/90 p-2 flex flex-wrap items-center justify-center gap-1.5">
                     {chapterGroups.map((grp) => {
                       const isSel =
                         selectedChapterKey !== "all" && activeGroup.key === grp.key;
+                      const pillLabel =
+                        grade === "all" ? `L${grp.grade} · ${grp.shortPill}` : grp.shortPill;
                       return (
                         <button
                           key={grp.key}
                           type="button"
                           onClick={() => setSelectedChapterKey(grp.key)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all ${isSel
-                              ? "bg-gradient-to-r from-[#3B82F6] to-[#6366F1] text-white shadow-sm"
-                              : "bg-white/90 text-slate-600 border border-indigo-100 hover:text-indigo-700"
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition-all ${isSel
+                              ? "bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white border-indigo-600/80 shadow-[0_4px_12px_rgba(37,99,235,0.28)]"
+                              : "bg-white text-[#0F2152] border-indigo-200/85 shadow-2xs hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300"
                             }`}
-                          title={grp.title}
+                          title={`Lớp ${grp.grade} · ${grp.title}`}
                         >
-                          {grp.shortPill}
+                          {pillLabel}
                         </button>
                       );
                     })}
                     <button
                       type="button"
                       onClick={() => setSelectedChapterKey("all")}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all ${selectedChapterKey === "all"
-                          ? "bg-slate-900 text-white shadow-sm"
-                          : "bg-white/90 text-slate-600 border border-indigo-100 hover:text-slate-900"
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition-all ${selectedChapterKey === "all"
+                          ? "bg-[#0F2152] text-white border-[#0F2152] shadow-sm"
+                          : "bg-white text-[#0F2152] border-indigo-200/85 shadow-2xs hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300"
                         }`}
                     >
                       Tất cả
@@ -567,14 +631,14 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
               {/* Chapter Heading & Progress Bar */}
               <div className="text-center space-y-2">
                 <div className="text-sm font-bold text-indigo-700">{activeGroup.prefix}</div>
-                <h3 className="font-display text-2xl font-extrabold text-slate-900 leading-tight">
+                <h3 className="font-display text-2xl font-extrabold text-[#0F2152] leading-tight">
                   {activeGroup.mainTitle}
                 </h3>
 
                 <div className="space-y-1.5 pt-1">
                   <div className="h-2.5 w-full rounded-full bg-indigo-100 overflow-hidden p-0.5">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#3B82F6] to-[#6366F1] transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-[#2563EB] to-[#4F46E5] transition-all duration-300"
                       style={{ width: `${Math.max(8, spotlightPct)}%` }}
                     />
                   </div>
@@ -611,6 +675,11 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
                       <span className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
                         <Layers className="w-4 h-4" />
                       </span>
+                      {grade === "all" && (
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[10.5px] font-extrabold text-indigo-700 shrink-0">
+                          Lớp {group.grade}
+                        </span>
+                      )}
                       <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
                         {group.title}
                       </h3>
@@ -691,19 +760,25 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
                               </div>
 
                               <div className="min-w-0 flex-1 space-y-0.5">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <h4 className="font-display text-[14px] sm:text-[14.5px] font-bold text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <h4 className="font-display text-[14px] sm:text-[14.5px] font-bold text-[#0F2152] group-hover:text-indigo-700 transition-colors line-clamp-1">
                                     {lesson.title}
                                   </h4>
                                   {badge && (
                                     <span
                                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${badge.is3D
-                                          ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                          : "bg-sky-50 text-sky-700 border-sky-200"
+                                          ? "bg-indigo-50 text-indigo-700 border-indigo-200/90"
+                                          : "bg-sky-50 text-sky-700 border-sky-200/90"
                                         }`}
                                     >
                                       {badge.is3D ? <Box className="w-2.5 h-2.5" /> : <Layers className="w-2.5 h-2.5" />}
                                       {badge.label}
+                                    </span>
+                                  )}
+                                  {studyMode === "theory" && (lesson.subject_id === "math" || !badge) && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-teal-50/90 text-teal-700 border-teal-200/80 text-[10px] font-bold shrink-0">
+                                      <ImageIcon className="w-2.5 h-2.5" />
+                                      Sơ đồ trực quan
                                     </span>
                                   )}
                                   {lesson.is_completed && (

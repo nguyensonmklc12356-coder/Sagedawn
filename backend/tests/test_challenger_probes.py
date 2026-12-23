@@ -244,7 +244,7 @@ def test_alembic_upgrade_then_seed_with_auto_create_tables_false(
     assert check_proc.returncode == 0, check_proc.stderr
     counts = [int(x) for x in check_proc.stdout.strip().split()]
     assert counts[0] == 3
-    assert counts[1] == 80
+    assert counts[1] == 97
     assert counts[2] >= 9
     assert counts[3] >= 150
 

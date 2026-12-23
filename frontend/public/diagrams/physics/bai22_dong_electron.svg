@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="640" height="340" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="80" y1="36" x2="80" y2="288"/><line x1="160" y1="36" x2="160" y2="288"/>
+    <line x1="240" y1="36" x2="240" y2="288"/><line x1="320" y1="36" x2="320" y2="288"/>
+    <line x1="400" y1="36" x2="400" y2="288"/><line x1="480" y1="36" x2="480" y2="288"/>
+    <line x1="560" y1="36" x2="560" y2="288"/>
+    <line x1="24" y1="72" x2="616" y2="72"/><line x1="24" y1="126" x2="616" y2="126"/>
+    <line x1="24" y1="180" x2="616" y2="180"/><line x1="24" y1="234" x2="616" y2="234"/>
+  </g>
+  <rect x="18" y="10" width="604" height="28" rx="8" fill="#EFF6FF"/>
+  <text x="320" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">MÔ HÌNH VI MÔ DÒNG ĐIỆN TRONG DÂY KIM LOẠI (I = S·n·v·|e|)</text>
+  
+        <rect x="68" y="84" width="504" height="136" rx="16" fill="#FFF7ED" stroke="#EA580C" stroke-width="3"/>
+        <rect x="52" y="82" width="18" height="140" rx="4" fill="#EF4444"/><text x="61" y="158" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">+</text>
+        <rect x="570" y="82" width="18" height="140" rx="4" fill="#2563EB"/><text x="579" y="158" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">−</text>
+        <g>
+          <circle cx="140" cy="120" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="140" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="240" cy="120" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="240" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="340" cy="120" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="340" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="440" cy="120" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="440" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="520" cy="120" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="520" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="140" cy="184" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="140" y="189" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="240" cy="184" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="240" y="189" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="340" cy="184" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="340" y="189" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="440" cy="184" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="440" y="189" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+          <circle cx="520" cy="184" r="14" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><text x="520" y="189" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">+</text>
+        </g>
+        <g fill="#2563EB">
+          <circle cx="190" cy="152" r="9"/><circle cx="290" cy="146" r="9"/><circle cx="390" cy="158" r="9"/><circle cx="485" cy="148" r="9"/>
+        </g>
+        <text x="320" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">Chiều quy ước dòng điện I &amp; Điện trường E →</text>
+        <text x="320" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">← Electron tự do (e⁻) dịch chuyển ngược chiều điện trường với vận tốc trôi v</text>
+        
+  <rect x="18" y="296" width="604" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="320" y="317" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">I = Δq/Δt = S·n·v·|e|   |   1 mAh = 3,6 C   |   Số electron N = (I·t)/|e|</text>
+</svg>

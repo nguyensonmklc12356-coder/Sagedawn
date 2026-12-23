@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 12</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">TÍNH LƯỠNG TÍNH AMINO ACID, LIÊN KẾT PEPTIDE &amp; PHẢN ỨNG BIURET</text>
+  
+  <!-- Left Panel: Tính lưỡng tính Amino Acid (Glycine theo pH) -->
+  <rect x="20" y="52" width="356" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="38.0" y="60.0" width="320.0" height="24.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/><text x="198.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">1. TÍNH LƯỠNG TÍNH AMINO ACID (THEO pH)</text>
+
+  <!-- Center Zwitterion (pH ≈ pI ≈ 6) -->
+  <rect x="64" y="172" width="268" height="58" rx="9" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <text x="198" y="191" text-anchor="middle" font-size="11" font-weight="800" fill="#065F46">DẠNG ION LƯỠNG CỰC (pH ≈ pI ≈ 6)</text>
+  <text x="198" y="213" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0F1E5C">⁺H₃N — CH₂ — COO⁻</text>
+  <text x="198" y="226" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">Tổng điện tích = 0 (không dịch chuyển trong điện trường)</text>
+
+  <!-- Up to Acidic form (pH thấp) -->
+  <line x1="198.0" y1="172.0" x2="198.0" y2="148.0" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+  <text x="242" y="164" font-size="10.5" font-weight="800" fill="#E11D48">+ H⁺ (pH &lt; pI)</text>
+  <rect x="52" y="96" width="292" height="50" rx="8" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.6"/>
+  <text x="198" y="114" text-anchor="middle" font-size="11" font-weight="800" fill="#BE123C">Môi trường ACID (dạng Cation +1)</text>
+  <text x="198" y="134" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">⁺H₃N — CH₂ — COOH   (di chuyển về Cực Âm)</text>
+
+  <!-- Down to Basic form (pH cao) -->
+  <line x1="198.0" y1="230.0" x2="198.0" y2="256.0" stroke="#2563EB" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <text x="242" y="248" font-size="10.5" font-weight="800" fill="#2563EB">+ OH⁻ (pH &gt; pI)</text>
+  <rect x="52" y="258" width="292" height="50" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="198" y="276" text-anchor="middle" font-size="11" font-weight="800" fill="#1D4ED8">Môi trường BASE (dạng Anion −1)</text>
+  <text x="198" y="296" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">H₂N — CH₂ — COO⁻   (di chuyển về Cực Dương)</text>
+
+  <text x="198" y="330" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">Đổi màu quỳ: Gly/Ala/Val (ko đổi) · Lys (xanh) · Glu (đỏ)</text>
+
+  <!-- Right-Top Panel: Liên kết Peptide (-CO-NH-) -->
+  <rect x="388" y="52" width="352" height="156" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+  <rect x="433.0" y="60.0" width="262.0" height="24.0" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/><text x="564.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4F46E5">2. LIÊN KẾT PEPTIDE (–CO–NH–)</text>
+
+  <text x="564" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Ngưng tụ các α-amino acid (loại H₂O giữa –COOH và –NH₂):</text>
+
+  <!-- Peptide chain visual with highlighted -CO-NH- box -->
+  <rect x="402" y="114" width="324" height="52" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="454" y="144" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1D4ED8">H₂N–CH(R₁)–</text>
+  <rect x="504" y="122" width="76" height="34" rx="6" fill="#FFE4E6" stroke="#E11D48" stroke-width="2"/>
+  <text x="542" y="144" text-anchor="middle" font-size="13" font-weight="800" fill="#BE123C">CO–NH</text>
+  <text x="652" y="144" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065F46">–CH(R₂)–COOH</text>
+
+  <!-- N-term &amp; C-term annotations -->
+  <text x="444" y="182" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">← Đầu N (–NH₂)</text>
+  <text x="542" y="182" text-anchor="middle" font-size="10.5" font-weight="800" fill="#E11D48">Liên kết Peptide</text>
+  <text x="668" y="182" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065F46">Đầu C (–COOH) →</text>
+  <text x="564" y="199" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Chuỗi k gốc α-amino acid có đúng (k − 1) liên kết peptide</text>
+
+  <!-- Right-Bottom Panel: Phản ứng màu Biuret -->
+  <rect x="388" y="218" width="352" height="128" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6"/>
+  <rect x="404.0" y="226.5" width="320.0" height="23.0" rx="6" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.2"/><text x="564.0" y="241.9" text-anchor="middle" font-size="11.2" font-weight="700" fill="#7C3AED">3. PHẢN ỨNG MÀU BIURET (NHẬN BIẾT PEPTIDE)</text>
+
+  <!-- Visual test tube / beaker comparison -->
+  <rect x="404" y="258" width="136" height="76" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="472" y="276" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">Dipeptide (1 LK)</text>
+  <text x="472" y="294" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">VD: Gly–Ala</text>
+  <rect x="424" y="303" width="96" height="22" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+  <text x="472" y="318" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">KHÔNG tạo màu tím</text>
+
+  <rect x="552" y="258" width="174" height="76" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="639" y="276" text-anchor="middle" font-size="11" font-weight="800" fill="#7C3AED">Tripeptide trở lên / Protein</text>
+  <text x="639" y="293" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">(≥ 2 LK peptide) + Cu(OH)₂/OH⁻</text>
+  <rect x="572" y="302" width="134" height="24" rx="5" fill="#7C3AED"/>
+  <text x="639" y="318" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">★ PHỨC MÀU TÍM ĐẶC TRƯNG</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Amino acid tồn tại ion lưỡng cực (rắn, t°nc cao) · Biuret phân biệt Tripeptide/Protein với Dipeptide &amp; Amino acid</text>
+</svg>

@@ -293,7 +293,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
               aria-label="Lọc theo chương"
               value={selectedChapter}
               onChange={(e) => setSelectedChapter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 w-full sm:w-auto max-w-full sm:max-w-xs min-w-0"
+              className="px-3 py-1.5 rounded-xl border border-indigo-100 bg-white text-xs font-bold text-[#0F2152] focus:outline-none focus:ring-2 focus:ring-indigo-300 w-full sm:w-auto max-w-full sm:max-w-xs min-w-0"
             >
               <option value="all">Tất cả chương ({chapters.length})</option>
               {chapters.map((ch) => (
@@ -314,14 +314,27 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
           ))}
         </div>
       ) : filteredLessons.length === 0 ? (
-        <div className="glass-card-3d rounded-3xl p-10 text-center space-y-2">
+        <div className="glass-card-3d rounded-3xl p-10 text-center space-y-3">
           <Trophy className="w-10 h-10 text-amber-400 mx-auto" />
-          <div className="font-display font-bold text-lg text-slate-800">
+          <div className="font-display font-extrabold text-lg text-[#0F2152]">
             Không tìm thấy bài tập phù hợp
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-600">
             Thử đổi bộ lọc khối lớp, chương hoặc xóa từ khóa tìm kiếm.
           </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedChapter("all");
+              setStatusFilter("all");
+              setDifficulty("all");
+              onGradeChange("all");
+              onSearchChange("");
+            }}
+            className="btn-3d-primary px-4 py-2 rounded-full bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white text-xs font-bold"
+          >
+            Đặt lại bộ lọc
+          </button>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -332,7 +345,7 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
             >
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-700 truncate max-w-[75%]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[11px] font-bold text-indigo-700 truncate max-w-[75%]">
                     Lớp {lesson.grade} · {lesson.chapter}
                   </span>
                   {lesson.is_completed ? (
@@ -341,13 +354,13 @@ export const PracticeHubView: React.FC<PracticeHubViewProps> = ({
                       Đã xong
                     </span>
                   ) : (
-                    <span className="font-mono-num text-[11px] font-bold text-slate-400">
+                    <span className="font-mono-num text-[11px] font-bold text-slate-500">
                       #{String(idx + 1).padStart(2, "0")}
                     </span>
                   )}
                 </div>
 
-                <h3 className="font-display font-extrabold text-[15px] text-slate-900 line-clamp-2 leading-snug">
+                <h3 className="font-display font-extrabold text-[15px] text-[#0F2152] line-clamp-2 leading-snug">
                   {lesson.title}
                 </h3>
 

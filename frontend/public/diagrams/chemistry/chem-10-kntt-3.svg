@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 10</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">SƠ ĐỒ THĂNG BẰNG ELECTRON &amp; GIẢN ĐỒ ENTHALPY (ΔᵣH°)</text>
+  
+  <!-- Left Panel: Thăng bằng electron -->
+  <rect x="20" y="52" width="352" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="37.0" y="60.0" width="318.0" height="24.0" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/><text x="196.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4F46E5">1. CÂN BẰNG OXI HÓA – KHỬ (THĂNG BẰNG e)</text>
+
+  <!-- Balanced Reaction Display -->
+  <rect x="32" y="96" width="328" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="196" y="136" text-anchor="middle" font-size="14" font-weight="800" fill="#0F1E5C">Cu + 4HNO₃ → Cu(NO₃)₂ + 2NO₂↑ + 2H₂O</text>
+  <!-- Oxidation numbers above -->
+  <text x="65" y="114" text-anchor="middle" font-size="11.5" font-weight="800" fill="#E11D48">0</text>
+  <text x="119" y="114" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2563EB">+5</text>
+  <text x="180" y="114" text-anchor="middle" font-size="11.5" font-weight="800" fill="#E11D48">+2</text>
+  <text x="266" y="114" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2563EB">+4</text>
+
+  <!-- Half-reactions box -->
+  <rect x="32" y="164" width="328" height="106" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+  <!-- Oxidation row -->
+  <rect x="42" y="174" width="36" height="36" rx="6" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.5"/>
+  <text x="60" y="197" text-anchor="middle" font-size="13" font-weight="800" fill="#E11D48">× 1</text>
+  <text x="90" y="190" font-size="12.5" font-weight="800" fill="#E11D48">Cu⁰  →  Cu⁺² + 2e</text>
+  <text x="90" y="207" font-size="10.5" font-weight="700" fill="#475569">Cu: Chất khử (nhường e, số oxi hóa tăng)</text>
+
+  <!-- Reduction row -->
+  <rect x="42" y="222" width="36" height="36" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="60" y="245" text-anchor="middle" font-size="13" font-weight="800" fill="#2563EB">× 2</text>
+  <text x="90" y="238" font-size="12.5" font-weight="800" fill="#2563EB">N⁺⁵ + 1e  →  N⁺⁴</text>
+  <text x="90" y="255" font-size="10.5" font-weight="700" fill="#475569">HNO₃: Chất oxi hóa (nhận e, số oxi hóa giảm)</text>
+
+  <!-- Mnemonic strip -->
+  <rect x="32" y="280" width="328" height="54" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="196" y="300" text-anchor="middle" font-size="12" font-weight="800" fill="#065F46">Quy tắc vàng: "KHỬ CHO – O NHẬN"</text>
+  <text x="196" y="320" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F766E">∑e nhường = ∑e nhận  |  Khử tăng – O giảm</text>
+
+  <!-- Right Panel: Giản đồ Enthalpy -->
+  <rect x="384" y="52" width="356" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="409.0" y="60.0" width="306.0" height="24.0" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/><text x="562.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B45309">2. GIẢN ĐỒ BIẾN THIÊN ENTHALPY (ΔᵣH°)</text>
+
+  <!-- Sub-panel A: Exothermic (Tỏa nhiệt, ΔH < 0) -->
+  <rect x="396" y="96" width="160" height="238" rx="8" fill="#FFF1F2" fill-opacity="0.45" stroke="#FECDD3" stroke-width="1.2"/>
+  <text x="476" y="114" text-anchor="middle" font-size="11.5" font-weight="800" fill="#E11D48">TỎA NHIỆT (ΔᵣH &lt; 0)</text>
+  <!-- Y axis H -->
+  <line x1="416.0" y1="272.0" x2="416.0" y2="128.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="406" y="138" font-size="11" font-weight="700" fill="#334155">H</text>
+  <!-- Reactant level (high) -->
+  <line x1="428" y1="158" x2="480" y2="158" stroke="#0F1E5C" stroke-width="3"/>
+  <text x="454" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F1E5C">Chất đầu</text>
+  <!-- Product level (low) -->
+  <line x1="486" y1="244" x2="544" y2="244" stroke="#E11D48" stroke-width="3"/>
+  <text x="515" y="260" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E11D48">Sản phẩm</text>
+  <!-- Dashed connector &amp; Down arrow -->
+  <line x1="480" y1="158" x2="516" y2="158" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="508.0" y1="160.0" x2="508.0" y2="240.0" stroke="#E11D48" stroke-width="2.6" marker-end="url(#arr-rose)"/>
+  <text x="515" y="198" font-size="10.5" font-weight="800" fill="#E11D48">ΔH &lt; 0</text>
+  <text x="515" y="212" font-size="9.5" font-weight="700" fill="#BE123C">Tỏa nhiệt</text>
+  <text x="476" y="294" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">VD: Đốt cháy C, CH₄,</text>
+  <text x="476" y="310" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">CaO + H₂O (nóng lên)</text>
+  <text x="476" y="326" text-anchor="middle" font-size="10" font-weight="700" fill="#E11D48">H(SP) &lt; H(CĐ)</text>
+
+  <!-- Sub-panel B: Endothermic (Thu nhiệt, ΔH > 0) -->
+  <rect x="568" y="96" width="160" height="238" rx="8" fill="#EFF6FF" fill-opacity="0.55" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="648" y="114" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2563EB">THU NHIỆT (ΔᵣH &gt; 0)</text>
+  <!-- Y axis H -->
+  <line x1="588.0" y1="272.0" x2="588.0" y2="128.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="578" y="138" font-size="11" font-weight="700" fill="#334155">H</text>
+  <!-- Reactant level (low) -->
+  <line x1="600" y1="244" x2="652" y2="244" stroke="#0F1E5C" stroke-width="3"/>
+  <text x="626" y="260" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F1E5C">Chất đầu</text>
+  <!-- Product level (high) -->
+  <line x1="658" y1="158" x2="716" y2="158" stroke="#2563EB" stroke-width="3"/>
+  <text x="687" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB">Sản phẩm</text>
+  <!-- Dashed connector &amp; Up arrow -->
+  <line x1="652" y1="244" x2="688" y2="244" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="680.0" y1="242.0" x2="680.0" y2="162.0" stroke="#2563EB" stroke-width="2.6" marker-end="url(#arr-blue)"/>
+  <text x="687" y="198" font-size="10.5" font-weight="800" fill="#2563EB">ΔH &gt; 0</text>
+  <text x="687" y="212" font-size="9.5" font-weight="700" fill="#1D4ED8">Thu nhiệt</text>
+  <text x="648" y="294" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">VD: Nung vôi CaCO₃,</text>
+  <text x="648" y="310" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">hòa tan NH₄NO₃ (lạnh)</text>
+  <text x="648" y="326" text-anchor="middle" font-size="10" font-weight="700" fill="#2563EB">H(SP) &gt; H(CĐ)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Phản ứng tỏa nhiệt (ΔᵣH° &lt; 0) thường tự diễn ra thuận lợi hơn phản ứng thu nhiệt (ΔᵣH° &gt; 0)</text>
+</svg>

@@ -111,6 +111,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const streakDays = dashboard?.streak?.current_streak ?? 0;
   const overview = dashboard?.overview;
+  const totalLessons =
+    overview?.total_lessons && overview.total_lessons > 0 ? overview.total_lessons : 97;
   const unlockedBadges = (dashboard?.achievements ?? []).filter((b) => b.unlocked);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -274,7 +276,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
               <div className="space-y-1 pt-1 sm:pb-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900">
+                  <h1 className="font-display font-extrabold text-xl sm:text-2xl text-[#0F2152] tracking-tight">
                     {user ? user.full_name : "Chế độ Khách (Chưa đăng nhập)"}
                   </h1>
                   {user && (
@@ -320,16 +322,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {/* Mini Profile Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-200/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-5 border-t border-indigo-100/90">
             <div className="course-card-3d rounded-2xl p-3 flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                 <Flame className="w-5 h-5" />
               </div>
               <div>
-                <div className="font-mono-num font-extrabold text-base text-slate-900">
+                <div className="font-mono-num font-extrabold text-base text-[#0F2152]">
                   {streakDays} ngày
                 </div>
-                <div className="text-[11px] text-slate-500">Chuỗi học hiện tại</div>
+                <div className="text-[11px] font-medium text-slate-600">Chuỗi học hiện tại</div>
               </div>
             </div>
 
@@ -338,10 +340,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <Crown className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono-num font-extrabold text-base text-slate-900">
+                <div className="font-mono-num font-extrabold text-base text-[#0F2152] truncate">
                   {currentRankEntry ? `#${currentRankEntry.rank} · ${currentRankEntry.xp} XP` : "Chưa xếp hạng"}
                 </div>
-                <div className="text-[11px] text-slate-500">Bảng xếp hạng</div>
+                <div className="text-[11px] font-medium text-slate-600">Bảng xếp hạng</div>
               </div>
             </div>
 
@@ -350,10 +352,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono-num font-extrabold text-base text-slate-900">
-                  {overview?.total_completed_lessons ?? 0}/{overview?.total_lessons ?? 80}
+                <div className="font-mono-num font-extrabold text-base text-[#0F2152]">
+                  {overview?.total_completed_lessons ?? 0}/{totalLessons}
                 </div>
-                <div className="text-[11px] text-slate-500">Bài học hoàn thành</div>
+                <div className="text-[11px] font-medium text-slate-600">Bài học hoàn thành</div>
               </div>
             </div>
 
@@ -362,10 +364,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <Sparkles className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono-num font-extrabold text-base text-slate-900">
+                <div className="font-mono-num font-extrabold text-base text-[#0F2152]">
                   {unlockedBadges.length} huy hiệu
                 </div>
-                <div className="text-[11px] text-slate-500">Đã mở khóa</div>
+                <div className="text-[11px] font-medium text-slate-600">Đã mở khóa</div>
               </div>
             </div>
           </div>
@@ -377,7 +379,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <section className="glass-card-3d rounded-3xl p-5 sm:p-7 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
+              <h2 className="font-display font-extrabold text-lg text-[#0F2152] flex items-center gap-2">
                 <UserIcon className="w-5 h-5 text-indigo-600" />
                 Tùy chỉnh thông tin cá nhân
               </h2>
@@ -497,11 +499,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </form>
 
-          <div className="pt-4 border-t border-slate-200/80 grid sm:grid-cols-2 gap-3">
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/80 border border-slate-200/80 px-4 py-3">
+          <div className="pt-4 border-t border-indigo-100/90 grid sm:grid-cols-2 gap-3">
+            <div className="daylight-tile flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
               <div>
-                <div className="text-xs font-bold text-slate-800">Nhắc nhở chuỗi ngày học</div>
-                <div className="text-[11px] text-slate-500">Hiển thị thông báo giữ streak hằng ngày</div>
+                <div className="text-xs font-bold text-[#0F2152]">Nhắc nhở chuỗi ngày học</div>
+                <div className="text-[11px] text-slate-600">Hiển thị thông báo giữ streak hằng ngày</div>
               </div>
               <button
                 type="button"
@@ -526,10 +528,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/80 border border-slate-200/80 px-4 py-3">
+            <div className="daylight-tile flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
               <div>
-                <div className="text-xs font-bold text-slate-800">Chế độ đọc tập trung</div>
-                <div className="text-[11px] text-slate-500">Ưu tiên cỡ chữ thoáng khi học lý thuyết</div>
+                <div className="text-xs font-bold text-[#0F2152]">Chế độ đọc tập trung</div>
+                <div className="text-[11px] text-slate-600">Ưu tiên cỡ chữ thoáng khi học lý thuyết</div>
               </div>
               <button
                 type="button"
@@ -577,10 +579,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* AVATAR / BANNER PICKER MODAL */}
       {pickerKind && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 min-w-0">
+        <div className="fixed inset-0 z-50 bg-[#0F2152]/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 space-y-4 min-w-0 animate-slide-enter">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
+              <h3 className="font-display font-extrabold text-base sm:text-lg text-[#0F2152]">
                 {pickerKind === "avatar" ? "Chọn hoặc tải lên Avatar" : "Chọn hoặc tải lên Ảnh bìa"}
               </h3>
               <button

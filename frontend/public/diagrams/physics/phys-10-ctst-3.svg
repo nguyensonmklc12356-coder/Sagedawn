@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-orange" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#EA580C"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#94A3B8" stroke-width="1.6"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.26"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.55"/><stop offset="100%" stop-color="#0284C7" stop-opacity="0.40"/></linearGradient>
+    <linearGradient id="grad-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EA580C" stop-opacity="0.28"/><stop offset="100%" stop-color="#EA580C" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.24"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.22"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FACC15" stop-opacity="0.95"/><stop offset="60%" stop-color="#EA580C" stop-opacity="0.85"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.1"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="84" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="66" y="31" text-anchor="middle" font-size="11.8" font-weight="700" fill="#FFFFFF">VẬT LÍ 10</text>
+  <text x="428" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F1E5C">ĐỊNH LUẬT HOOKE (LÒ XO) &amp; ÁP SUẤT CHẤT LỎNG THEO ĐỘ SÂU</text>
+  
+  <!-- Left Panel: Hooke's Law -->
+  <rect x="20" y="52" width="366" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="69.0" y="59.0" width="268.0" height="22.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.1"/><text x="203.0" y="74.1" text-anchor="middle" font-size="11.6" font-weight="700" fill="#2563EB">1. ĐỊNH LUẬT HOOKE: F_đh = k·|Δl|</text>
+
+  <!-- Ceiling bar -->
+  <rect x="34" y="88.0" width="160" height="8" fill="url(#hatch-slate)" stroke="#475569" stroke-width="1.2"/>
+  <!-- Natural length guide -->
+  <line x1="36" y1="176.0" x2="196" y2="176.0" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <!-- Spring 1: Natural -->
+  <path d="M 56.0 96.0 L 56.0 106.0 L 65.0 110.3 L 47.0 114.6 L 65.0 118.9 L 47.0 123.1 L 65.0 127.4 L 47.0 131.7 L 65.0 136.0 L 47.0 140.3 L 65.0 144.6 L 47.0 148.9 L 65.0 153.1 L 47.0 157.4 L 65.0 161.7 L 47.0 166.0 L 56.0 166.0 L 56.0 176.0" fill="none" stroke="#334155" stroke-width="2"/>
+  <text x="56.0" y="194.0" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Tự nhiên</text>
+  <text x="56.0" y="208.0" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">l₀</text>
+
+  <!-- Spring 2: Stretched with mass -->
+  <path d="M 114.0 96.0 L 114.0 106.0 L 123.0 113.7 L 105.0 121.4 L 123.0 129.1 L 105.0 136.9 L 123.0 144.6 L 105.0 152.3 L 123.0 160.0 L 105.0 167.7 L 123.0 175.4 L 105.0 183.1 L 123.0 190.9 L 105.0 198.6 L 123.0 206.3 L 105.0 214.0 L 114.0 214.0 L 114.0 224.0" fill="none" stroke="#2563EB" stroke-width="2.2"/>
+  <rect x="100.0" y="224.0" width="28" height="24" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="114.0" y="240.0" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">m</text>
+  <line x1="114.0" y1="224.0" x2="114.0" y2="186.0" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
+  <line x1="114.0" y1="248.0" x2="114.0" y2="280.0" stroke="#E11D48" stroke-width="2.4" marker-end="url(#arr-rose)"/>
+  <text x="100.0" y="214.0" text-anchor="end" font-size="10.5" font-weight="700" fill="#059669">F_đh</text>
+  <text x="128.0" y="276.0" font-size="10.8" font-weight="700" fill="#E11D48">P</text>
+  <text x="128.0" y="191.0" font-size="10.5" font-weight="700" fill="#EA580C">Δl</text>
+
+  <!-- Spring 3: Compressed -->
+  <path d="M 172.0 96.0 L 172.0 106.0 L 182.0 108.0 L 162.0 110.0 L 182.0 112.0 L 162.0 114.0 L 182.0 116.0 L 162.0 118.0 L 182.0 120.0 L 162.0 122.0 L 182.0 124.0 L 162.0 126.0 L 182.0 128.0 L 162.0 130.0 L 182.0 132.0 L 162.0 134.0 L 172.0 134.0 L 172.0 144.0" fill="none" stroke="#EA580C" stroke-width="2.2"/>
+  <rect x="158.0" y="144.0" width="28" height="8" rx="2" fill="#EA580C"/>
+  <line x1="172.0" y1="178.0" x2="172.0" y2="154.0" stroke="#0F1E5C" stroke-width="2.0" marker-end="url(#arr-navy)"/>
+  <text x="172.0" y="194.0" text-anchor="middle" font-size="10.8" font-weight="700" fill="#EA580C">Bị nén</text>
+  <text x="172.0" y="207.0" text-anchor="middle" font-size="10.5" fill="#475569">(l &lt; l₀)</text>
+
+  <!-- Hooke Graph F vs Delta l -->
+  <line x1="212.0" y1="234.0" x2="372.0" y2="234.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="224.0" y1="248.0" x2="224.0" y2="100.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="370.0" y="249.0" text-anchor="end" font-size="12" font-weight="700" font-style="italic" fill="#334155">|Δl|</text>
+  <text x="232.0" y="110.0" font-size="12" font-weight="700" font-style="italic" fill="#334155">F_đh</text>
+  <text x="213.0" y="249.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">O</text>
+  <!-- Linear region -->
+  <line x1="224.0" y1="234.0" x2="322" y2="128" stroke="#2563EB" stroke-width="3"/>
+  <!-- Plastic limit dashed -->
+  <path d="M 322 128 Q 344 114 364 118" fill="none" stroke="#E11D48" stroke-width="2.4" stroke-dasharray="4 3"/>
+  <circle cx="322.0" cy="128.0" r="4.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6"/>
+  <line x1="322" y1="128" x2="322" y2="234.0" stroke="#E11D48" stroke-width="1.3" stroke-dasharray="3 3"/>
+  <text x="322" y="248.0" text-anchor="middle" font-size="10" font-weight="700" fill="#E11D48">GHĐH</text>
+  <text x="292" y="182" font-size="11" font-weight="700" fill="#2563EB">Độ dốc = k</text>
+  <text x="342" y="108" text-anchor="middle" font-size="9.8" font-weight="700" fill="#E11D48">Biến dạng dẻo</text>
+
+  <rect x="30" y="292" width="346" height="44" rx="7" fill="#EFF6FF"/>
+  <text x="203" y="311" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0F1E5C">Trong giới hạn đàn hồi: F_đh = k·|l − l₀|</text>
+  <text x="203" y="328" text-anchor="middle" font-size="11" fill="#334155">k: độ cứng (N/m)  ·  F_đh ngược chiều biến dạng</text>
+
+  <!-- Right Panel: Fluid Pressure with Depth -->
+  <rect x="398" y="52" width="342" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="424.0" y="59.0" width="290.0" height="22.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.1"/><text x="569.0" y="74.1" text-anchor="middle" font-size="11.6" font-weight="700" fill="#059669">2. ÁP SUẤT CHẤT LỎNG: p = p₀ + ρ·g·h</text>
+
+  <!-- Water tank -->
+  <rect x="414.0" y="126.0" width="122.0" height="140.0" fill="url(#grad-water)"/>
+  <polyline points="414.0,104 414.0,266.0 536.0,266.0 536.0,104" fill="none" stroke="#0F1E5C" stroke-width="2.6"/>
+  <line x1="414.0" y1="126.0" x2="536.0" y2="126.0" stroke="#2563EB" stroke-width="2"/>
+  <!-- Atmospheric pressure p0 arrows -->
+  <line x1="444.0" y1="96.0" x2="444.0" y2="122.0" stroke="#EA580C" stroke-width="2.0" marker-end="url(#arr-orange)"/>
+  <line x1="475.0" y1="96.0" x2="475.0" y2="122.0" stroke="#EA580C" stroke-width="2.0" marker-end="url(#arr-orange)"/>
+  <line x1="506.0" y1="96.0" x2="506.0" y2="122.0" stroke="#EA580C" stroke-width="2.0" marker-end="url(#arr-orange)"/>
+  <text x="475" y="92" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EA580C">p₀ (khí quyển)</text>
+
+  <!-- Water jets -->
+  <path d="M 536.0 158.0 L 537.4 158.1 L 538.8 158.5 L 540.2 159.1 L 541.6 159.9 L 543.0 161.0 L 544.4 162.3 L 545.8 163.9 L 547.2 165.7 L 548.6 167.7 L 550.0 170.0 L 551.4 172.5 L 552.8 175.3 L 554.2 178.3 L 555.6 181.5 L 557.0 185.0 L 558.4 188.7 L 559.8 192.7 L 561.2 196.9 L 562.6 201.3 L 564.0 206.0 L 565.4 210.9 L 566.8 216.1 L 568.2 221.5 L 569.6 227.1 L 571.0 233.0 L 572.4 239.1 L 573.8 245.5 L 575.2 252.1 L 576.6 258.9 L 578.0 266.0" fill="none" stroke="#2563EB" stroke-width="2.4"/><circle cx="536.0" cy="158.0" r="3.2" fill="#FFFFFF" stroke="#0F1E5C" stroke-width="1.4"/><line x1="424.0" y1="158.0" x2="530.0" y2="158.0" stroke="#2563EB" stroke-width="1" stroke-dasharray="3 2" stroke-opacity="0.6"/><text x="430.0" y="154.0" font-size="10.8" font-weight="700" fill="#0F1E5C">h₁</text><path d="M 536.0 196.0 L 538.5 196.1 L 540.9 196.3 L 543.4 196.7 L 545.9 197.2 L 548.3 197.9 L 550.8 198.8 L 553.3 199.8 L 555.7 201.0 L 558.2 202.3 L 560.7 203.8 L 563.1 205.4 L 565.6 207.2 L 568.1 209.1 L 570.5 211.2 L 573.0 213.5 L 575.5 215.9 L 577.9 218.5 L 580.4 221.2 L 582.9 224.1 L 585.3 227.1 L 587.8 230.3 L 590.3 233.6 L 592.7 237.1 L 595.2 240.8 L 597.7 244.6 L 600.1 248.6 L 602.6 252.7 L 605.1 257.0 L 607.5 261.4 L 610.0 266.0" fill="none" stroke="#2563EB" stroke-width="2.4"/><circle cx="536.0" cy="196.0" r="3.2" fill="#FFFFFF" stroke="#0F1E5C" stroke-width="1.4"/><line x1="424.0" y1="196.0" x2="530.0" y2="196.0" stroke="#2563EB" stroke-width="1" stroke-dasharray="3 2" stroke-opacity="0.6"/><text x="430.0" y="192.0" font-size="10.8" font-weight="700" fill="#0F1E5C">h₂</text><path d="M 536.0 234.0 L 539.2 234.0 L 542.4 234.1 L 545.6 234.3 L 548.8 234.6 L 552.0 234.9 L 555.2 235.3 L 558.4 235.7 L 561.6 236.3 L 564.8 236.9 L 568.0 237.6 L 571.2 238.3 L 574.4 239.1 L 577.6 240.0 L 580.8 241.0 L 584.0 242.0 L 587.2 243.1 L 590.4 244.3 L 593.6 245.5 L 596.8 246.8 L 600.0 248.2 L 603.2 249.7 L 606.4 251.2 L 609.6 252.8 L 612.8 254.5 L 616.0 256.2 L 619.2 258.0 L 622.4 259.9 L 625.6 261.9 L 628.8 263.9 L 632.0 266.0" fill="none" stroke="#2563EB" stroke-width="2.4"/><circle cx="536.0" cy="234.0" r="3.2" fill="#FFFFFF" stroke="#0F1E5C" stroke-width="1.4"/><line x1="424.0" y1="234.0" x2="530.0" y2="234.0" stroke="#2563EB" stroke-width="1" stroke-dasharray="3 2" stroke-opacity="0.6"/><text x="430.0" y="230.0" font-size="10.8" font-weight="700" fill="#0F1E5C">h₃</text>
+  <line x1="406" y1="266.0" x2="640" y2="266.0" stroke="#475569" stroke-width="1.8"/>
+  <text x="582" y="150" font-size="10.5" font-weight="700" fill="#2563EB">Càng sâu</text>
+  <text x="582" y="164" font-size="10.5" font-weight="700" fill="#2563EB">phun càng xa!</text>
+
+  <!-- Linear p(h) graph inset -->
+  <line x1="624.0" y1="242.0" x2="728.0" y2="242.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="634.0" y1="254.0" x2="634.0" y2="108.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="726.0" y="257.0" text-anchor="end" font-size="12" font-weight="700" font-style="italic" fill="#334155">h</text>
+  <text x="642.0" y="118.0" font-size="12" font-weight="700" font-style="italic" fill="#334155">p</text>
+  <text x="623.0" y="257.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">0</text>
+  <line x1="634.0" y1="206" x2="720" y2="128" stroke="#059669" stroke-width="2.8"/>
+  <circle cx="634.0" cy="206.0" r="4.2" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="628.0" y="209" text-anchor="end" font-size="11" font-weight="700" fill="#EA580C">p₀</text>
+  <text x="688" y="164" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">dốc = ρg</text>
+
+  <!-- Bottom formula card -->
+  <rect x="410" y="284" width="318" height="52" rx="7" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="569" y="304" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E5C">p = p₀ + ρ·g·h   |   Δp = ρ·g·Δh</text>
+  <text x="569" y="324" text-anchor="middle" font-size="11.2" font-weight="600" fill="#059669">1 atm ≈ 1,013·10⁵ Pa · Khối lượng riêng ρ = m/V</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.2" font-weight="700" fill="#0F1E5C">Lò xo: F_đh = k|Δl|   |   Áp suất: p = F/S (Pa)   |   Áp suất thủy tĩnh: p = p₀ + ρgh (tăng tuyến tính theo h)</text>
+</svg>

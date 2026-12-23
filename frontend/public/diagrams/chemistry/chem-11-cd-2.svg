@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 11</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">QUY TRÌNH TIẾP XÚC SẢN XUẤT H₂SO₄ &amp; TÍNH CHẤT H₂SO₄ ĐẶC / LOÃNG</text>
+  
+  <!-- Top Panel: Quy trình Tiếp xúc (Contact Process) -->
+  <rect x="20" y="52" width="720" height="128" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="165.0" y="59.0" width="430.0" height="22.0" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/><text x="380.0" y="74.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B45309">1. QUY TRÌNH TIẾP XÚC SẢN XUẤT SULFURIC ACID (H₂SO₄)</text>
+
+  <!-- 5 Stage Flow Boxes -->
+  <rect x="34" y="92" width="104" height="54" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+  <text x="86" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#B45309">S / FeS₂</text>
+  <text x="86" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">Nguyên liệu đầu</text>
+
+  <line x1="138.0" y1="119.0" x2="174.0" y2="119.0" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+  <text x="156" y="108" text-anchor="middle" font-size="9.5" font-weight="800" fill="#B45309">+O₂, t°</text>
+
+  <rect x="176" y="92" width="96" height="54" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="224" y="114" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1D4ED8">SO₂</text>
+  <text x="224" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">(S: +4, khí độc)</text>
+
+  <path d="M 276.0 116.0 L 336.0 116.0 L 330.0 112.0" fill="none" stroke="#E11D48" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M 336.0 122.0 L 276.0 122.0 L 282.0 126.0" fill="none" stroke="#E11D48" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="306" y="106" text-anchor="middle" font-size="9.5" font-weight="800" fill="#E11D48">+O₂, V₂O₅</text>
+  <text x="306" y="138" text-anchor="middle" font-size="9" font-weight="700" fill="#BE123C">450°C (ΔH&lt;0)</text>
+
+  <rect x="340" y="92" width="96" height="54" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8"/>
+  <text x="388" y="114" text-anchor="middle" font-size="13.5" font-weight="800" fill="#4F46E5">SO₃</text>
+  <text x="388" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">(S: +6)</text>
+
+  <line x1="436.0" y1="119.0" x2="486.0" y2="119.0" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <text x="461" y="106" text-anchor="middle" font-size="9" font-weight="800" fill="#0F766E">+H₂SO₄ đặc</text>
+  <text x="461" y="135" text-anchor="middle" font-size="8.5" font-weight="700" fill="#475569">(hấp thụ)</text>
+
+  <rect x="488" y="92" width="114" height="54" rx="8" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8"/>
+  <text x="545" y="112" text-anchor="middle" font-size="12" font-weight="800" fill="#0F766E">Oleum</text>
+  <text x="545" y="130" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">H₂SO₄·nSO₃</text>
+
+  <line x1="602.0" y1="119.0" x2="636.0" y2="119.0" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-emerald)"/>
+  <text x="619" y="108" text-anchor="middle" font-size="9.5" font-weight="800" fill="#065F46">+H₂O</text>
+
+  <rect x="638" y="92" width="88" height="54" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <text x="682" y="114" text-anchor="middle" font-size="13.5" font-weight="800" fill="#065F46">H₂SO₄</text>
+  <text x="682" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#065F46">(đậm đặc)</text>
+
+  <text x="380" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">★ Dùng H₂SO₄ 98% hấp thụ SO₃ tạo Oleum để tránh tạo sương mù acid khi cho SO₃ trực tiếp vào nước</text>
+
+  <!-- Bottom Left: H2SO4 Loãng -->
+  <rect x="20" y="190" width="350" height="156" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="42.0" y="198.5" width="306.0" height="23.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/><text x="195.0" y="214.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">2. H₂SO₄ LOÃNG — TÍNH ACID MẠNH (H⁺)</text>
+  <text x="36" y="240" font-size="11.5" font-weight="700" fill="#0F172A">• Làm quỳ tím hóa ĐỎ; trung hòa Base &amp; Oxide base</text>
+  <text x="36" y="262" font-size="11.5" font-weight="700" fill="#1D4ED8">• Tác dụng kim loại đứng TRƯỚC H → muối + H₂↑:</text>
+  <text x="52" y="280" font-size="11" font-weight="700" fill="#0F1E5C">Fe + H₂SO₄(loãng) → FeSO₄ (sắt II) + H₂↑</text>
+  <text x="36" y="302" font-size="11.5" font-weight="700" fill="#0F172A">• Không phản ứng với Cu, Ag, Hg, Au</text>
+  <text x="36" y="324" font-size="11" font-weight="800" fill="#0F766E">• Nhận biết SO₄²⁻: dung dịch BaCl₂ / Ba(OH)₂ → BaSO₄↓ trắng</text>
+
+  <!-- Bottom Right: H2SO4 Đặc -->
+  <rect x="384" y="190" width="356" height="156" rx="10" fill="#FFFFFF" stroke="#E11D48" stroke-width="1.5"/>
+  <rect x="404.0" y="198.5" width="316.0" height="23.0" rx="6" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.2"/><text x="562.0" y="214.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#BE123C">3. H₂SO₄ ĐẶC — OXI HÓA MẠNH &amp; HÁO NƯỚC</text>
+  <text x="398" y="240" font-size="11.5" font-weight="700" fill="#BE123C">• Oxi hóa mạnh (S⁺⁶ → SO₂↑, không sinh H₂):</text>
+  <text x="412" y="258" font-size="11" font-weight="700" fill="#0F1E5C">Cu + 2H₂SO₄(đ, t°) → CuSO₄ + SO₂↑ + 2H₂O</text>
+  <text x="412" y="275" font-size="11" font-weight="700" fill="#334155">Fe, C, S bị oxi hóa lên mức cao nhất (Fe³⁺, CO₂)</text>
+  <text x="398" y="296" font-size="11.5" font-weight="700" fill="#B45309">• Thụ động hóa Al, Fe, Cr trong H₂SO₄ đặc, NGUỘI</text>
+  <text x="398" y="315" font-size="11.5" font-weight="700" fill="#0F172A">• Tính háo nước: hóa đen đường C₁₂H₂₂O₁₁ → 12C + 11H₂O</text>
+  <text x="398" y="335" font-size="11" font-weight="800" fill="#E11D48">⚠ An toàn pha loãng: RÓT TỪ TỪ ACID VÀO NƯỚC!</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Vận chuyển H₂SO₄ đặc nguội bằng bồn Fe/Al (thụ động) · Nhận biết SO₄²⁻ tạo BaSO₄↓ trắng không tan trong acid</text>
+</svg>

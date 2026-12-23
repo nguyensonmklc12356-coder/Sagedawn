@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 11</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">DẪN XUẤT HALOGEN: SO SÁNH PHẢN ỨNG THẾ (–OH) &amp; TÁCH HX (ZAITSEV)</text>
+  
+  <!-- Top Shared Substrate Banner: 2-bromobutane -->
+  <rect x="20" y="52" width="720" height="62" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="380" y="72" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F1E5C">Chất nền minh họa:  2-bromobutane  (dẫn xuất halogen bậc 2)</text>
+  <!-- Highlight C1, C2(Br), C3, C4 -->
+  <rect x="190" y="80" width="380" height="28" rx="6" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.4"/>
+  <text x="380" y="99" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0F1E5C">¹CH₃ — ²CH(Br) — ³CH₂ — ⁴CH₃</text>
+  <text x="576" y="98" font-size="10" font-weight="700" fill="#E11D48">C¹(3H) vs C³(2H, ít H hơn)</text>
+
+  <!-- Branch Arrows from Substrate -->
+  <path d="M 280 114 L 195 140" fill="none" stroke="#2563EB" stroke-width="2.6" marker-end="url(#arr-blue)"/>
+  <path d="M 480 114 L 565 140" fill="none" stroke="#E11D48" stroke-width="2.6" marker-end="url(#arr-rose)"/>
+
+  <!-- Left Panel: Phản ứng THẾ nhóm -OH (Thủy phân) -->
+  <rect x="20" y="144" width="346" height="202" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8"/>
+  <rect x="37.0" y="153.0" width="312.0" height="24.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/><text x="193.0" y="169.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">1. PHẢN ỨNG THẾ (THỦY PHÂN → ALCOHOL)</text>
+
+  <!-- Condition pill -->
+  <rect x="44" y="184" width="298" height="26" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="193" y="201" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1D4ED8">Điều kiện:  + NaOH / H₂O (dung dịch nước), đun nóng</text>
+
+  <!-- Mechanism visual -->
+  <rect x="34" y="218" width="318" height="62" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="193" y="238" text-anchor="middle" font-size="12" font-weight="800" fill="#0F1E5C">CH₃–CH(Br)–CH₂–CH₃  +  OH⁻</text>
+  <text x="193" y="256" text-anchor="middle" font-size="11" font-weight="800" fill="#2563EB">↓  Nhóm –OH thế nguyên tử –Br  ↓</text>
+  <text x="193" y="274" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065F46">CH₃–CH(OH)–CH₂–CH₃  +  Br⁻</text>
+
+  <text x="193" y="300" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">Sản phẩm: Butan-2-ol (Alcohol)</text>
+  <text x="193" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">Lưu ý: R–X mạch no dễ thế; C₆H₅–Cl (vòng thơm)</text>
+  <text x="193" y="335" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">khó thủy phân (cần NaOH đặc, T° cao, P cao)</text>
+
+  <!-- Right Panel: Phản ứng TÁCH HX (Quy tắc Zaitsev) -->
+  <rect x="380" y="144" width="360" height="202" rx="10" fill="#FFFFFF" stroke="#E11D48" stroke-width="1.8"/>
+  <rect x="397.0" y="153.0" width="326.0" height="24.0" rx="6" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.2"/><text x="560.0" y="169.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#BE123C">2. PHẢN ỨNG TÁCH HX — QUY TẮC ZAITSEV</text>
+
+  <!-- Condition pill -->
+  <rect x="394" y="184" width="332" height="26" rx="6" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.2"/>
+  <text x="560" y="201" text-anchor="middle" font-size="11.5" font-weight="800" fill="#BE123C">Điều kiện:  + NaOH / C₂H₅OH (dung môi alcohol), t°</text>
+
+  <!-- Major product (Zaitsev) -->
+  <rect x="394" y="218" width="332" height="44" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/>
+  <text x="406" y="236" font-size="11" font-weight="800" fill="#065F46">SP CHÍNH (~80% — Zaitsev):</text>
+  <text x="576" y="236" font-size="12" font-weight="800" fill="#0F1E5C">CH₃–CH=CH–CH₃</text>
+  <text x="560" y="254" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">But-2-ene (tách Br ở C² cùng H ở C³ bậc cao / ít H hơn)</text>
+
+  <!-- Minor product -->
+  <rect x="394" y="268" width="332" height="34" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="406" y="289" font-size="10.5" font-weight="700" fill="#475569">SP phụ (~20%):</text>
+  <text x="506" y="289" font-size="11.5" font-weight="700" fill="#334155">CH₂=CH–CH₂–CH₃  (But-1-ene)</text>
+
+  <!-- Zaitsev rule box -->
+  <rect x="394" y="308" width="332" height="30" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.1"/>
+  <text x="560" y="327" text-anchor="middle" font-size="10.5" font-weight="800" fill="#B45309">Zaitsev: Tách X cùng H ở C bên cạnh CÓ BẬC CAO HƠN (ít H hơn)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Mẹo phân biệt dung môi:  NaOH / H₂O (nước) ⇒ THẾ tạo Alcohol   |   NaOH / C₂H₅OH (cồn, t°) ⇒ TÁCH HX tạo Alkene</text>
+</svg>

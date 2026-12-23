@@ -731,6 +731,11 @@ function AppShell() {
     },
   ];
 
+  const totalLessonsCount =
+    dashboard?.overview.total_lessons && dashboard.overview.total_lessons > 0
+      ? dashboard.overview.total_lessons
+      : subjects.reduce((s, item) => s + item.total_lessons, 0) || 97;
+
   const isOverlayTopbar = step === "welcome";
 
   const activeMobileTab: MobileNavTabId | null =
@@ -842,7 +847,7 @@ function AppShell() {
               <p className="text-[12px] font-bold text-white leading-[1.35] drop-shadow-[0_2px_10px_rgba(10,20,76,0.9)]">
                 {t("Ôn tập ngay", "Quick Review")}
                 <br />
-                {t("80 bài SGK", "80 Lessons")}
+                {t(`${totalLessonsCount} bài SGK`, `${totalLessonsCount} Lessons`)}
                 <br />
                 <span className="text-sky-100 font-extrabold">Sagedawn →</span>
               </p>
@@ -856,7 +861,7 @@ function AppShell() {
   return (
     <div className="min-h-screen flex bg-[#CEDDFC] mobile-aurora-shell text-[#0F172A] overflow-x-clip">
       {/* Desktop Fixed Cosmic Left Sidebar */}
-      <aside className="hidden lg:block w-[224px] shrink-0 sticky top-0 h-screen pt-[env(safe-area-inset-top)] overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] border-r border-[#4A5BE8]/55 shadow-2xl z-30">
+      <aside className="hidden lg:block w-[224px] shrink-0 sticky top-0 h-screen pt-[env(safe-area-inset-top)] overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#10205E] via-[#132476] to-[#1D2898] border-r border-[#4A5BE8]/50 shadow-[4px_0_28px_-8px_rgba(13,22,74,0.45)] z-30">
         {sidebarContent}
       </aside>
 
@@ -1040,7 +1045,7 @@ function AppShell() {
         <header
           className={`hidden lg:flex z-40 min-h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-2.5 sm:px-7 items-center justify-between gap-1.5 sm:gap-4 ${isOverlayTopbar
             ? "absolute top-0 inset-x-0"
-            : "sticky top-0 bg-[#E6ECFF]/85 backdrop-blur-md border-b border-white/60"
+            : "sticky top-0 bg-[#E8EFFF]/88 backdrop-blur-xl border-b border-white/75 shadow-[0_6px_20px_-10px_rgba(37,63,168,0.16)]"
             }`}
         >
           <div className="flex items-center gap-1.5 sm:gap-3 flex-1 min-w-0">
@@ -1129,9 +1134,9 @@ function AppShell() {
               </button>
 
               {showNotifications && (
-                <div className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 text-xs text-slate-700 space-y-2.5 z-50">
+                <div className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl bg-white border border-indigo-100 shadow-[0_20px_44px_-12px_rgba(15,33,82,0.22)] p-4 text-xs text-slate-700 space-y-2.5 z-50 animate-slide-enter">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                    <span className="font-display font-extrabold text-[#0F2152] flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                       {t("Cập nhật mới trên Sagedawn", "What's New on Sagedawn")}
                     </span>
@@ -1149,17 +1154,17 @@ function AppShell() {
                       setShowNotifications(false);
                       openExamHub();
                     }}
-                    className="w-full text-left p-2.5 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-100 transition-colors"
+                    className="w-full text-left p-2.5 rounded-xl bg-indigo-50/75 hover:bg-indigo-100/75 border border-indigo-100 transition-colors"
                   >
-                    <div className="font-bold text-slate-900">Kho Luyện đề GDPT 2018 đã mở!</div>
-                    <p className="text-slate-600 mt-0.5">
+                    <div className="font-bold text-[#0F2152]">Kho Luyện đề GDPT 2018 đã mở!</div>
+                    <p className="text-slate-600 mt-0.5 leading-relaxed">
                       Đủ 3 định dạng mới (TN 4 lựa chọn, Đúng/Sai, Trả lời ngắn) + Lab kiểm chứng.
                     </p>
                   </button>
-                  <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                    <div className="font-bold text-slate-900">11 Phòng Lab 2D/3D &amp; Chế độ Offline</div>
-                    <p className="text-slate-600 mt-0.5">
-                      Vào Cài đặt để tải sẵn 80 bài lý thuyết &amp; KaTeX học mọi lúc không cần mạng.
+                  <div className="p-2.5 rounded-xl bg-emerald-50/75 border border-emerald-100">
+                    <div className="font-bold text-[#0F2152]">11 Phòng Lab 2D/3D &amp; Chế độ Offline</div>
+                    <p className="text-slate-600 mt-0.5 leading-relaxed">
+                      Vào Cài đặt để tải sẵn {totalLessonsCount} bài lý thuyết &amp; KaTeX học mọi lúc không cần mạng.
                     </p>
                   </div>
                 </div>
@@ -1229,8 +1234,8 @@ function AppShell() {
         )}
 
         {loadingDetail && (
-          <div className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center">
-            <div className="px-5 py-3 rounded-2xl bg-white border border-indigo-200 shadow-xl text-sm font-bold text-slate-800">
+          <div className="fixed inset-0 z-50 bg-[#0F2152]/40 backdrop-blur-[2px] flex items-center justify-center">
+            <div className="px-5 py-3.5 rounded-2xl bg-white border border-indigo-200/90 shadow-2xl text-sm font-bold text-[#0F2152]">
               Đang tải bài học &amp; mô phỏng...
             </div>
           </div>

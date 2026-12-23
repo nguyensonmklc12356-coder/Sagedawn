@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#CBD5E1" stroke-width="1.6"/></pattern>
+    <pattern id="hatch-rose" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#FDA4AF" stroke-width="1.5"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.06"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.26"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.05"/></linearGradient>
+    <radialGradient id="grad-sphere" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#EFF6FF" stop-opacity="0.95"/><stop offset="55%" stop-color="#DBEAFE" stop-opacity="0.55"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0.35"/></radialGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">TOÁN 11</text>
+  <text x="424" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0F1E5C">VẼ KĨ THUẬT — 3 HÌNH CHIẾU VUÔNG GÓC &amp; HÌNH CHIẾU TRỤC ĐO</text>
+  
+  <!-- Left Panel: 3 Orthographic Views (First-Angle Projection) -->
+  <rect x="24" y="54" width="356" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="202" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">3 Hình chiếu vuông góc (Chiếu góc thứ nhất)</text>
+
+  <!-- Projection crosshairs &amp; 45° miter line -->
+  <line x1="56" y1="198" x2="348" y2="198" stroke="#94A3B8" stroke-width="1.4"/>
+  <line x1="226" y1="88" x2="226" y2="316" stroke="#94A3B8" stroke-width="1.4"/>
+  <line x1="226" y1="198" x2="338" y2="310" stroke="#D97706" stroke-width="1.6" stroke-dasharray="6 3"/>
+  <text x="332" y="294" font-size="12" font-weight="700" fill="#D97706">45°</text>
+
+  <!-- Alignment projection thin lines -->
+  <line x1="92" y1="178" x2="92" y2="224" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="188" y1="178" x2="188" y2="224" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="138" y1="140" x2="138" y2="224" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="188" y1="102" x2="252" y2="102" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="188" y1="178" x2="252" y2="178" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <line x1="138" y1="140" x2="252" y2="140" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 2"/>
+
+  <!-- 1. Front View (Hình chiếu đứng): L-shape -->
+  <polygon points="92,102 138,102 138,140 188,140 188,178 92,178" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.6"/>
+  <text x="140" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">HC Đứng</text>
+
+  <!-- 2. Top View (Hình chiếu bằng — BELOW Front) -->
+  <rect x="92" y="224" width="96" height="62" fill="#ECFDF5" stroke="#059669" stroke-width="2.6"/>
+  <line x1="138" y1="224" x2="138" y2="286" stroke="#059669" stroke-width="2.2"/>
+  <text x="140" y="304" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">HC Bằng (ở dưới)</text>
+
+  <!-- 3. Side View (Hình chiếu cạnh — RIGHT of Front) -->
+  <rect x="252" y="102" width="62" height="76" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2.6"/>
+  <line x1="252" y1="140" x2="314" y2="140" stroke="#4F46E5" stroke-width="2.2"/>
+  <text x="283" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">HC Cạnh</text>
+
+  <!-- Line convention note -->
+  <line x1="42" y1="328" x2="82" y2="328" stroke="#0F1E5C" stroke-width="2.8"/>
+  <text x="88" y="332" font-size="12" font-weight="600" fill="#334155">Cạnh thấy</text>
+  <line x1="176" y1="328" x2="216" y2="328" stroke="#E11D48" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="222" y="332" font-size="12" font-weight="600" fill="#E11D48">Cạnh khuất</text>
+
+  <!-- Right Top Panel: Isometric Projection -->
+  <rect x="396" y="54" width="340" height="140" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="566" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#2563EB">1. Trục đo Vuông góc đều (Isometric)</text>
+  <line x1="508.0" y1="148.0" x2="508.0" y2="96.0" stroke="#2563EB" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <line x1="508.0" y1="148.0" x2="463.0" y2="174.0" stroke="#2563EB" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <line x1="508.0" y1="148.0" x2="553.0" y2="174.0" stroke="#2563EB" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <text x="518.0" y="106.0" font-size="12" font-weight="700" fill="#2563EB">Z'</text>
+  <text x="449.0" y="178.0" font-size="12" font-weight="700" fill="#2563EB">X'</text>
+  <text x="561.0" y="178.0" font-size="12" font-weight="700" fill="#2563EB">Y'</text>
+  <text x="478.0" y="138.0" font-size="12" font-weight="700" fill="#D97706">120°</text>
+  <text x="518.0" y="138.0" font-size="12" font-weight="700" fill="#D97706">120°</text>
+  <text x="508.0" y="184.0" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">p = q = r = 1</text>
+  <!-- Mini Isometric Cube -->
+  <polygon points="652.0,114.0 679.7,130.0 652.0,146.0 624.3,130.0" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <polygon points="624.3,130.0 652.0,146.0 652.0,178.0 624.3,162.0" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.8"/>
+  <polygon points="652.0,146.0 679.7,130.0 679.7,162.0 652.0,178.0" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+
+  <!-- Right Bottom Panel: Cabinet Projection -->
+  <rect x="396" y="204" width="340" height="140" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="566" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">2. Trục đo Xiên góc cân (Cabinet)</text>
+  <line x1="508.0" y1="286.0" x2="508.0" y2="236.0" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-emerald)"/>
+  <line x1="508.0" y1="286.0" x2="562.0" y2="286.0" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-emerald)"/>
+  <line x1="508.0" y1="286.0" x2="481.1" y2="312.9" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+  <polyline points="508.0,277.0 517.0,277.0 517.0,286.0" fill="none" stroke="#059669" stroke-width="1.5"/>
+  <text x="518.0" y="244.0" font-size="12" font-weight="700" fill="#059669">Z'</text>
+  <text x="568.0" y="290.0" font-size="12" font-weight="700" fill="#059669">X'</text>
+  <text x="465.1" y="310.9" font-size="12" font-weight="700" fill="#E11D48">Y'</text>
+  <text x="472.0" y="276.0" font-size="12" font-weight="700" fill="#D97706">135°</text>
+  <text x="580" y="332" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">p = r = 1 ;  q = 0,5</text>
+  <!-- Mini Cabinet Cube -->
+  <polygon points="626.0,266.0 642.0,250.0 684.0,250.0 668.0,266.0" fill="#D1FAE5" stroke="#059669" stroke-width="1.8"/>
+  <polygon points="668.0,266.0 684.0,250.0 684.0,292.0 668.0,308.0" fill="#A7F3D0" stroke="#059669" stroke-width="1.8"/>
+  <polygon points="626.0,266.0 668.0,266.0 668.0,308.0 626.0,308.0" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">Chiếu góc 1: Bằng dưới Đứng · Cạnh phải Đứng  |  Xiên góc cân: giảm một nửa trục O'Y' (q = 0,5)</text>
+</svg>

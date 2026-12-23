@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="640" height="340" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="80" y1="36" x2="80" y2="288"/><line x1="160" y1="36" x2="160" y2="288"/>
+    <line x1="240" y1="36" x2="240" y2="288"/><line x1="320" y1="36" x2="320" y2="288"/>
+    <line x1="400" y1="36" x2="400" y2="288"/><line x1="480" y1="36" x2="480" y2="288"/>
+    <line x1="560" y1="36" x2="560" y2="288"/>
+    <line x1="24" y1="72" x2="616" y2="72"/><line x1="24" y1="126" x2="616" y2="126"/>
+    <line x1="24" y1="180" x2="616" y2="180"/><line x1="24" y1="234" x2="616" y2="234"/>
+  </g>
+  <rect x="18" y="10" width="604" height="28" rx="8" fill="#EFF6FF"/>
+  <text x="320" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">MẠCH KÍN NGUỒN ĐIỆN (ξ, r) &amp; ĐỒ THỊ ĐỘ GIẢM THẾ U_N(I)</text>
+  
+        <rect x="64" y="74" width="220" height="168" rx="10" fill="none" stroke="#334155" stroke-width="3"/>
+        <rect x="128" y="226" width="92" height="32" fill="#FFFFFF" stroke="#EA580C" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="162" y1="220" x2="162" y2="264" stroke="#EF4444" stroke-width="4"/>
+        <line x1="184" y1="230" x2="184" y2="254" stroke="#2563EB" stroke-width="4"/>
+        <text x="174" y="278" text-anchor="middle" font-size="12.5" font-weight="700" fill="#C2410C">Nguồn (ξ, r)</text>
+        <rect x="132" y="58" width="84" height="30" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.4"/>
+        <text x="174" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">Biến trở R_N</text>
+        <circle cx="284" cy="156" r="16" fill="#FFFFFF" stroke="#059669" stroke-width="2.4"/>
+        <text x="284" y="161" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">A</text>
+        <line x1="330" y1="54" x2="330" y2="278" stroke="#CBD5E1" stroke-width="2"/>
+        <line x1="365" y1="248" x2="590" y2="248" stroke="#64748B" stroke-width="2"/>
+        <line x1="365" y1="68" x2="365" y2="248" stroke="#64748B" stroke-width="2"/>
+        <line x1="365" y1="90" x2="565" y2="248" stroke="#0D9488" stroke-width="3.5"/>
+        <text x="350" y="94" font-size="13" font-weight="700" fill="#C2410C">ξ</text>
+        <text x="550" y="268" font-size="12.5" font-weight="700" fill="#DC2626">I_ngắn = ξ/r</text>
+        <text x="460" y="138" font-size="13.5" font-weight="700" fill="#0F766E">U_N = ξ − I·r</text>
+        
+  <rect x="18" y="296" width="604" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="320" y="317" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">I = ξ / (R_N + r)   ·   Mạch hở (I = 0): U = ξ   ·   Đoản mạch (R_N = 0): I = ξ/r</text>
+</svg>

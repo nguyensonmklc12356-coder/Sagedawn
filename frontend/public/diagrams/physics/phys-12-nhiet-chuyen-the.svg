@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-orange" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#EA580C"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#94A3B8" stroke-width="1.6"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.26"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.55"/><stop offset="100%" stop-color="#0284C7" stop-opacity="0.40"/></linearGradient>
+    <linearGradient id="grad-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EA580C" stop-opacity="0.28"/><stop offset="100%" stop-color="#EA580C" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.24"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.22"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FACC15" stop-opacity="0.95"/><stop offset="60%" stop-color="#EA580C" stop-opacity="0.85"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.1"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="84" height="24" rx="6" fill="#4F46E5"/>
+  <text x="66" y="31" text-anchor="middle" font-size="11.8" font-weight="700" fill="#FFFFFF">VẬT LÍ 12</text>
+  <text x="428" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F1E5C">NHIỆT DUNG RIÊNG, NHIỆT CHUYỂN THỂ &amp; THANG NHIỆT ĐỘ KELVIN</text>
+  
+  <!-- Left Panel: Heating Curve of Water -->
+  <rect x="20" y="52" width="484" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="69.0" y="59.0" width="386.0" height="22.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.1"/><text x="262.0" y="74.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563EB">1. ĐỒ THỊ ĐUN NÓNG NƯỚC ĐÁ → NƯỚC → HƠI NƯỚC</text>
+
+  <line x1="54.0" y1="294.0" x2="492.0" y2="294.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="72.0" y1="306.0" x2="72.0" y2="92.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="490.0" y="309.0" text-anchor="end" font-size="12" font-weight="700" font-style="italic" fill="#334155">Q (hoặc τ)</text>
+  <text x="80.0" y="102.0" font-size="12" font-weight="700" font-style="italic" fill="#334155">t (°C)</text>
+  <!-- Horizontal reference lines at 0°C and 100°C -->
+  <line x1="72.0" y1="246.0" x2="486" y2="246.0" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="72.0" y1="132.0" x2="486" y2="132.0" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="64.0" y="282.0" text-anchor="end" font-size="11" font-weight="700" fill="#475569">−20</text>
+  <text x="64.0" y="250.0" text-anchor="end" font-size="11.5" font-weight="700" fill="#EA580C">0°C</text>
+  <text x="64.0" y="136.0" text-anchor="end" font-size="11.5" font-weight="700" fill="#E11D48">100°C</text>
+
+  <!-- Vertical drops for plateaus -->
+  <line x1="114" y1="246.0" x2="114" y2="294.0" stroke="#EA580C" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <line x1="178" y1="246.0" x2="178" y2="294.0" stroke="#EA580C" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <line x1="258" y1="132.0" x2="258" y2="294.0" stroke="#E11D48" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <line x1="434" y1="132.0" x2="434" y2="294.0" stroke="#E11D48" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+  <!-- Colored Heating Segments -->
+  <line x1="78.0" y1="278.0" x2="114.0" y2="246.0" stroke="#4F46E5" stroke-width="3.6"/>
+  <line x1="114.0" y1="246.0" x2="178.0" y2="246.0" stroke="#EA580C" stroke-width="4.2"/>
+  <line x1="178.0" y1="246.0" x2="258.0" y2="132.0" stroke="#2563EB" stroke-width="3.6"/>
+  <line x1="258.0" y1="132.0" x2="434.0" y2="132.0" stroke="#E11D48" stroke-width="4.2"/>
+  <line x1="434.0" y1="132.0" x2="476.0" y2="108.0" stroke="#059669" stroke-width="3.6"/>
+
+  <!-- Vertices A..F -->
+  <circle cx="78.0" cy="278.0" r="4.2" fill="#4F46E5" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="114.0" cy="246.0" r="4.6" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.6"/>
+  <circle cx="178.0" cy="246.0" r="4.6" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="258.0" cy="132.0" r="4.6" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6"/>
+  <circle cx="434.0" cy="132.0" r="4.6" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="476.0" cy="108.0" r="4.2" fill="#059669" stroke="#FFFFFF" stroke-width="1.6"/>
+
+  <!-- Segment annotations -->
+  <text x="108" y="236" text-anchor="end" font-size="10.8" font-weight="700" fill="#4F46E5">Đá nóng</text>
+  <rect x="116" y="206" width="106" height="32" rx="6" fill="#FFF7ED" stroke="#FED7AA"/>
+  <text x="169" y="220" text-anchor="middle" font-size="10.8" font-weight="700" fill="#EA580C">Nóng chảy (R+L)</text>
+  <text x="169" y="233" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">Q = λ·m</text>
+
+  <text x="202" y="176" text-anchor="end" font-size="11" font-weight="700" fill="#2563EB">Nước lỏng</text>
+  <text x="202" y="191" text-anchor="end" font-size="10.8" font-weight="700" fill="#2563EB">Q = m·c·ΔT</text>
+
+  <rect x="282" y="96" width="144" height="30" rx="6" fill="#FEF2F2" stroke="#FECDD3"/>
+  <text x="354" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="#E11D48">Hóa hơi / Sôi (L+H)</text>
+  <text x="354" y="123" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F1E5C">Q = L·m  (t = 100°C)</text>
+
+  <text x="466" y="102" text-anchor="middle" font-size="10.8" font-weight="700" fill="#059669">Hơi</text>
+
+  <!-- Plateau width arrows -->
+  <line x1="116.0" y1="282.0" x2="176.0" y2="282.0" stroke="#EA580C" stroke-width="1.6" marker-start="url(#arr-orange)" marker-end="url(#arr-orange)"/>
+  <text x="146" y="276" text-anchor="middle" font-size="10.5" font-weight="700" fill="#EA580C">λ·m</text>
+  <line x1="260.0" y1="282.0" x2="432.0" y2="282.0" stroke="#E11D48" stroke-width="1.6" marker-start="url(#arr-rose)" marker-end="url(#arr-rose)"/>
+  <text x="346" y="276" text-anchor="middle" font-size="11" font-weight="700" fill="#E11D48">L·m (L ≈ 6,8·λ nên đoạn sôi dài hơn nhiều)</text>
+
+  <rect x="34" y="314" width="456" height="24" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="262" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">Trong khi nóng chảy hoặc sôi: Nhiệt độ KHÔNG ĐỔI (nhiệt lượng dùng phá liên kết)</text>
+
+  <!-- Right Panel: Celsius vs Kelvin Thermometers -->
+  <rect x="516" y="52" width="224" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="526.0" y="59.0" width="204.0" height="22.0" rx="6" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1.1"/><text x="628.0" y="74.0" text-anchor="middle" font-size="11.4" font-weight="700" fill="#EA580C">2. THANG CELSIUS &amp; KELVIN</text>
+
+  <!-- Twin thermometer tubes -->
+  <text x="582" y="102" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2563EB">t (°C)</text>
+  <text x="674" y="102" text-anchor="middle" font-size="12.5" font-weight="700" fill="#EA580C">T (K)</text>
+
+  <!-- Left tube (°C) -->
+  <rect x="574" y="110" width="16" height="148" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.6"/>
+  <rect x="577" y="128" width="10" height="130" rx="5" fill="#2563EB"/>
+  <circle cx="582" cy="264" r="13" fill="#2563EB" stroke="#0F1E5C" stroke-width="1.8"/>
+
+  <!-- Right tube (K) -->
+  <rect x="666" y="110" width="16" height="148" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.6"/>
+  <rect x="669" y="128" width="10" height="130" rx="5" fill="#EA580C"/>
+  <circle cx="674" cy="264" r="13" fill="#EA580C" stroke="#0F1E5C" stroke-width="1.8"/>
+
+  <!-- Aligned Reference Marks -->
+  <!-- 100°C / 373.15 K at y=128 -->
+  <line x1="566" y1="128" x2="690" y2="128" stroke="#E11D48" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="562" y="132" text-anchor="end" font-size="11" font-weight="700" fill="#E11D48">100</text>
+  <text x="694" y="132" font-size="10.8" font-weight="700" fill="#E11D48">373,15</text>
+  <text x="628" y="123" text-anchor="middle" font-size="9.8" font-weight="700" fill="#E11D48">Nước sôi</text>
+
+  <!-- 0°C / 273.15 K at y=184 -->
+  <line x1="566" y1="184" x2="690" y2="184" stroke="#2563EB" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="562" y="188" text-anchor="end" font-size="11" font-weight="700" fill="#2563EB">0</text>
+  <text x="694" y="188" font-size="10.8" font-weight="700" fill="#2563EB">273,15</text>
+  <text x="628" y="179" text-anchor="middle" font-size="9.8" font-weight="700" fill="#2563EB">Đóng băng</text>
+
+  <!-- -273.15°C / 0 K at y=242 -->
+  <line x1="566" y1="242" x2="690" y2="242" stroke="#0F1E5C" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="562" y="246" text-anchor="end" font-size="10.5" font-weight="700" fill="#0F1E5C">−273</text>
+  <text x="694" y="246" font-size="11" font-weight="700" fill="#0F1E5C">0 K</text>
+  <text x="628" y="237" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F1E5C">0 tuyệt đối</text>
+
+  <!-- Conversion formula box -->
+  <rect x="526" y="286" width="204" height="50" rx="7" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="628" y="305" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E5C">T (K) = t (°C) + 273,15</text>
+  <text x="628" y="325" text-anchor="middle" font-size="11.2" font-weight="700" fill="#4F46E5">Độ biến thiên: ΔT (K) = Δt (°C)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.2" font-weight="700" fill="#0F1E5C">Thu/tỏa nhiệt: Q = m·c·ΔT   |   Nóng chảy: Q = λ·m   |   Hóa hơi: Q = L·m   |   Nước: c = 4200 J/(kg·K)</text>
+</svg>

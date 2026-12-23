@@ -375,25 +375,25 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
           <div className="lg:col-span-5 glass-card-3d rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-500" />
-              <h2 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
+              <h2 className="font-display font-extrabold text-sm sm:text-base text-[#0F2152]">
                 Tổng quan thành tích luyện đề
               </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center min-w-0">
-                <div className="text-[11px] text-slate-500">Đã nộp</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="daylight-tile rounded-xl p-3 text-center min-w-0">
+                <div className="text-[11px] font-semibold text-slate-600">Đã nộp</div>
                 <div className="font-display font-extrabold text-xl text-indigo-700 font-mono-num">
                   {analytics.total_attempts}
                 </div>
               </div>
-              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center min-w-0">
-                <div className="text-[11px] text-slate-500">Trung bình</div>
+              <div className="daylight-tile rounded-xl p-3 text-center min-w-0">
+                <div className="text-[11px] font-semibold text-slate-600">Trung bình</div>
                 <div className="font-display font-extrabold text-xl text-blue-700 font-mono-num">
                   {analytics.average_score.toFixed(2)}
                 </div>
               </div>
-              <div className="rounded-xl bg-white border border-indigo-100 p-3 text-center min-w-0">
-                <div className="text-[11px] text-slate-500">Cao nhất</div>
+              <div className="daylight-tile rounded-xl p-3 text-center min-w-0">
+                <div className="text-[11px] font-semibold text-slate-600">Cao nhất</div>
                 <div className="font-display font-extrabold text-xl text-emerald-600 font-mono-num">
                   {analytics.best_score.toFixed(2)}
                 </div>
@@ -404,21 +404,21 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
           <div className="lg:col-span-7 glass-card-3d rounded-2xl p-4 sm:p-5 space-y-2.5">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-indigo-600" />
-              <h2 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
+              <h2 className="font-display font-extrabold text-sm sm:text-base text-[#0F2152]">
                 Độ vững kiến thức theo Chương
               </h2>
             </div>
             {analytics.chapter_mastery.length === 0 ? (
-              <p className="text-xs text-slate-500">Chưa có thống kê theo chương.</p>
+              <p className="text-xs text-slate-600">Chưa có thống kê theo chương.</p>
             ) : (
               <div className="grid sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto pr-1">
                 {analytics.chapter_mastery.slice(0, 6).map((ch) => (
                   <div
                     key={`${ch.subject_id}-${ch.chapter}`}
-                    className="rounded-xl bg-white border border-slate-200 px-3 py-2 space-y-1"
+                    className="daylight-tile rounded-xl px-3 py-2 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                      <span className="truncate text-slate-800">{ch.chapter}</span>
+                      <span className="truncate text-[#0F2152]">{ch.chapter}</span>
                       <span className="font-mono-num text-indigo-700 shrink-0">{ch.percent}%</span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
@@ -490,7 +490,7 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
               <div
                 key={ex.id}
                 data-exam-slug={ex.slug}
-                className="glass-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0"
+                className="course-card-3d rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0"
               >
                 <div className="space-y-2.5 min-w-0">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -498,7 +498,7 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
                       <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${subMeta.badge}`}>
                         {subMeta.label} {ex.grade}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-indigo-50/70 border border-indigo-100 text-indigo-800 text-[10px] font-bold">
                         {EXAM_TYPE_LABELS[ex.exam_type] || ex.exam_type}
                       </span>
                     </div>
@@ -508,7 +508,7 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
                     </span>
                   </div>
 
-                  <h3 className="font-display font-extrabold text-base text-slate-900 leading-snug">
+                  <h3 className="font-display font-extrabold text-base text-[#0F2152] leading-snug">
                     {ex.title}
                   </h3>
 
@@ -520,13 +520,13 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
 
                   {/* 3-Part Structure Chips */}
                   <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-bold">
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
+                    <span className="px-2 py-0.5 rounded-md bg-white border border-indigo-100 text-slate-700">
                       P.I: {ex.part_counts.multiple_choice} TN
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
+                    <span className="px-2 py-0.5 rounded-md bg-white border border-indigo-100 text-slate-700">
                       P.II: {ex.part_counts.true_false} Đ/S
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
+                    <span className="px-2 py-0.5 rounded-md bg-white border border-indigo-100 text-slate-700">
                       P.III: {ex.part_counts.short_answer} TLN
                     </span>
                   </div>
@@ -601,7 +601,7 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
         <section className="glass-card-3d rounded-2xl p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-indigo-600" />
-            <h2 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
+            <h2 className="font-display font-extrabold text-sm sm:text-base text-[#0F2152]">
               Lịch sử làm bài gần đây
             </h2>
           </div>
@@ -610,11 +610,11 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
             {attempts.slice(0, 8).map((att) => (
               <div
                 key={att.attempt_id}
-                className="rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+                className="daylight-tile rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="font-bold text-xs sm:text-sm text-slate-900 truncate">
+                    <div className="font-bold text-xs sm:text-sm text-[#0F2152] truncate">
                       {att.exam_title}
                     </div>
                     <span

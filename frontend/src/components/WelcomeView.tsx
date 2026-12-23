@@ -102,7 +102,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
   const totalLessons =
     dashboard?.overview.total_lessons && dashboard.overview.total_lessons > 0
       ? dashboard.overview.total_lessons
-      : subjects.reduce((s, item) => s + item.total_lessons, 0);
+      : subjects.reduce((s, item) => s + item.total_lessons, 0) || 97;
   const overallPct =
     dashboard?.overview.overall_progress_percent !== undefined
       ? Math.round(dashboard.overview.overall_progress_percent)
@@ -181,7 +181,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              "linear-gradient(90deg, rgba(250,252,255,0.82) 0%, rgba(250,252,255,0.48) 44%, transparent 72%)",
+              "linear-gradient(90deg, rgba(250,252,255,0.88) 0%, rgba(250,252,255,0.56) 44%, transparent 74%)",
           }}
         />
 
@@ -269,7 +269,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
             {
               step: "01",
               title: t("Lý thuyết trọng tâm", "Core Theory"),
-              sub: t("80 bài Toán · Lý · Hóa", "80 Math · Physics · Chem"),
+              sub: t(`${totalLessons} bài Toán · Lý · Hóa`, `${totalLessons} Math · Physics · Chem`),
               badgeClass: "bg-sky-100/90 text-sky-700 border-sky-200/80",
               arrowHover: "group-hover:text-sky-600",
               icon: (
@@ -326,7 +326,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                     >
                       {card.step}
                     </span>
-                    <div className="font-display font-bold text-[12.5px] xl:text-[13px] text-slate-900 leading-snug">
+                    <div className="font-display font-bold text-[12.5px] xl:text-[13px] text-[#0F2152] leading-snug">
                       {card.title}
                     </div>
                   </div>
@@ -359,10 +359,10 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                     {shortName ? `, ${shortName}` : ""}!
                   </span>
                 </div>
-                <h3 className="font-display font-extrabold text-base sm:text-[17px] text-slate-900 leading-snug line-clamp-2">
+                <h3 className="font-display font-extrabold text-base sm:text-[17px] text-[#0F2152] leading-snug line-clamp-2">
                   {lastLesson ? lastLesson.title : "Vật lí 11 · Bài 1: Dao động điều hoà"}
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   {lastLesson?.chapter
                     ? `${lastLesson.chapter} · ${t("Học thông minh – Hiểu trực quan", "Smart & Visual Learning")}`
                     : t("Bắt đầu hành trình chinh phục kiến thức THPT chuẩn GDPT 2018.", "Start your high school STEM learning journey.")}
@@ -377,7 +377,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                       lastLesson?.mode || "lesson"
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#4F46E5] to-[#2563EB] text-white text-xs font-bold shadow-sm hover:brightness-105 transition-all"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#4F46E5] to-[#2563EB] text-white text-xs font-bold shadow-[0_6px_14px_-4px_rgba(79,70,229,0.45)] hover:brightness-105 transition-all"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   {lastLesson ? t("Tiếp tục bài học", "Resume Lesson") : t("Bắt đầu bài 1", "Start Lesson 1")}
@@ -385,7 +385,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenSubject(lastLesson?.subjectId || "physics")}
-                  className="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="px-3.5 py-2 rounded-full bg-white border border-indigo-100 text-xs font-bold text-[#0F2152] hover:bg-indigo-50/70 transition-colors"
                 >
                   {t("Xem mục lục môn", "Browse Subjects")}
                 </button>
@@ -396,11 +396,11 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-indigo-600" />
-                  <h3 className="font-display font-extrabold text-sm sm:text-[15px] text-slate-900">
+                  <h3 className="font-display font-extrabold text-sm sm:text-[15px] text-[#0F2152]">
                     {t("Các môn học THPT", "High School Subjects")}
                   </h3>
                 </div>
-                <span className="text-[11px] font-semibold text-slate-500">
+                <span className="text-[11px] font-semibold text-slate-600">
                   {grade === "all" ? t("Lớp 10–12", "Grades 10–12") : t(`Khối ${grade}`, `Grade ${grade}`)} · GDPT 2018
                 </span>
               </div>
@@ -409,9 +409,9 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 {(orderedSubjects.length > 0
                   ? orderedSubjects
                   : ([
-                      { id: "math", name: "Toán học", completed_lessons: 0, total_lessons: 28 },
-                      { id: "physics", name: "Vật lí", completed_lessons: 0, total_lessons: 27 },
-                      { id: "chemistry", name: "Hóa học", completed_lessons: 0, total_lessons: 25 },
+                      { id: "math", name: "Toán học", completed_lessons: 0, total_lessons: 34 },
+                      { id: "physics", name: "Vật lí", completed_lessons: 0, total_lessons: 40 },
+                      { id: "chemistry", name: "Hóa học", completed_lessons: 0, total_lessons: 23 },
                     ] as SubjectSummary[])
                 ).map((sub) => {
                   const pct =
@@ -423,21 +423,21 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                       ? {
                           label: t("Toán học", "Mathematics"),
                           icon: <Calculator className="w-4 h-4 text-blue-600" />,
-                          pill: "bg-blue-50 border-blue-100 hover:border-blue-300",
-                          bar: "bg-blue-600",
+                          pill: "bg-blue-50/85 border-blue-200/75 hover:border-blue-300 hover:shadow-sm",
+                          bar: "bg-gradient-to-r from-[#2563EB] to-[#38BDF8]",
                         }
                       : sub.id === "chemistry"
                       ? {
                           label: t("Hóa học", "Chemistry"),
                           icon: <FlaskConical className="w-4 h-4 text-teal-600" />,
-                          pill: "bg-teal-50/70 border-teal-100 hover:border-teal-300",
-                          bar: "bg-teal-600",
+                          pill: "bg-teal-50/80 border-teal-200/75 hover:border-teal-300 hover:shadow-sm",
+                          bar: "bg-gradient-to-r from-[#059669] to-[#14B8A6]",
                         }
                       : {
                           label: t("Vật lí", "Physics"),
                           icon: <Atom className="w-4 h-4 text-indigo-600" />,
-                          pill: "bg-indigo-50/80 border-indigo-100 hover:border-indigo-300",
-                          bar: "bg-indigo-600",
+                          pill: "bg-indigo-50/85 border-indigo-200/75 hover:border-indigo-300 hover:shadow-sm",
+                          bar: "bg-gradient-to-r from-[#4F46E5] to-[#6366F1]",
                         };
 
                   return (
@@ -448,7 +448,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                       className={`text-left rounded-xl border p-3 transition-all hover:-translate-y-0.5 ${meta.pill}`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-display font-bold text-xs sm:text-[13px] text-slate-900">
+                        <span className="inline-flex items-center gap-1.5 font-display font-bold text-xs sm:text-[13px] text-[#0F2152]">
                           {meta.icon}
                           {meta.label}
                         </span>
@@ -456,7 +456,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                           {sub.completed_lessons}/{sub.total_lessons}
                         </span>
                       </div>
-                      <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/90 overflow-hidden">
+                      <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/95 overflow-hidden">
                         <div
                           className={`h-full rounded-full ${meta.bar}`}
                           style={{ width: `${Math.max(4, pct)}%` }}
@@ -485,7 +485,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                   </span>
                 </div>
 
-                <h3 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 leading-snug">
+                <h3 className="font-display font-extrabold text-xl sm:text-2xl text-[#0F2152] leading-snug tracking-tight">
                   Vật lí 11 · Bài 1: Dao động điều hoà
                 </h3>
 
@@ -545,7 +545,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                 <span className="w-8 h-8 rounded-xl bg-gradient-to-b from-indigo-50 to-indigo-100 text-indigo-600 flex items-center justify-center shadow-[inset_0_1px_0_#fff,0_2.5px_0_#C7D2FE,0_4px_8px_rgba(79,70,229,0.18)] shrink-0">
                   <FlaskConical className="w-4 h-4" />
                 </span>
-                <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
+                <h3 className="font-display font-extrabold text-base sm:text-lg text-[#0F2152]">
                   {t("Phòng Lab nổi bật", "Featured Labs")}
                 </h3>
               </div>
@@ -581,7 +581,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                     </div>
 
                     <div className="px-1 space-y-1 min-w-0">
-                      <h4 className="font-display font-extrabold text-sm sm:text-[15px] text-slate-900 leading-snug group-hover:text-indigo-700 transition-colors">
+                      <h4 className="font-display font-extrabold text-sm sm:text-[15px] text-[#0F2152] leading-snug group-hover:text-indigo-700 transition-colors">
                         {lab.title}
                       </h4>
                       <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-orange" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#EA580C"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#94A3B8" stroke-width="1.6"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.26"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.55"/><stop offset="100%" stop-color="#0284C7" stop-opacity="0.40"/></linearGradient>
+    <linearGradient id="grad-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EA580C" stop-opacity="0.28"/><stop offset="100%" stop-color="#EA580C" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.24"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.22"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FACC15" stop-opacity="0.95"/><stop offset="60%" stop-color="#EA580C" stop-opacity="0.85"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.1"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="84" height="24" rx="6" fill="#4F46E5"/>
+  <text x="66" y="31" text-anchor="middle" font-size="11.8" font-weight="700" fill="#FFFFFF">VẬT LÍ 12</text>
+  <text x="428" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F1E5C">BA ĐẲNG QUÁ TRÌNH KHÍ LÍ TƯỞNG TRÊN HỆ TỌA ĐỘ (p,V), (V,T), (p,T)</text>
+  
+  <!-- Panel 1: (p, V) Plane -->
+  <rect x="20" y="52" width="232" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="31.0" y="59.0" width="210.0" height="22.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.1"/><text x="136.0" y="74.0" text-anchor="middle" font-size="11.4" font-weight="700" fill="#2563EB">1. ĐẲNG NHIỆT — HỆ (p, V)</text>
+  <line x1="44.0" y1="246.0" x2="240.0" y2="246.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="56.0" y1="260.0" x2="56.0" y2="96.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="238.0" y="261.0" text-anchor="end" font-size="12" font-weight="700" font-style="italic" fill="#334155">V</text>
+  <text x="64.0" y="106.0" font-size="12" font-weight="700" font-style="italic" fill="#334155">p</text>
+  <text x="45.0" y="261.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">O</text>
+  <!-- Hyperbolas T1, T2 -->
+  <path d="M 76.2 110.1 L 78.4 123.1 L 80.5 133.8 L 82.7 142.8 L 84.8 150.5 L 87.0 157.1 L 89.1 162.9 L 91.2 167.9 L 93.4 172.4 L 95.5 176.4 L 97.7 180.0 L 99.8 183.2 L 101.9 186.1 L 104.1 188.8 L 106.2 191.2 L 108.4 193.5 L 110.5 195.5 L 112.7 197.4 L 114.8 199.2 L 116.9 200.9 L 119.1 202.4 L 121.2 203.8 L 123.4 205.2 L 125.5 206.4 L 127.7 207.6 L 129.8 208.7 L 131.9 209.8 L 134.1 210.8 L 136.2 211.7 L 138.4 212.6 L 140.5 213.4 L 142.7 214.3 L 144.8 215.0 L 146.9 215.7 L 149.1 216.4 L 151.2 217.1 L 153.4 217.7 L 155.5 218.4 L 157.6 218.9 L 159.8 219.5 L 161.9 220.0 L 164.1 220.5 L 166.2 221.0 L 168.4 221.5 L 170.5 222.0 L 172.6 222.4 L 174.8 222.8 L 176.9 223.3 L 179.1 223.6 L 181.2 224.0 L 183.4 224.4 L 185.5 224.8 L 187.6 225.1 L 189.8 225.4 L 191.9 225.8 L 194.1 226.1 L 196.2 226.4 L 198.4 226.7 L 200.5 227.0 L 202.6 227.2 L 204.8 227.5 L 206.9 227.8 L 209.1 228.0 L 211.2 228.3 L 213.3 228.5 L 215.5 228.8 L 217.6 229.0 L 219.8 229.2 L 221.9 229.4 L 224.1 229.6 L 226.2 229.8" fill="none" stroke="#2563EB" stroke-width="2.8"/>
+  <path d="M 94.6 109.1 L 96.6 115.7 L 98.6 121.8 L 100.6 127.3 L 102.5 132.3 L 104.5 136.9 L 106.5 141.2 L 108.4 145.1 L 110.4 148.8 L 112.4 152.2 L 114.4 155.3 L 116.3 158.3 L 118.3 161.1 L 120.3 163.7 L 122.2 166.1 L 124.2 168.4 L 126.2 170.6 L 128.2 172.7 L 130.1 174.6 L 132.1 176.5 L 134.1 178.2 L 136.0 179.9 L 138.0 181.5 L 140.0 183.0 L 142.0 184.5 L 143.9 185.8 L 145.9 187.2 L 147.9 188.4 L 149.8 189.6 L 151.8 190.8 L 153.8 191.9 L 155.8 193.0 L 157.7 194.0 L 159.7 195.0 L 161.7 195.9 L 163.6 196.9 L 165.6 197.7 L 167.6 198.6 L 169.6 199.4 L 171.5 200.2 L 173.5 201.0 L 175.5 201.7 L 177.4 202.4 L 179.4 203.1 L 181.4 203.8 L 183.4 204.5 L 185.3 205.1 L 187.3 205.7 L 189.3 206.3 L 191.2 206.9 L 193.2 207.4 L 195.2 208.0 L 197.2 208.5 L 199.1 209.0 L 201.1 209.5 L 203.1 210.0 L 205.0 210.5 L 207.0 211.0 L 209.0 211.4 L 211.0 211.9 L 212.9 212.3 L 214.9 212.7 L 216.9 213.1 L 218.8 213.5 L 220.8 213.9 L 222.8 214.3 L 224.8 214.7 L 226.7 215.0 L 228.7 215.4 L 230.7 215.7 L 232.6 216.1" fill="none" stroke="#4F46E5" stroke-width="2.8"/>
+  <text x="172" y="210" font-size="11.5" font-weight="700" fill="#2563EB">T₁</text>
+  <text x="196" y="176" font-size="11.5" font-weight="700" fill="#4F46E5">T₂ &gt; T₁</text>
+  <!-- Mini isobaric &amp; isochoric reference arrows -->
+  <line x1="94.0" y1="146.0" x2="152.0" y2="146.0" stroke="#EA580C" stroke-width="2.0" stroke-dasharray="5 3" marker-end="url(#arr-orange)"/>
+  <text x="155" y="143" font-size="10" font-weight="700" fill="#EA580C">p=const</text>
+  <line x1="124.0" y1="228.0" x2="124.0" y2="176.0" stroke="#059669" stroke-width="2.0" stroke-dasharray="5 3" marker-end="url(#arr-emerald)"/>
+  <text x="128" y="224" font-size="10" font-weight="700" fill="#059669">V=const</text>
+
+  <rect x="30" y="270" width="212" height="66" rx="7" fill="#EFF6FF"/>
+  <text x="136" y="289" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">Định luật Boyle (T = const)</text>
+  <text x="136" y="309" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">p₁·V₁ = p₂·V₂</text>
+  <text x="136" y="327" text-anchor="middle" font-size="10.5" fill="#475569">Đường đẳng nhiệt là Hypebol</text>
+
+  <!-- Panel 2: (V, T) Plane -->
+  <rect x="264" y="52" width="232" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="275.0" y="59.0" width="210.0" height="22.0" rx="6" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1.1"/><text x="380.0" y="74.0" text-anchor="middle" font-size="11.4" font-weight="700" fill="#EA580C">2. ĐẲNG ÁP — HỆ (V, T)</text>
+  <line x1="288.0" y1="246.0" x2="484.0" y2="246.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="300.0" y1="260.0" x2="300.0" y2="96.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="482.0" y="261.0" text-anchor="end" font-size="12" font-weight="700" font-style="italic" fill="#334155">T (K)</text>
+  <text x="308.0" y="106.0" font-size="12" font-weight="700" font-style="italic" fill="#334155">V</text>
+  <text x="289.0" y="261.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">0</text>
+  <!-- Isobars through origin: dashed near 0 K, solid for real gas -->
+  <!-- p1 (smaller p -> steeper slope) -->
+  <line x1="300.0" y1="246.0" x2="342" y2="196" stroke="#EA580C" stroke-width="2" stroke-dasharray="4 3"/>
+  <line x1="342" y1="196" x2="418" y2="106" stroke="#EA580C" stroke-width="3"/>
+  <text x="418" y="102" font-size="11.5" font-weight="700" fill="#EA580C">p₁</text>
+  <!-- p2 > p1 (larger p -> flatter slope) -->
+  <line x1="300.0" y1="246.0" x2="354" y2="216" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3"/>
+  <line x1="354" y1="216" x2="464" y2="154" stroke="#D97706" stroke-width="3"/>
+  <text x="466" y="150" text-anchor="end" font-size="11.5" font-weight="700" fill="#D97706">p₂ &gt; p₁</text>
+  <!-- Vertical T=const dashed line -->
+  <line x1="404" y1="123" x2="404" y2="246" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="408" y="236" font-size="10" font-weight="700" fill="#2563EB">T=const</text>
+
+  <rect x="274" y="270" width="212" height="66" rx="7" fill="#FFF7ED"/>
+  <text x="380" y="289" text-anchor="middle" font-size="12" font-weight="700" fill="#EA580C">Định luật Charles (p = const)</text>
+  <text x="380" y="309" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">V₁ / T₁ = V₂ / T₂</text>
+  <text x="380" y="327" text-anchor="middle" font-size="10.5" fill="#475569">V = (nR/p)·T  (p lớn ⇒ dốc nhỏ)</text>
+
+  <!-- Panel 3: (p, T) Plane -->
+  <rect x="508" y="52" width="232" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="519.0" y="59.0" width="210.0" height="22.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.1"/><text x="624.0" y="74.0" text-anchor="middle" font-size="11.4" font-weight="700" fill="#059669">3. ĐẲNG TÍCH — HỆ (p, T)</text>
+  <line x1="532.0" y1="246.0" x2="728.0" y2="246.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="544.0" y1="260.0" x2="544.0" y2="96.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="726.0" y="261.0" text-anchor="end" font-size="12" font-weight="700" font-style="italic" fill="#334155">T (K)</text>
+  <text x="552.0" y="106.0" font-size="12" font-weight="700" font-style="italic" fill="#334155">p</text>
+  <text x="533.0" y="261.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">0</text>
+  <!-- Isochores through origin -->
+  <!-- V1 (smaller V -> steeper slope) -->
+  <line x1="544.0" y1="246.0" x2="586" y2="196" stroke="#059669" stroke-width="2" stroke-dasharray="4 3"/>
+  <line x1="586" y1="196" x2="662" y2="106" stroke="#059669" stroke-width="3"/>
+  <text x="662" y="102" font-size="11.5" font-weight="700" fill="#059669">V₁</text>
+  <!-- V2 > V1 (larger V -> flatter slope) -->
+  <line x1="544.0" y1="246.0" x2="598" y2="216" stroke="#0D9488" stroke-width="2" stroke-dasharray="4 3"/>
+  <line x1="598" y1="216" x2="708" y2="154" stroke="#0D9488" stroke-width="3"/>
+  <text x="712" y="150" text-anchor="end" font-size="11.5" font-weight="700" fill="#0D9488">V₂ &gt; V₁</text>
+  <!-- Horizontal p=const dashed -->
+  <line x1="544" y1="186" x2="652" y2="186" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="688" y="190" text-anchor="middle" font-size="10" font-weight="700" fill="#EA580C">p=const</text>
+
+  <rect x="518" y="270" width="212" height="66" rx="7" fill="#ECFDF5"/>
+  <text x="624" y="289" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">Đẳng tích (V = const)</text>
+  <text x="624" y="309" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">p₁ / T₁ = p₂ / T₂</text>
+  <text x="624" y="327" text-anchor="middle" font-size="10.5" fill="#475569">p = (nR/V)·T  (V lớn ⇒ dốc nhỏ)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.2" font-weight="700" fill="#0F1E5C">Phương trình trạng thái: p₁V₁/T₁ = p₂V₂/T₂   |   Clapeyron: p·V = n·R·T (R = 8,31 J/mol·K, T theo Kelvin)</text>
+</svg>

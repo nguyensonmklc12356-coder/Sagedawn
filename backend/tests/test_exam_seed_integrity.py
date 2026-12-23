@@ -202,7 +202,7 @@ def test_all_80_lessons_have_all_3_quiz_formats(db_session):
     from app.models import Lesson, QuizQuestion
 
     lessons = db_session.query(Lesson).all()
-    assert len(lessons) == 80
+    assert len(lessons) == 97
 
     for lesson in lessons:
         qs = db_session.query(QuizQuestion).filter(QuizQuestion.lesson_id == lesson.id).all()

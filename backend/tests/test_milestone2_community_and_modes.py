@@ -139,7 +139,7 @@ def test_lesson_3format_quiz_submit_and_float_best_score(client: TestClient, db_
     seed_database(db_session, force=False)
     attempts_after = db_session.query(QuizAttempt).filter(QuizAttempt.lesson_id == target["id"]).count()
     assert attempts_after == attempts_before
-    assert db_session.query(Lesson).count() == 80
+    assert db_session.query(Lesson).count() == 97
 
 
 def test_storage_service_validation_local_and_s3_mock(tmp_path, monkeypatch):

@@ -72,15 +72,12 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
             },
             "sort_order": 1,
             "theory_markdown": (
-                "### 1. Đường thẳng vuông góc với mặt phẳng\n"
-                "Đường thẳng $d$ vuông góc với mặt phẳng $(P)$ nếu $d$ vuông góc với **hai đường thẳng cắt nhau** nằm trong $(P)$:\n"
-                "$$d \\perp a, \\; d \\perp b, \\; a \\cap b = \\{I\\} \\subset (P) \\implies d \\perp (P)$$\n\n"
-                "### 2. Phương pháp dựng thiết diện bằng mặt phẳng $(\\alpha)$\n"
-                "- **Bước 1:** Tìm giao tuyến gốc giữa $(\\alpha)$ với một mặt chứa sẵn 2 điểm của $(\\alpha)$.\n"
-                "- **Bước 2:** Kéo dài giao tuyến cắt các cạnh khác trong cùng mặt phẳng để tìm điểm mới.\n"
-                "- **Bước 3:** Nối các đoạn giao tuyến khép kín thành đa giác thiết diện.\n\n"
-                "### 3. Khoảng cách từ điểm đến mặt phẳng\n"
-                "Với hình chóp $S.ABCD$ có $SA \\perp (ABCD)$, để tính $d(A, (SBC))$ ta kẻ $AH \\perp SB$ tại $H$. Khi đó $BC \\perp (SAB) \\implies BC \\perp AH$, suy ra $AH \\perp (SBC)$ nên $d(A, (SBC)) = AH = \\frac{SA \\cdot AB}{\\sqrt{SA^2 + AB^2}}$."
+                "### 5. Thực hành Phòng Lab 3D: Dựng hình chóp & Thiết diện tương tác\n\n"
+                "> **[Mẹo giải nhanh]** Nhập trực tiếp đề bài hình học không gian bằng tiếng Việt vào **Phòng Lab 3D** bên phải: hệ thống AI/SymPy sẽ tự động dựng hình chóp/lăng trụ, cắt mặt phẳng thiết diện và hiển thị nét đứt/nét liền trực quan theo góc xoay $360^\\circ$.\n\n"
+                "#### Quy trình $3$ bước dựng thiết diện bằng mặt phẳng $(\\alpha)$\n"
+                "- **Bước 1 (Giao tuyến gốc):** Tìm giao tuyến giữa $(\\alpha)$ với một mặt phẳng của hình chóp đã chứa sẵn $2$ điểm chung của $(\\alpha)$.\n"
+                "- **Bước 2 (Mở rộng điểm mới):** Kéo dài giao tuyến gốc cắt các cạnh khác nằm trong cùng mặt phẳng đó để tìm điểm chung mới trên các cạnh bên hoặc cạnh đáy.\n"
+                "- **Bước 3 (Khép kín đa giác):** Nối liên tiếp các đoạn giao tuyến trên các mặt kế tiếp nhau thành đa giác thiết diện khép kín, sau đó đối chiếu trực tiếp với mô hình $3\\text{D}$ trên Lab."
             ),
             "exercises": [
                 {
@@ -168,15 +165,11 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
             "sim_config": {"a": 1, "b": 0, "c": -3, "d": 1, "x0": 1.2},
             "sort_order": 2,
             "theory_markdown": (
-                "### 1. Hàm số bậc ba và Đạo hàm\n"
-                "Xét hàm số $y = f(x) = ax^3 + bx^2 + cx + d$ ($a \\neq 0$). Đạo hàm cấp 1 là tam thức bậc hai:\n"
-                "$$y' = f'(x) = 3ax^2 + 2bx + c$$\n\n"
-                "### 2. Điều kiện có 2 cực trị & Tính đơn điệu\n"
-                "- Phương trình $y' = 0$ có $\\Delta' = b^2 - 3ac$.\n"
-                "- Nếu $\\Delta' > 0$: hàm số có 2 điểm cực trị $x_1, x_2$. Vùng $y' > 0$ đồ thị đi lên (**đồng biến**); vùng $y' < 0$ đồ thị đi xuống (**nghịch biến**).\n"
-                "- Tâm đối xứng (điểm uốn) luôn có hoành độ $x_I = -\\frac{b}{3a}$.\n\n"
-                "### 3. Phương trình tiếp tuyến tại $M(x_0; y_0)$\n"
-                "$$y = f'(x_0)(x - x_0) + f(x_0)$$"
+                "### 5. Thực hành Phòng Lab 2D: Khảo sát Hàm bậc ba, Điểm uốn & Tiếp tuyến\n\n"
+                "> **[Mẹo giải nhanh]** Trên **Phòng Lab 2D** bên phải, hãy thay đổi trực tiếp các thanh trượt hệ số $a, b, c, d$ của $f(x) = ax^3 + bx^2 + cx + d$ và kéo hoành độ tiếp điểm $x_0$ để quan sát đồng thời đồ thị $f(x)$, đạo hàm $f'(x)$ (nét đứt) và đường tiếp tuyến tại $M(x_0; y_0)$.\n\n"
+                "- **Điểm uốn (Tâm đối xứng của đồ thị hàm bậc ba):** Luôn có hoành độ $x_I = -\\frac{b}{3a}$ (nghiệm của $f''(x) = 6ax + 2b = 0$). Tại $x_0 = x_I$, tiếp tuyến cắt ngang qua đồ thị và có hệ số góc đạt cực trị.\n"
+                "- **Kiểm chứng cực trị trực quan:** Mọi giao điểm của đường đạo hàm $f'(x)$ với trục hoành $Ox$ đều gióng thẳng đứng tới đúng đỉnh cực đại hoặc cực tiểu của $f(x)$ (khi $\\Delta' = b^2 - 3ac > 0$).\n"
+                "- **Phương trình tiếp tuyến tại $M(x_0; y_0)$:** $y = f'(x_0)(x - x_0) + f(x_0)$."
             ),
             "exercises": [
                 {
@@ -218,78 +211,6 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
                     "resource_type": "note",
                     "title": "Liên hệ hình học giữa f(x) và f'(x)",
                     "content": "Trên đồ thị bên phải, mọi điểm cắt trục hoành của đường nét đứt y'(x) đều gióng thẳng đứng tới đúng đỉnh cực đại hoặc cực tiểu của đường cong y(x).",
-                }
-            ],
-        },
-        # 3. HÓA HỌC 11 — CHUẨN ĐỘ ACID – BASE
-        {
-            "id": "chem-11-titration",
-            "subject_id": "chemistry",
-            "grade": 11,
-            "book_series": "ALL",
-            "chapter": "Chương I: Cân bằng hóa học — pH và Chuẩn độ",
-            "title": "Chuẩn độ Acid – Base, Chất chỉ thị & Đường cong pH",
-            "summary": "Thao tác nhỏ giọt từ buret xuống bình tam giác có máy khuấy từ, đo pH số và đổi màu 3 chất chỉ thị.",
-            "has_lab": True,
-            "sim_type": "acid_base_titration",
-            "sim_config": {"acidConc": 0.1, "acidVol": 25, "baseConc": 0.1, "indicator": "phenolphthalein"},
-            "sort_order": 1,
-            "theory_markdown": (
-                "### 1. Nguyên tắc chuẩn độ Acid mạnh – Base mạnh\n"
-                "Phản ứng trung hòa: $\\text{H}^+ + \\text{OH}^- \\rightarrow \\text{H}_2\\text{O}$.\n"
-                "Tại **điểm tương đương**:\n"
-                "$$C_a \\cdot V_a = C_b \\cdot V_b \\implies V_{\\text{tđ}} = \\frac{C_a \\cdot V_a}{C_b}$$\n"
-                "Với $\\text{HCl}$ chuẩn độ bằng $\\text{NaOH}$, tại điểm tương đương $\\text{pH} = 7{,}00$.\n\n"
-                "### 2. Khoảng pH đổi màu của 3 chất chỉ thị thông dụng\n"
-                "- **Phenolphthalein:** Không màu ($\\text{pH} < 8{,}2$) $\\rightarrow$ Hồng nhạt/Đỏ tím ($\\text{pH} > 10{,}0$).\n"
-                "- **Quỳ tím (Litmus):** Đỏ ($\\text{pH} < 5{,}0$) $\\rightarrow$ Tím ($5{,}0 - 8{,}0$) $\\rightarrow$ Xanh ($\\text{pH} > 8{,}0$).\n"
-                "- **Methyl da cam:** Đỏ ($\\text{pH} < 3{,}1$) $\\rightarrow$ Cam ($3{,}1 - 4{,}4$) $\\rightarrow$ Vàng ($\\text{pH} > 4{,}4$)."
-            ),
-            "exercises": [
-                {
-                    "id": "ex-chem11-1",
-                    "source_label": "Cơ bản · Bài 1 (Thực hành chuẩn độ)",
-                    "prompt_markdown": "Chuẩn độ $25\\text{ mL}$ dung dịch $\\text{HCl}$ nồng độ $0{,}10\\text{ M}$ bằng dung dịch chuẩn $\\text{NaOH}\\;0{,}10\\text{ M}$ dùng chỉ thị Phenolphthalein. Tính thể tích $\\text{NaOH}$ tại điểm tương đương.",
-                    "hint_markdown": "Áp dụng $V_{\\text{NaOH}} = \\frac{C_a V_a}{C_b}$. Thử nhỏ từ từ đến $25{,}0\\text{ mL}$ trong Lab để thấy pH nhảy vọt từ $3 \\to 11$ và dung dịch hóa hồng!",
-                    "solution_markdown": "$V_{\\text{tđ}} = \\frac{0{,}10 \\times 25}{0{,}10} = 25{,}0\\text{ mL}$. Chỉ thêm $0{,}1\\text{ mL}$ dư sau điểm tương đương, pH tăng vọt qua $8{,}2$ làm Phenolphthalein chuyển hồng nhạt bền.",
-                    "lab_params": {"acidConc": 0.1, "acidVol": 25, "baseConc": 0.1, "indicator": "phenolphthalein"},
-                },
-                {
-                    "id": "ex-chem11-2",
-                    "source_label": "Bài 2 (Thay đổi nồng độ)",
-                    "prompt_markdown": "Lấy $20\\text{ mL}$ dung dịch $\\text{HCl}\\;0{,}15\\text{ M}$ chuẩn độ bằng $\\text{NaOH}\\;0{,}10\\text{ M}$ với chỉ thị Methyl da cam. Điểm tương đương đạt tại thể tích bao nhiêu?",
-                    "hint_markdown": "$V_{\\text{NaOH}} = \\frac{0{,}15 \\times 20}{0{,}10}$. Quan sát màu dung dịch chuyển từ đỏ sang vàng khi qua pH $4{,}4$.",
-                    "solution_markdown": "$V_{\\text{tđ}} = \\frac{0{,}15 \\times 20}{0{,}10} = 30{,}0\\text{ mL}$.",
-                    "lab_params": {"acidConc": 0.15, "acidVol": 20, "baseConc": 0.1, "indicator": "methyl_orange"},
-                },
-            ],
-            "quiz": [
-                {
-                    "id": "q-chem11-1",
-                    "prompt_markdown": "Khi chuẩn độ dung dịch $\\text{HCl}$ bằng $\\text{NaOH}$ có nhỏ vài giọt **Phenolphthalein**, màu sắc dung dịch trong bình tam giác chuyển từ:",
-                    "options": [
-                        "Hồng sang không màu",
-                        "Không màu sang hồng nhạt",
-                        "Đỏ sang xanh",
-                        "Vàng sang đỏ",
-                    ],
-                    "correct_index": 1,
-                    "explanation_markdown": "Ban đầu bình chứa acid $\\text{HCl}$ ($\text{pH} < 8{,}2$) nên không màu. Khi $\\text{NaOH}$ trung hòa hết acid và dư nhẹ ($\\text{pH} > 8{,}2$), dung dịch hóa hồng.",
-                },
-                {
-                    "id": "q-chem11-2",
-                    "prompt_markdown": "Để trung hòa hoàn toàn $25\\text{ mL}$ $\\text{HCl}\\;0{,}2\\text{ M}$ cần bao nhiêu $\\text{mL}$ dung dịch $\\text{NaOH}\\;0{,}1\\text{ M}$?",
-                    "options": ["$12{,}5\\text{ mL}$", "$25\\text{ mL}$", "$50\\text{ mL}$", "$75\\text{ mL}$"],
-                    "correct_index": 2,
-                    "explanation_markdown": "$V_{\\text{NaOH}} = \\frac{25 \\times 0{,}2}{0{,}1} = 50\\text{ mL}$.",
-                },
-            ],
-            "resources": [
-                {
-                    "id": "res-c11-1",
-                    "resource_type": "note",
-                    "title": "Lưu ý thao tác phòng thí nghiệm thực tế",
-                    "content": "Khi gần tới điểm tương đương (trên đồ thị đường cong chuẩn độ bắt đầu dựng đứng), hãy chuyển sang chế độ nhỏ từng giọt (+0.1 mL) để bắt đúng thời điểm đổi màu chỉ thị.",
                 }
             ],
         },
@@ -344,8 +265,10 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
             ex_row.id: ex_row
             for ex_row in db.query(SgkExercise).filter(SgkExercise.lesson_id == lid).all()
         }
+        canonical_ex_ids: set[str] = set()
         for idx, ex in enumerate(item.get("exercises", []), start=1):
             ex_id = f"ex-{lid}-{idx}"
+            canonical_ex_ids.add(ex_id)
             ex_row = existing_exercises.get(ex_id)
             if ex_row is None:
                 db.add(
@@ -367,16 +290,21 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
                 ex_row.solution_markdown = ex["solution_markdown"]
                 ex_row.lab_params = ex.get("lab_params")
                 ex_row.sort_order = idx
+        for stale_ex_id, stale_ex in existing_exercises.items():
+            if stale_ex_id not in canonical_ex_ids:
+                db.delete(stale_ex)
 
         existing_questions = {
             q_row.id: q_row
             for q_row in db.query(QuizQuestion).filter(QuizQuestion.lesson_id == lid).all()
         }
+        canonical_q_ids: set[str] = set()
         for idx, q in enumerate(item.get("quiz", []), start=1):
             q_id = q.get("id") or f"q-{lid}-{idx}"
             if q_id.startswith("q-") and not q_id.startswith(f"q-{lid}-"):
                 # Keep deterministic canonical quiz IDs per lesson while preserving original idx order
                 q_id = f"q-{lid}-{idx}"
+            canonical_q_ids.add(q_id)
             q_type = q.get("question_type", "multiple_choice")
             c_idx = q.get("correct_index")
             c_ans = q.get("correct_answer_json")
@@ -406,6 +334,9 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
                 q_row.correct_answer_json = c_ans
                 q_row.explanation_markdown = q["explanation_markdown"]
                 q_row.sort_order = idx
+        for stale_q_id, stale_q in existing_questions.items():
+            if stale_q_id not in canonical_q_ids:
+                db.delete(stale_q)
 
         existing_res_map = {
             r.id: r
@@ -429,6 +360,13 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
                 )
             elif existing_res.user_id is None and existing_res.client_session_id is None:
                 existing_res.is_system = True
+
+    # Clean up legacy consolidated lesson rows superseded by merged Math 11/12 topics
+    superseded_ids = {"math-11-ctst-1", "math-12-ctst-1"} - {item["id"] for item in all_consolidated}
+    for old_lid in superseded_ids:
+        old_lesson = db.query(Lesson).filter(Lesson.id == old_lid).first()
+        if old_lesson is not None:
+            db.delete(old_lesson)
 
     # -----------------------------------------------------------------------
     # STARTER SAVED SIMULATIONS (Thí dụ GV giảng trên lớp & HS thực hành)
