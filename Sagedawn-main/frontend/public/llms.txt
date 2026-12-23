@@ -1,0 +1,17 @@
+# Sagedawn — Nền Tảng Học Tập & Mô Phỏng Trực Quan THPT (GDPT 2018)
+
+Sagedawn là nền tảng học tập trực tuyến miễn phí dành cho học sinh THPT Việt Nam theo chương trình GDPT 2018, không yêu cầu đăng nhập để xem bài học và phòng thí nghiệm mô phỏng.
+
+## Tính năng chính (Public / Không cần đăng nhập)
+- **Lý thuyết Toán, Vật lí, Hóa học (Lớp 10, 11, 12)**: Hệ thống bài học chuẩn chương trình GDPT 2018 (Kết nối tri thức, Chân trời sáng tạo, Cánh diều).
+- **11 Phòng Lab Mô Phỏng 2D/3D tương tác**:
+  - Hình học không gian 3D (Three.js) & Khảo sát hàm bậc 3
+  - Con lắc lò xo, Giao thoa sóng, Sóng điện từ, Tốc độ & Tần số âm thanh
+  - Điện trường, Mạch điện một chiều, Chuyển động ném xiên có lực cản
+  - Phản ứng hóa học & cân bằng phương trình
+- **Kho Đề Thi Thử THPTQG**: Luyện đề trực tuyến kèm chấm điểm tự động và giải thích chi tiết.
+- **Cộng đồng & Thư viện**: Chia sẻ mô phỏng, đề thi và tài nguyên học tập.
+
+## Truy cập
+- Web App: https://sagedawn-edu.vercel.app/
+- Sitemap: https://sagedawn-edu.vercel.app/sitemap.xml

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#CBD5E1" stroke-width="1.6"/></pattern>
+    <pattern id="hatch-rose" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#FDA4AF" stroke-width="1.5"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.06"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.26"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.05"/></linearGradient>
+    <radialGradient id="grad-sphere" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#EFF6FF" stop-opacity="0.95"/><stop offset="55%" stop-color="#DBEAFE" stop-opacity="0.55"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0.35"/></radialGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">TOÁN 10</text>
+  <text x="424" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0F1E5C">VECTƠ TRONG MẶT PHẲNG — HÌNH BÌNH HÀNH &amp; TÍCH VÔ HƯỚNG</text>
+  
+  <!-- Left Panel: Parallelogram Rule -->
+  <rect x="24" y="54" width="346" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="197" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">Quy tắc Hình bình hành &amp; Trung điểm</text>
+
+  <polygon points="74.0,268.0 244.0,268.0 314.0,134.0 144.0,134.0" fill="#EFF6FF" fill-opacity="0.45" stroke="none"/>
+  <line x1="244.0" y1="268.0" x2="314.0" y2="134.0" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <line x1="144.0" y1="134.0" x2="314.0" y2="134.0" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 4"/>
+
+  <!-- Difference vector DB = AB - AD -->
+  <line x1="144.0" y1="134.0" x2="244.0" y2="268.0" stroke="#E11D48" stroke-width="2.1" stroke-dasharray="6 4" marker-end="url(#arr-rose)"/>
+  <!-- Edge vectors AB, AD -->
+  <line x1="74.0" y1="268.0" x2="244.0" y2="268.0" stroke="#2563EB" stroke-width="3.0" marker-end="url(#arr-blue)"/>
+  <line x1="74.0" y1="268.0" x2="144.0" y2="134.0" stroke="#059669" stroke-width="3.0" marker-end="url(#arr-emerald)"/>
+  <!-- Sum diagonal AC -->
+  <line x1="74.0" y1="268.0" x2="314.0" y2="134.0" stroke="#4F46E5" stroke-width="3.4" marker-end="url(#arr-indigo)"/>
+
+  <circle cx="74.0" cy="268.0" r="4.5" fill="#0F1E5C" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="194.0" cy="201.0" r="4.8" fill="#D97706" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="60.0" y="274.0" font-size="13" font-weight="700" fill="#0F1E5C">A</text>
+  <text x="254.0" y="274.0" font-size="13" font-weight="700" fill="#2563EB">B</text>
+  <text x="128.0" y="130.0" font-size="13" font-weight="700" fill="#059669">D</text>
+  <text x="324.0" y="130.0" font-size="13" font-weight="700" fill="#4F46E5">C</text>
+  <text x="178.0" y="191.0" font-size="12.5" font-weight="700" fill="#D97706">I</text>
+
+  <text x="158" y="290" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2563EB">AB→</text>
+  <text x="86" y="196" text-anchor="middle" font-size="12.5" font-weight="700" fill="#059669">AD→</text>
+  <text x="272" y="196" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4F46E5">AC→ = AB→ + AD→</text>
+  <text x="218" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">DB→ = AB→ − AD→</text>
+  <rect x="62.0" y="310.0" width="270.0" height="24.0" rx="6" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.2"/><text x="197.0" y="326.2" text-anchor="middle" font-size="12.0" font-weight="700" fill="#92400E">Trung điểm I:  AB→ + AD→ = 2·AI→</text>
+
+  <!-- Right Panel: Dot Product &amp; Angle -->
+  <rect x="386" y="54" width="350" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="561" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">Góc giữa hai vectơ &amp; Tích vô hướng</text>
+
+  <!-- Projection drop line -->
+  <line x1="559.1" y1="117.3" x2="559.1" y2="254.0" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <polyline points="559.1,244.0 549.1,244.0 549.1,254.0" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <!-- Highlighted projection segment on v -->
+  <line x1="436.0" y1="259.0" x2="559.1" y2="259.0" stroke="#D97706" stroke-width="4.2" stroke-linecap="round"/>
+
+  <!-- Angle arc -->
+  <path d="M 484.0 254.0 A 48.0 48.0 0 0 0 468.1 218.3" fill="#FEF3C7" fill-opacity="0.55" stroke="#D97706" stroke-width="2.2"/>
+  <text x="498.0" y="236.0" font-size="13.5" font-weight="700" fill="#D97706">θ</text>
+
+  <!-- Vectors u and v -->
+  <line x1="436.0" y1="254.0" x2="676.0" y2="254.0" stroke="#059669" stroke-width="3.2" marker-end="url(#arr-emerald)"/>
+  <line x1="436.0" y1="254.0" x2="559.1" y2="117.3" stroke="#2563EB" stroke-width="3.2" marker-end="url(#arr-blue)"/>
+  <circle cx="436.0" cy="254.0" r="5.0" fill="#0F1E5C" stroke="#FFFFFF" stroke-width="1.6"/>
+
+  <text x="422.0" y="270.0" font-size="13" font-weight="700" fill="#0F1E5C">O</text>
+  <text x="535.1" y="111.3" font-size="13.5" font-weight="700" fill="#2563EB">u→</text>
+  <text x="664.0" y="244.0" font-size="13.5" font-weight="700" fill="#059669">v→</text>
+  <text x="497.6" y="278.0" text-anchor="middle" font-size="12" font-weight="700" fill="#D97706">|u→|·cos θ</text>
+
+  <rect x="404" y="286" width="314" height="46" rx="8" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="561" y="306" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">u→ · v→ = |u→| · |v→| · cos(u→, v→)</text>
+  <text x="561" y="324" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">u→ ⊥ v→ ⇔ u→ · v→ = 0   (Nhớ đưa về chung gốc O!)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">Quy tắc 3 điểm: AB→ + BC→ = AC→  |  Trọng tâm G: MA→ + MB→ + MC→ = 3·MG→  |  (u→)² = |u→|²</text>
+</svg>

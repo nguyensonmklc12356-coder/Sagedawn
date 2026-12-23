@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="640" height="340" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="80" y1="36" x2="80" y2="288"/><line x1="160" y1="36" x2="160" y2="288"/>
+    <line x1="240" y1="36" x2="240" y2="288"/><line x1="320" y1="36" x2="320" y2="288"/>
+    <line x1="400" y1="36" x2="400" y2="288"/><line x1="480" y1="36" x2="480" y2="288"/>
+    <line x1="560" y1="36" x2="560" y2="288"/>
+    <line x1="24" y1="72" x2="616" y2="72"/><line x1="24" y1="126" x2="616" y2="126"/>
+    <line x1="24" y1="180" x2="616" y2="180"/><line x1="24" y1="234" x2="616" y2="234"/>
+  </g>
+  <rect x="18" y="10" width="604" height="28" rx="8" fill="#EFF6FF"/>
+  <text x="320" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">TỔNG HỢP CÔNG THỨC SÓNG CƠ — GIAO THOA — SÓNG DỪNG</text>
+  
+        <rect x="34" y="54" width="276" height="102" rx="12" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+        <text x="172" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#0F766E">1. SÓNG CƠ ĐƠN (λ = v/f)</text>
+        <text x="172" y="102" text-anchor="middle" font-size="12.5" fill="#0F172A">Δφ = 2πd/λ</text>
+        <text x="172" y="124" text-anchor="middle" font-size="12" fill="#334155">Cùng pha: d = kλ | Ngược pha: (k+½)λ</text>
+        <text x="172" y="144" text-anchor="middle" font-size="12" fill="#334155">Khoảng n đỉnh sóng liên tiếp = (n−1)λ</text>
+
+        <rect x="330" y="54" width="276" height="102" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+        <text x="468" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">2. GIAO THOA &amp; KHE Y-ÂNG</text>
+        <text x="468" y="102" text-anchor="middle" font-size="12.5" fill="#0F172A">d₂ − d₁ = kλ (CĐ) · (k+½)λ (CT)</text>
+        <text x="468" y="124" text-anchor="middle" font-size="12" fill="#334155">Đếm CĐ trên S₁S₂: −S₁S₂/λ &lt; k &lt; S₁S₂/λ</text>
+        <text x="468" y="144" text-anchor="middle" font-size="12" fill="#334155">Ánh sáng: i = λD/a · x_sáng = k·i</text>
+
+        <rect x="34" y="172" width="276" height="104" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+        <text x="172" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#C2410C">3. SÓNG ĐIỆN TỪ (c = 3·10⁸ m/s)</text>
+        <text x="172" y="220" text-anchor="middle" font-size="12.5" fill="#0F172A">λ = c / f  (hoặc λ = c·T)</text>
+        <text x="172" y="242" text-anchor="middle" font-size="12" fill="#334155">Đổi đơn vị: 1 MHz = 10⁶ Hz; 1 nm = 10⁻⁹ m</text>
+        <text x="172" y="262" text-anchor="middle" font-size="12" fill="#334155">Sóng ngang: E ⊥ B ⊥ v</text>
+
+        <rect x="330" y="172" width="276" height="104" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+        <text x="468" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">4. SÓNG DỪNG TRÊN DÂY / ỐNG</text>
+        <text x="468" y="220" text-anchor="middle" font-size="12.5" fill="#0F172A">2 đầu cố định: l = k·(λ/2)</text>
+        <text x="468" y="242" text-anchor="middle" font-size="12" fill="#334155">1 tự do, 1 cố định: l = (2k+1)·(λ/4)</text>
+        <text x="468" y="262" text-anchor="middle" font-size="12" fill="#334155">1 bó sóng = λ/2 · Nút đến bụng = λ/4</text>
+        
+  <rect x="18" y="296" width="604" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="320" y="317" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">Kiểm tra đồng nhất đơn vị (mm, cm, m; Hz, MHz) trước khi thay vào công thức</text>
+</svg>

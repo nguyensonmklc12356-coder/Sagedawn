@@ -1,0 +1,1004 @@
+import math
+import os
+import re
+import unicodedata
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set
+
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session, joinedload
+
+from ..database import BASE_DIR, get_db
+from ..models import (
+    Lesson,
+    LessonResource,
+    QuizAttempt,
+    QuizQuestion,
+    SavedSimulation,
+    User,
+    UserLessonProgress,
+)
+from ..schemas import (
+    GlobalSearchResponse,
+    LessonCreateIn,
+    LessonDetailOut,
+    LessonListItem,
+    LessonProgressIn,
+    LessonProgressOut,
+    LessonResourceOut,
+    QuizAttemptOut,
+    QuizBreakdownItem,
+    QuizQuestionOut,
+    QuizSubmitIn,
+    QuizSubmitOut,
+    SavedSimulationOut,
+    SearchHitItem,
+    SgkExerciseOut,
+)
+from ..services.auth_service import get_client_session_id, get_optional_user
+from ..services.exam_grader import TRUE_FALSE_MULTIPLIER, _normalize_short_answer
+from ..services.storage_service import (
+    MAX_UPLOAD_BYTES,
+    delete_stored_file,
+    save_uploaded_bytes,
+)
+
+router = APIRouter(prefix="/api", tags=["lessons"])
+
+
+def _get_completed_lesson_ids(
+    db: Session,
+    user: Optional[User],
+    client_session_id: Optional[str],
+) -> Set[str]:
+    if user is not None:
+        rows = (
+            db.query(UserLessonProgress.lesson_id)
+            .filter(
+                UserLessonProgress.user_id == user.id,
+                UserLessonProgress.is_completed.is_(True),
+            )
+            .all()
+        )
+        return {row[0] for row in rows}
+    if client_session_id is not None:
+        rows = (
+            db.query(UserLessonProgress.lesson_id)
+            .filter(
+                UserLessonProgress.user_id.is_(None),
+                UserLessonProgress.client_session_id == client_session_id,
+                UserLessonProgress.is_completed.is_(True),
+            )
+            .all()
+        )
+        return {row[0] for row in rows}
+    return set()
+
+
+def _apply_quiz_attempt_owner_filter(query, user: Optional[User], client_session_id: Optional[str]):
+    if user is not None:
+        return query.filter(QuizAttempt.user_id == user.id)
+    if client_session_id is not None:
+        return query.filter(
+            QuizAttempt.user_id.is_(None),
+            QuizAttempt.client_session_id == client_session_id,
+        )
+    return query.filter(
+        QuizAttempt.user_id.is_(None),
+        QuizAttempt.client_session_id.is_(None),
+    )
+
+
+def _apply_resource_visibility(query, user: Optional[User], client_session_id: Optional[str]):
+    if user is not None:
+        return query.filter(
+            or_(LessonResource.is_system.is_(True), LessonResource.user_id == user.id)
+        )
+    if client_session_id is not None:
+        return query.filter(
+            or_(
+                LessonResource.is_system.is_(True),
+                (
+                    LessonResource.user_id.is_(None)
+                    & (LessonResource.client_session_id == client_session_id)
+                ),
+            )
+        )
+    return query.filter(LessonResource.is_system.is_(True))
+
+
+def _apply_simulation_visibility(query, user: Optional[User], client_session_id: Optional[str]):
+    if user is not None:
+        return query.filter(
+            or_(SavedSimulation.is_system.is_(True), SavedSimulation.user_id == user.id)
+        )
+    if client_session_id is not None:
+        return query.filter(
+            or_(
+                SavedSimulation.is_system.is_(True),
+                (
+                    SavedSimulation.user_id.is_(None)
+                    & (SavedSimulation.client_session_id == client_session_id)
+                ),
+            )
+        )
+    return query.filter(SavedSimulation.is_system.is_(True))
+
+
+def _upsert_lesson_progress(
+    db: Session,
+    *,
+    lesson_id: str,
+    user: Optional[User],
+    client_session_id: Optional[str],
+    mark_completed: bool,
+    now: datetime,
+) -> UserLessonProgress:
+    if user is not None:
+        progress = (
+            db.query(UserLessonProgress)
+            .filter(
+                UserLessonProgress.user_id == user.id,
+                UserLessonProgress.lesson_id == lesson_id,
+            )
+            .first()
+        )
+    else:
+        progress = (
+            db.query(UserLessonProgress)
+            .filter(
+                UserLessonProgress.user_id.is_(None),
+                UserLessonProgress.client_session_id == client_session_id,
+                UserLessonProgress.lesson_id == lesson_id,
+            )
+            .first()
+        )
+
+    if progress is not None:
+        progress.last_studied_at = now
+        if mark_completed:
+            progress.is_completed = True
+            if progress.completed_at is None:
+                progress.completed_at = now
+    else:
+        progress = UserLessonProgress(
+            id=f"ulp-{uuid.uuid4().hex[:12]}",
+            user_id=user.id if user is not None else None,
+            client_session_id=None if user is not None else client_session_id,
+            lesson_id=lesson_id,
+            is_completed=bool(mark_completed),
+            completed_at=now if mark_completed else None,
+            last_studied_at=now,
+        )
+        db.add(progress)
+    return progress
+
+SIM_SEARCH_META: Dict[str, str] = {
+    "geometry_3d": "hinh hoc khong gian 3d hinh chop tu dien lang tru thiet dien duong vuong goc",
+    "cubic_func": "ham so bac ba khao sat do thi cuc tri dao ham bien thien",
+    "spring_pendulum": "con lac lo xo con lac don dao dong dieu hoa chu ky tan so 3d",
+    "wave_interference": "giao thoa song co song nuoc song dung giao thoa khe young buoc song 2d 3d",
+    "em_wave": "song dien tu thang song anh sang buoc song E B vuong goc 3d",
+    "sound_speed": "thuc hanh do toc do truyen am ong cong huong song dung am thoa web audio",
+    "sound_frequency": "thuc hanh do tan so song am dao dong ky oscilloscope bua go am thoa",
+    "electric_field": "dien truong duong suc dien dien tich diem cuong do dien truong vector 3d",
+    "dc_circuit": "mach dien mot chieu dinh luat ohm nguon dien suat dien dong pin dien hoa do r",
+    "projectile_drag": "chuyen dong nem xien nem ngang luc can khong khi quy dao parabol",
+    "acid_base_titration": "chuan do axit bazo ph chi thi phenolphthalein hoa hoc thi nghiem ao",
+}
+
+
+def normalize_vn(text: str) -> str:
+    """Fold Vietnamese diacritics & lowercase for fast accent-insensitive search."""
+    if not text:
+        return ""
+    text = text.replace("đ", "d").replace("Đ", "D")
+    nfd = unicodedata.normalize("NFD", text)
+    stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", stripped).strip().lower()
+
+
+def _clean_markdown(text: str) -> str:
+    cleaned = re.sub(r"[#*`>\[\]()$]", " ", text or "")
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _extract_snippet(raw_text: str, tokens: List[str], max_len: int = 125) -> str:
+    clean = _clean_markdown(raw_text)
+    if not clean:
+        return ""
+    norm_clean = normalize_vn(clean)
+    hit_idx = -1
+    for tok in tokens:
+        idx = norm_clean.find(tok)
+        if idx != -1:
+            hit_idx = idx
+            break
+    if hit_idx == -1:
+        return clean[:max_len] + ("..." if len(clean) > max_len else "")
+    start = max(0, hit_idx - 35)
+    end = min(len(clean), start + max_len)
+    prefix = "..." if start > 0 else ""
+    suffix = "..." if end < len(clean) else ""
+    return f"{prefix}{clean[start:end].strip()}{suffix}"
+
+
+def _token_pattern(tok: str) -> re.Pattern:
+    escaped = re.escape(tok)
+    # Short Vietnamese syllables (<=2 chars, e.g. "am", "tu", "ph", "3d") must match whole word
+    if len(tok) <= 2:
+        return re.compile(rf"(?<![a-z0-9]){escaped}(?![a-z0-9])")
+    # Longer prefixes/terms can match from any word boundary
+    return re.compile(rf"(?<![a-z0-9]){escaped}")
+
+
+def _matches_tokens(norm_text: str, patterns: List[re.Pattern]) -> bool:
+    return all(pat.search(norm_text) is not None for pat in patterns)
+
+
+_NORM_LESSON_CACHE: Dict[str, tuple] = {}
+
+
+def _get_norm_fields(lesson: Lesson) -> tuple:
+    cache_sig = (lesson.title, lesson.summary, len(lesson.theory_markdown or ""))
+    cached = _NORM_LESSON_CACHE.get(lesson.id)
+    if cached and cached[0] == cache_sig:
+        return cached[1]
+    subject_aliases = {
+        "physics": "vat li vat ly ly",
+        "math": "toan hoc hinh hoc dai so",
+        "chemistry": "hoa hoc hoa vo co huu co",
+    }.get(lesson.subject_id, "")
+    fields = (
+        normalize_vn(lesson.title),
+        normalize_vn(lesson.chapter),
+        normalize_vn(lesson.summary),
+        SIM_SEARCH_META.get(lesson.sim_type, ""),
+        normalize_vn(lesson.theory_markdown),
+        " ".join([
+            subject_aliases,
+            f"lop {lesson.grade}",
+            normalize_vn(lesson.book_series),
+        ]),
+    )
+    _NORM_LESSON_CACHE[lesson.id] = (cache_sig, fields)
+    return fields
+
+
+def _theory_matches_phrase(norm_theory: str, norm_q: str, tokens: List[str], patterns: List[re.Pattern]) -> bool:
+    if len(tokens) == 1:
+        return patterns[0].search(norm_theory) is not None
+    if norm_q in norm_theory:
+        return True
+    # Require query tokens to appear near each other (within 3 words) in long theory texts
+    proximity = re.compile(
+        r"(?<![a-z0-9])"
+        + r"\s+(?:[a-z0-9]+\s+){0,3}".join(re.escape(t) for t in tokens)
+        + r"(?![a-z0-9])"
+    )
+    return proximity.search(norm_theory) is not None
+
+
+def _score_lesson_search(lesson: Lesson, norm_q: str, tokens: List[str]) -> Optional[tuple]:
+    """Return (score, match_source, snippet) or None when no tokens match."""
+    patterns = [_token_pattern(tok) for tok in tokens]
+    norm_title, norm_chapter, norm_summary, norm_sim, norm_theory, norm_meta = _get_norm_fields(lesson)
+    norm_header = " ".join([norm_title, norm_chapter, norm_summary, norm_sim, norm_meta])
+
+    header_hit = _matches_tokens(norm_header, patterns)
+    theory_hit = False if header_hit else _theory_matches_phrase(norm_theory, norm_q, tokens, patterns)
+    if not header_hit and not theory_hit:
+        return None
+
+    score = 0
+    match_source = "theory"
+    snippet = ""
+
+    if norm_q in norm_title:
+        score += 120
+        if norm_title.startswith(norm_q):
+            score += 40
+        match_source = "title"
+    elif _matches_tokens(norm_title, patterns):
+        score += 95
+        match_source = "title"
+    elif _matches_tokens(norm_sim, patterns):
+        score += 75
+        match_source = "simulation"
+        snippet = lesson.summary
+    elif _matches_tokens(norm_chapter, patterns):
+        score += 60
+        match_source = "chapter"
+        snippet = lesson.summary
+    elif _matches_tokens(norm_summary, patterns):
+        score += 45
+        match_source = "summary"
+        snippet = _extract_snippet(lesson.summary, tokens)
+    elif theory_hit:
+        score += 25
+        match_source = "theory"
+        snippet = _extract_snippet(lesson.theory_markdown, tokens)
+    else:
+        score += 20
+        match_source = "chapter"
+        snippet = lesson.summary
+
+    if lesson.has_lab:
+        score += 6
+    if lesson.grade == 11:
+        score += 4
+    return score, match_source, snippet or lesson.summary[:120]
+
+
+@router.get("/search", response_model=GlobalSearchResponse)
+def global_search(
+    q: str = Query(default=""),
+    subject: Optional[str] = Query(default=None),
+    grade: Optional[int] = Query(default=None, ge=10, le=12),
+    only_lab: bool = Query(default=False),
+    limit: int = Query(default=20, ge=1, le=60),
+    user: Optional[User] = Depends(get_optional_user),
+    client_session_id: Optional[str] = Depends(get_client_session_id),
+    db: Session = Depends(get_db),
+):
+    norm_q = normalize_vn(q)
+    tokens = [tok for tok in norm_q.split(" ") if tok]
+
+    query = db.query(Lesson)
+    if subject and subject != "all":
+        query = query.filter(Lesson.subject_id == subject)
+    if grade is not None:
+        query = query.filter(Lesson.grade == grade)
+    if only_lab:
+        query = query.filter(Lesson.has_lab.is_(True))
+
+    all_lessons = query.order_by(Lesson.grade.asc(), Lesson.sort_order.asc()).all()
+    completed_ids = _get_completed_lesson_ids(db, user, client_session_id)
+    quiz_counts = dict(
+        db.query(QuizQuestion.lesson_id, func.count(QuizQuestion.id))
+        .group_by(QuizQuestion.lesson_id)
+        .all()
+    )
+
+    scored: List[tuple] = []
+    if not tokens:
+        for l in all_lessons:
+            base_score = (10 if l.has_lab else 0) + (5 if l.grade == 11 else 0)
+            scored.append((base_score, l, "title", l.summary[:120]))
+    else:
+        for l in all_lessons:
+            hit = _score_lesson_search(l, norm_q, tokens)
+            if hit:
+                s, src, snip = hit
+                scored.append((s, l, src, snip))
+
+    scored.sort(key=lambda item: (-item[0], item[1].grade, item[1].sort_order))
+    total = len(scored)
+    sliced = scored[:limit]
+
+    results = [
+        SearchHitItem(
+            id=l.id,
+            subject_id=l.subject_id,
+            grade=l.grade,
+            book_series=l.book_series,
+            chapter=l.chapter,
+            title=l.title,
+            summary=l.summary,
+            has_lab=l.has_lab,
+            sim_type=l.sim_type,
+            is_completed=(l.id in completed_ids),
+            quiz_count=quiz_counts.get(l.id, 0),
+            match_source=src,
+            snippet=snip,
+            score=score,
+        )
+        for score, l, src, snip in sliced
+    ]
+    return GlobalSearchResponse(query=q.strip(), total=total, results=results)
+
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", (BASE_DIR / "uploads").as_posix()))
+if not UPLOAD_DIR.is_absolute():
+    UPLOAD_DIR = (BASE_DIR / UPLOAD_DIR).resolve()
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@router.get("/lessons", response_model=List[LessonListItem])
+def list_lessons(
+    subject: Optional[str] = Query(default=None),
+    grade: Optional[int] = Query(default=None, ge=10, le=12),
+    book: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None),
+    user: Optional[User] = Depends(get_optional_user),
+    client_session_id: Optional[str] = Depends(get_client_session_id),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Lesson)
+    if subject:
+        query = query.filter(Lesson.subject_id == subject)
+    if grade is not None:
+        query = query.filter(Lesson.grade == grade)
+    if book and book != "ALL":
+        query = query.filter((Lesson.book_series == book) | (Lesson.book_series == "ALL"))
+
+    lessons = query.order_by(
+        Lesson.grade.asc(),
+        Lesson.sort_order.asc(),
+        Lesson.created_at.asc(),
+    ).all()
+
+    if q and q.strip():
+        norm_q = normalize_vn(q)
+        tokens = [tok for tok in norm_q.split(" ") if tok]
+        if tokens:
+            lessons = [l for l in lessons if _score_lesson_search(l, norm_q, tokens) is not None]
+
+    completed_ids = _get_completed_lesson_ids(db, user, client_session_id)
+    quiz_counts = dict(
+        db.query(QuizQuestion.lesson_id, func.count(QuizQuestion.id))
+        .group_by(QuizQuestion.lesson_id)
+        .all()
+    )
+    resource_counts = dict(
+        _apply_resource_visibility(
+            db.query(LessonResource.lesson_id, func.count(LessonResource.id)),
+            user,
+            client_session_id,
+        )
+        .group_by(LessonResource.lesson_id)
+        .all()
+    )
+    best_scores = {
+        lid: round(float(max_sc), 4)
+        for lid, max_sc in _apply_quiz_attempt_owner_filter(
+            db.query(QuizAttempt.lesson_id, func.max(QuizAttempt.score)),
+            user,
+            client_session_id,
+        )
+        .group_by(QuizAttempt.lesson_id)
+        .all()
+        if max_sc is not None
+    }
+
+    out: List[LessonListItem] = []
+    for l in lessons:
+        out.append(
+            LessonListItem(
+                id=l.id,
+                subject_id=l.subject_id,
+                grade=l.grade,
+                book_series=l.book_series,
+                chapter=l.chapter,
+                title=l.title,
+                summary=l.summary,
+                has_lab=l.has_lab,
+                sim_type=l.sim_type,
+                is_completed=(l.id in completed_ids),
+                resource_count=int(resource_counts.get(l.id, 0)),
+                best_score=best_scores.get(l.id),
+                quiz_count=int(quiz_counts.get(l.id, 0)),
+            )
+        )
+    return out
+
+
+@router.post("/lessons", response_model=LessonListItem, status_code=201)
+def create_lesson(payload: LessonCreateIn, db: Session = Depends(get_db)):
+    lesson_id = f"{payload.subject_id}-{payload.grade}-{uuid.uuid4().hex[:8]}"
+    has_lab = payload.sim_type != "none"
+    lesson = Lesson(
+        id=lesson_id,
+        subject_id=payload.subject_id,
+        grade=payload.grade,
+        book_series=payload.book_series,
+        chapter=payload.chapter,
+        title=payload.title,
+        summary=payload.summary or f"Bài học mới thuộc {payload.chapter}",
+        has_lab=has_lab,
+        sim_type=payload.sim_type,
+        sim_config={},
+        theory_markdown=payload.theory_markdown or f"## {payload.title}\n\nNội dung đang được giáo viên cập nhật.",
+        sort_order=99,
+        is_completed=False,
+    )
+    db.add(lesson)
+    db.commit()
+    db.refresh(lesson)
+    return LessonListItem(
+        id=lesson.id,
+        subject_id=lesson.subject_id,
+        grade=lesson.grade,
+        book_series=lesson.book_series,
+        chapter=lesson.chapter,
+        title=lesson.title,
+        summary=lesson.summary,
+        has_lab=lesson.has_lab,
+        sim_type=lesson.sim_type,
+        is_completed=lesson.is_completed,
+        resource_count=0,
+        best_score=None,
+        quiz_count=0,
+    )
+
+
+def _quiz_question_to_out(q: QuizQuestion) -> QuizQuestionOut:
+    q_type = (
+        q.question_type
+        if q.question_type in ("multiple_choice", "true_false", "short_answer")
+        else "multiple_choice"
+    )
+    raw_correct = q.correct_answer_json if isinstance(q.correct_answer_json, dict) else None
+    if q_type == "true_false":
+        vals = (raw_correct or {}).get("values") or (raw_correct or {}).get("tf") or []
+        correct_ans: Optional[Dict[str, Any]] = {"values": [bool(v) for v in vals]}
+        correct_idx: Optional[int] = None
+    elif q_type == "short_answer":
+        correct_ans = raw_correct or {"accepted": [], "numeric_value": 0.0, "tolerance": 0.01}
+        correct_idx = None
+    else:
+        idx = q.correct_index if q.correct_index is not None else (raw_correct or {}).get("index", 0)
+        correct_idx = int(idx)
+        correct_ans = raw_correct or {"index": correct_idx}
+
+    return QuizQuestionOut(
+        id=q.id,
+        question_type=q_type,
+        prompt_markdown=q.prompt_markdown,
+        options=q.options,
+        correct_index=correct_idx,
+        correct_answer=correct_ans,
+        explanation_markdown=q.explanation_markdown,
+    )
+
+
+@router.get("/lessons/{lesson_id}", response_model=LessonDetailOut)
+def get_lesson_detail(
+    lesson_id: str,
+    user: Optional[User] = Depends(get_optional_user),
+    client_session_id: Optional[str] = Depends(get_client_session_id),
+    db: Session = Depends(get_db),
+):
+    lesson = (
+        db.query(Lesson)
+        .options(
+            joinedload(Lesson.exercises),
+            joinedload(Lesson.quiz_questions),
+        )
+        .filter(Lesson.id == lesson_id)
+        .first()
+    )
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài học")
+
+    completed_ids = _get_completed_lesson_ids(db, user, client_session_id)
+    visible_resources = (
+        _apply_resource_visibility(
+            db.query(LessonResource).filter(LessonResource.lesson_id == lesson_id),
+            user,
+            client_session_id,
+        )
+        .order_by(LessonResource.created_at.desc())
+        .all()
+    )
+    visible_attempts = (
+        _apply_quiz_attempt_owner_filter(
+            db.query(QuizAttempt).filter(QuizAttempt.lesson_id == lesson_id),
+            user,
+            client_session_id,
+        )
+        .order_by(QuizAttempt.submitted_at.desc())
+        .limit(10)
+        .all()
+    )
+    visible_sims = (
+        _apply_simulation_visibility(
+            db.query(SavedSimulation).filter(SavedSimulation.lesson_id == lesson_id),
+            user,
+            client_session_id,
+        )
+        .order_by(SavedSimulation.created_at.desc())
+        .all()
+    )
+
+    return LessonDetailOut(
+        id=lesson.id,
+        subject_id=lesson.subject_id,
+        grade=lesson.grade,
+        book_series=lesson.book_series,
+        chapter=lesson.chapter,
+        title=lesson.title,
+        summary=lesson.summary,
+        has_lab=lesson.has_lab,
+        sim_type=lesson.sim_type,
+        sim_config=lesson.sim_config or {},
+        theory_markdown=lesson.theory_markdown,
+        is_completed=(lesson.id in completed_ids),
+        exercises=[
+            SgkExerciseOut(
+                id=e.id,
+                source_label=e.source_label,
+                prompt_markdown=e.prompt_markdown,
+                hint_markdown=e.hint_markdown,
+                solution_markdown=e.solution_markdown,
+                lab_params=e.lab_params,
+            )
+            for e in lesson.exercises
+        ],
+        quiz_questions=[_quiz_question_to_out(q) for q in lesson.quiz_questions],
+        resources=[
+            LessonResourceOut(
+                id=r.id,
+                lesson_id=r.lesson_id,
+                resource_type=r.resource_type,
+                title=r.title,
+                content=r.content,
+                file_url=r.file_url,
+                file_name=r.file_name,
+                is_system=bool(getattr(r, "is_system", False)),
+                created_at=r.created_at,
+            )
+            for r in visible_resources
+        ],
+        quiz_attempts=[
+            QuizAttemptOut(
+                id=a.id,
+                score=round(float(a.score), 4),
+                total=round(float(a.total), 4),
+                submitted_at=a.submitted_at,
+            )
+            for a in visible_attempts
+        ],
+        saved_simulations=[
+            SavedSimulationOut(
+                id=s.id,
+                lesson_id=s.lesson_id,
+                sim_type=s.sim_type,
+                title=s.title,
+                author_role=s.author_role,
+                description=s.description,
+                params_json=s.params_json or {},
+                is_system=bool(getattr(s, "is_system", False)),
+                created_at=s.created_at,
+            )
+            for s in visible_sims
+        ],
+    )
+
+
+@router.post("/lessons/{lesson_id}/resources", response_model=LessonResourceOut, status_code=201)
+async def add_lesson_resource(
+    lesson_id: str,
+    resource_type: str = Form(...),
+    title: str = Form(...),
+    content: str = Form(""),
+    file: Optional[UploadFile] = File(default=None),
+    user: Optional[User] = Depends(get_optional_user),
+    client_session_id: Optional[str] = Depends(get_client_session_id),
+    db: Session = Depends(get_db),
+):
+    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài học")
+
+    if resource_type not in ("link", "note", "file"):
+        raise HTTPException(status_code=400, detail="resource_type phải là link, note hoặc file")
+
+    file_url: Optional[str] = None
+    file_name: Optional[str] = None
+
+    if file is not None and file.filename:
+        data = await file.read(MAX_UPLOAD_BYTES + 1)
+        stored = save_uploaded_bytes(
+            data,
+            filename=file.filename,
+            mime_type=file.content_type,
+            subdir="lessons",
+        )
+        file_url = stored.file_url
+        file_name = stored.file_name
+        if not content:
+            content = f"Tệp đính kèm: {file.filename}"
+
+    resource = LessonResource(
+        id=f"res-{uuid.uuid4().hex[:10]}",
+        lesson_id=lesson_id,
+        user_id=user.id if user is not None else None,
+        client_session_id=None if user is not None else client_session_id,
+        is_system=False,
+        resource_type=resource_type,
+        title=title.strip(),
+        content=content.strip(),
+        file_url=file_url,
+        file_name=file_name,
+    )
+    db.add(resource)
+    db.commit()
+    db.refresh(resource)
+    return LessonResourceOut(
+        id=resource.id,
+        lesson_id=resource.lesson_id,
+        resource_type=resource.resource_type,
+        title=resource.title,
+        content=resource.content,
+        file_url=resource.file_url,
+        file_name=resource.file_name,
+        is_system=False,
+        created_at=resource.created_at,
+    )
+
+
+@router.delete("/resources/{res_id}")
+def delete_resource(
+    res_id: str,
+    user: Optional[User] = Depends(get_optional_user),
+    client_session_id: Optional[str] = Depends(get_client_session_id),
+    db: Session = Depends(get_db),
+):
+    resource = db.query(LessonResource).filter(LessonResource.id == res_id).first()
+    if not resource:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài nguyên")
+
+    if resource.is_system and not (user is not None and user.role == "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Không thể xóa tài liệu hệ thống mặc định",
+        )
+    if resource.user_id is not None:
+        if user is None or (user.id != resource.user_id and user.role != "admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không có quyền xóa tài nguyên này",
+            )
+    elif resource.client_session_id is not None:
+        if client_session_id != resource.client_session_id and not (user is not None and user.role == "admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không có quyền xóa tài nguyên này",
+            )
+    else:
+        if user is not None and user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không có quyền xóa tài nguyên này",
+            )
+        if client_session_id is not None and not (user is not None and user.role == "admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không có quyền xóa tài nguyên này",
+            )
+
+    if resource.file_url:
+        delete_stored_file(resource.file_url)
+
+    db.delete(resource)
+    db.commit()
+    return {"ok": True, "deleted_id": res_id}
+
+
+@router.post("/lessons/{lesson_id}/progress", response_model=LessonProgressOut)
+def record_lesson_progress(
+    lesson_id: str,
+    payload: Optional[LessonProgressIn] = Body(default=None),
+    user: Optional[User] = Depends(get_optional_user),
+    client_session_id: Optional[str] = Depends(get_client_session_id),
+    db: Session = Depends(get_db),
+):
+    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài học")
+
+    now = datetime.utcnow()
+    if user is None and client_session_id is None:
+        return LessonProgressOut(
+            lesson_id=lesson_id,
+            is_completed=False,
+            last_studied_at=now,
+            completed_at=None,
+        )
+
+    req_completed = bool(payload.is_completed) if payload is not None else False
+    progress = _upsert_lesson_progress(
+        db,
+        lesson_id=lesson_id,
+        user=user,
+        client_session_id=client_session_id,
+        mark_completed=req_completed,
+        now=now,
+    )
+    db.commit()
+    db.refresh(progress)
+    return LessonProgressOut(
+        lesson_id=progress.lesson_id,
+        is_completed=bool(progress.is_completed),
+        last_studied_at=progress.last_studied_at,
+        completed_at=progress.completed_at,
+    )
+
+
+def _grade_quiz_question(q: QuizQuestion, raw_ans: Any) -> QuizBreakdownItem:
+    q_type = (
+        q.question_type
+        if q.question_type in ("multiple_choice", "true_false", "short_answer")
+        else "multiple_choice"
+    )
+    raw_correct = q.correct_answer_json if isinstance(q.correct_answer_json, dict) else {}
+
+    if q_type == "true_false":
+        correct_values = raw_correct.get("values") or raw_correct.get("tf") or []
+        student_tf = (
+            raw_ans.get("tf")
+            if isinstance(raw_ans, dict)
+            else (raw_ans if isinstance(raw_ans, list) else None)
+        )
+        matches = 0
+        if isinstance(student_tf, list) and len(correct_values) >= 4:
+            matches = sum(
+                1
+                for i in range(4)
+                if i < len(student_tf)
+                and student_tf[i] is not None
+                and bool(student_tf[i]) is bool(correct_values[i])
+            )
+        earned = round(1.0 * TRUE_FALSE_MULTIPLIER.get(matches, 0.0), 4)
+        is_correct = matches == 4 and len(correct_values) >= 4
+        return QuizBreakdownItem(
+            question_id=q.id,
+            selected_index=None,
+            correct_index=None,
+            is_correct=is_correct,
+            explanation_markdown=q.explanation_markdown,
+            question_type="true_false",
+            student_answer={"tf": student_tf} if isinstance(student_tf, list) else raw_ans,
+            correct_answer={"values": [bool(v) for v in correct_values[:4]]},
+            earned_points=earned,
+            max_points=1.0,
+        )
+
+    if q_type == "short_answer":
+        text_val = (
+            raw_ans.get("text")
+            if isinstance(raw_ans, dict)
+            else (raw_ans if isinstance(raw_ans, str) else None)
+        )
+        norm_raw = _normalize_short_answer(text_val)
+        is_correct = False
+        if norm_raw:
+            accepted_list = [
+                _normalize_short_answer(a)
+                for a in (raw_correct.get("accepted") or [])
+                if _normalize_short_answer(a)
+            ]
+            if norm_raw in accepted_list:
+                is_correct = True
+            else:
+                numeric_target = raw_correct.get("numeric_value")
+                if numeric_target is not None:
+                    try:
+                        val = float(norm_raw)
+                    except ValueError:
+                        val = None
+                    if val is not None and math.isfinite(val):
+                        tol = float(raw_correct.get("tolerance", 0.01))
+                        if abs(val - float(numeric_target)) <= tol:
+                            is_correct = True
+        earned = 1.0 if is_correct else 0.0
+        return QuizBreakdownItem(
+            question_id=q.id,
+            selected_index=None,
+            correct_index=None,
+            is_correct=is_correct,
+            explanation_markdown=q.explanation_markdown,
+            question_type="short_answer",
+            student_answer={"text": text_val} if text_val is not None else raw_ans,
+            correct_answer=raw_correct or {"accepted": [], "numeric_value": 0.0, "tolerance": 0.01},
+            earned_points=earned,
+            max_points=1.0,
+        )
+
+    # Default: multiple_choice (supports both legacy int and {"choice": int})
+    if isinstance(raw_ans, int) and not isinstance(raw_ans, bool):
+        sel: Optional[int] = raw_ans
+        student_ans_out: Any = {"choice": raw_ans}
+    elif isinstance(raw_ans, dict):
+        choice = raw_ans.get("choice")
+        sel = choice if isinstance(choice, int) and not isinstance(choice, bool) else None
+        student_ans_out = raw_ans
+    else:
+        sel = None
+        student_ans_out = None
+
+    correct_idx = (
+        int(q.correct_index)
+        if q.correct_index is not None
+        else int(raw_correct.get("index", 0))
+    )
+    is_correct = sel is not None and sel == correct_idx
+    earned = 1.0 if is_correct else 0.0
+    return QuizBreakdownItem(
+        question_id=q.id,
+        selected_index=sel,
+        correct_index=correct_idx,
+        is_correct=is_correct,
+        explanation_markdown=q.explanation_markdown,
+        question_type="multiple_choice",
+        student_answer=student_ans_out,
+        correct_answer=raw_correct or {"index": correct_idx},
+        earned_points=earned,
+        max_points=1.0,
+    )
+
+
+@router.post("/lessons/{lesson_id}/quiz-submit", response_model=QuizSubmitOut)
+def submit_quiz(
+    lesson_id: str,
+    payload: QuizSubmitIn,
+    user: Optional[User] = Depends(get_optional_user),
+    client_session_id: Optional[str] = Depends(get_client_session_id),
+    db: Session = Depends(get_db),
+):
+    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài học")
+
+    questions = (
+        db.query(QuizQuestion)
+        .filter(QuizQuestion.lesson_id == lesson_id)
+        .order_by(QuizQuestion.sort_order.asc())
+        .all()
+    )
+    if not questions:
+        raise HTTPException(status_code=400, detail="Bài học chưa có câu hỏi trắc nghiệm")
+
+    raw_score = 0.0
+    breakdown: List[QuizBreakdownItem] = []
+
+    for q in questions:
+        item = _grade_quiz_question(q, payload.answers.get(q.id))
+        raw_score += item.earned_points
+        breakdown.append(item)
+
+    score = round(raw_score, 4)
+    total = float(len(questions))
+    pct = round((score / total) * 100) if total > 0 else 0
+    now = datetime.utcnow()
+
+    attempt = QuizAttempt(
+        id=f"att-{uuid.uuid4().hex[:10]}",
+        lesson_id=lesson_id,
+        user_id=user.id if user is not None else None,
+        client_session_id=None if user is not None else client_session_id,
+        score=score,
+        total=total,
+        answers_json=payload.answers,
+        submitted_at=now,
+    )
+    db.add(attempt)
+
+    completed = pct >= 50 or math.isclose(score, total, abs_tol=1e-4)
+    if user is not None or client_session_id is not None:
+        progress = _upsert_lesson_progress(
+            db,
+            lesson_id=lesson_id,
+            user=user,
+            client_session_id=client_session_id,
+            mark_completed=completed,
+            now=now,
+        )
+        result_completed = bool(progress.is_completed)
+    else:
+        result_completed = completed
+
+    db.commit()
+
+    return QuizSubmitOut(
+        attempt_id=attempt.id,
+        score=score,
+        total=total,
+        percentage=pct,
+        is_completed=result_completed,
+        breakdown=breakdown,
+    )
+

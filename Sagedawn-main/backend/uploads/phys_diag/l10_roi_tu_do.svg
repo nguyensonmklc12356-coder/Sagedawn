@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="640" height="340" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="80" y1="36" x2="80" y2="288"/><line x1="160" y1="36" x2="160" y2="288"/>
+    <line x1="240" y1="36" x2="240" y2="288"/><line x1="320" y1="36" x2="320" y2="288"/>
+    <line x1="400" y1="36" x2="400" y2="288"/><line x1="480" y1="36" x2="480" y2="288"/>
+    <line x1="560" y1="36" x2="560" y2="288"/>
+    <line x1="24" y1="72" x2="616" y2="72"/><line x1="24" y1="126" x2="616" y2="126"/>
+    <line x1="24" y1="180" x2="616" y2="180"/><line x1="24" y1="234" x2="616" y2="234"/>
+  </g>
+  <rect x="18" y="10" width="604" height="28" rx="8" fill="#EFF6FF"/>
+  <text x="320" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">CHUYỂN ĐỘNG THẲNG BIẾN ĐỔI ĐỀU &amp; SỰ RƠI TỰ DO</text>
+  
+        <line x1="65" y1="246" x2="310" y2="246" stroke="#475569" stroke-width="2"/>
+        <line x1="65" y1="58" x2="65" y2="246" stroke="#475569" stroke-width="2"/>
+        <path d="M 65 212 L 280 78" fill="none" stroke="#2563EB" stroke-width="3.5"/>
+        <polygon points="65,246 65,212 240,103 240,246" fill="#DBEAFE" fill-opacity="0.55"/>
+        <text x="152" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">Diện tích = Quãng đường s</text>
+        <text x="165" y="102" font-size="13" font-weight="700" fill="#1D4ED8">Độ dốc = Gia tốc a</text>
+        <line x1="335" y1="48" x2="335" y2="280" stroke="#CBD5E1" stroke-width="2"/>
+        <line x1="375" y1="62" x2="585" y2="62" stroke="#334155" stroke-width="4"/>
+        <line x1="480" y1="62" x2="480" y2="262" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="480" cy="84" r="10" fill="#EA580C"/><text x="500" y="88" font-size="12" font-weight="700" fill="#0F172A">t = 1s: h₁ = 5m</text>
+        <circle cx="480" cy="148" r="10" fill="#EA580C"/><text x="500" y="152" font-size="12" font-weight="700" fill="#0F172A">t = 2s: h₂ = 20m</text>
+        <circle cx="480" cy="242" r="10" fill="#EA580C"/><text x="500" y="246" font-size="12" font-weight="700" fill="#0F172A">t = 3s: h₃ = 45m</text>
+        
+  <rect x="18" y="296" width="604" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="320" y="317" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">v = v₀ + at · d = v₀t + ½at² · v² − v₀² = 2ad   |   Rơi tự do: h = ½gt², v = gt</text>
+</svg>

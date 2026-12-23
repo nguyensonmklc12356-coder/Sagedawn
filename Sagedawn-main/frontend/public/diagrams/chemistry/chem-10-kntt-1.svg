@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 10</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">THỨ TỰ MỨC NĂNG LƯỢNG AO &amp; QUY LUẬT BIẾN ĐỔI TUẦN HOÀN</text>
+  
+  <!-- Left Panel: Thứ tự mức năng lượng AO -->
+  <rect x="20" y="52" width="322" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="60.0" y="60.0" width="242.0" height="24.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/><text x="181.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">1. THỨ TỰ MỨC NĂNG LƯỢNG AO</text>
+
+  <!-- Shell row labels -->
+  <text x="34" y="118" font-size="11" font-weight="700" fill="#64748B">n=1</text>
+  <text x="34" y="162" font-size="11" font-weight="700" fill="#64748B">n=2</text>
+  <text x="34" y="206" font-size="11" font-weight="700" fill="#64748B">n=3</text>
+  <text x="34" y="250" font-size="11" font-weight="700" fill="#64748B">n=4</text>
+
+  <line x1="92.0" y1="98.0" x2="56.0" y2="130.0" stroke="#E11D48" stroke-width="1.7" stroke-dasharray="4 2" marker-end="url(#arr-rose)"/><line x1="92.0" y1="142.0" x2="56.0" y2="174.0" stroke="#E11D48" stroke-width="1.7" stroke-dasharray="4 2" marker-end="url(#arr-rose)"/><line x1="160.0" y1="142.0" x2="56.0" y2="218.0" stroke="#E11D48" stroke-width="1.7" stroke-dasharray="4 2" marker-end="url(#arr-rose)"/><line x1="160.0" y1="186.0" x2="56.0" y2="262.0" stroke="#E11D48" stroke-width="1.7" stroke-dasharray="4 2" marker-end="url(#arr-rose)"/><line x1="228.0" y1="186.0" x2="124.0" y2="262.0" stroke="#E11D48" stroke-width="1.7" stroke-dasharray="4 2" marker-end="url(#arr-rose)"/>
+  <circle cx="74" cy="114" r="16" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/><text x="74" y="118.5" text-anchor="middle" font-size="12" font-weight="800" fill="#2563EB">1s</text><circle cx="74" cy="158" r="16" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/><text x="74" y="162.5" text-anchor="middle" font-size="12" font-weight="800" fill="#2563EB">2s</text><circle cx="142" cy="158" r="16" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/><text x="142" y="162.5" text-anchor="middle" font-size="12" font-weight="800" fill="#0D9488">2p</text><circle cx="74" cy="202" r="16" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/><text x="74" y="206.5" text-anchor="middle" font-size="12" font-weight="800" fill="#2563EB">3s</text><circle cx="142" cy="202" r="16" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/><text x="142" y="206.5" text-anchor="middle" font-size="12" font-weight="800" fill="#0D9488">3p</text><circle cx="210" cy="202" r="16" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/><text x="210" y="206.5" text-anchor="middle" font-size="12" font-weight="800" fill="#D97706">3d</text><circle cx="74" cy="246" r="16" fill="#ECFDF5" stroke="#059669" stroke-width="2"/><text x="74" y="250.5" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">4s</text><circle cx="142" cy="246" r="16" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/><text x="142" y="250.5" text-anchor="middle" font-size="12" font-weight="800" fill="#0D9488">4p</text><circle cx="210" cy="246" r="16" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/><text x="210" y="250.5" text-anchor="middle" font-size="12" font-weight="800" fill="#D97706">4d</text>
+
+  <!-- Max e legend on right of panel 1 -->
+  <rect x="242" y="100" width="90" height="158" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="287" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E5C">Số AO &amp; e max</text>
+  <text x="287" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563EB">s: 1 AO → 2e</text>
+  <text x="287" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0D9488">p: 3 AO → 6e</text>
+  <text x="287" y="188" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B45309">d: 5 AO → 10e</text>
+  <text x="287" y="212" text-anchor="middle" font-size="11.5" font-weight="700" fill="#E11D48">f: 7 AO → 14e</text>
+  <text x="287" y="242" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065F46">4s điền trước 3d!</text>
+
+  <!-- Sequence box -->
+  <rect x="32" y="274" width="298" height="60" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <text x="181" y="294" text-anchor="middle" font-size="12" font-weight="800" fill="#065F46">1s &lt; 2s &lt; 2p &lt; 3s &lt; 3p &lt; 4s &lt; 3d &lt; 4p</text>
+  <text x="181" y="314" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">VD: Fe (Z=26): 1s² 2s² 2p⁶ 3s² 3p⁶ 3d⁶ 4s²</text>
+  <text x="181" y="329" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4F46E5">(Điền 4s² trước 3d⁶, khi viết xếp theo lớp 3d trước 4s)</text>
+
+  <!-- Right Panel: Xu hướng biến đổi tuần hoàn -->
+  <rect x="354" y="52" width="386" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="411.0" y="60.0" width="272.0" height="24.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/><text x="547.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">2. XU HƯỚNG BIẾN ĐỔI TUẦN HOÀN</text>
+
+  <!-- Top arrow: Across a period -->
+  <line x1="440.0" y1="108.0" x2="706.0" y2="108.0" stroke="#4F46E5" stroke-width="2.6" marker-end="url(#arr-indigo)"/>
+  <text x="573" y="101" text-anchor="middle" font-size="11.5" font-weight="800" fill="#4F46E5">Trong 1 Chu kì (Z tăng, cùng số lớp e) →</text>
+
+  <!-- Left vertical arrow: Down a group -->
+  <line x1="382.0" y1="128.0" x2="382.0" y2="286.0" stroke="#E11D48" stroke-width="2.6" marker-end="url(#arr-rose)"/>
+  <text x="372" y="206" text-anchor="middle" font-size="11" font-weight="800" fill="#E11D48" transform="rotate(-90 372 206)">Trong 1 Nhóm A (số lớp e tăng) ↓</text>
+
+  <!-- Stylized Periodic Table Grid -->
+  <rect x="412" y="124" width="306" height="148" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+  <!-- Highlight corners: Cs (bottom-left) &amp; F (top-right) -->
+  <rect x="422" y="218" width="84" height="44" rx="8" fill="#FFF1F2" stroke="#E11D48" stroke-width="2"/>
+  <text x="464" y="236" text-anchor="middle" font-size="12" font-weight="800" fill="#E11D48">Cs (IA)</text>
+  <text x="464" y="253" text-anchor="middle" font-size="10.5" font-weight="700" fill="#BE123C">KL mạnh nhất</text>
+
+  <rect x="624" y="134" width="84" height="44" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <text x="666" y="152" text-anchor="middle" font-size="12" font-weight="800" fill="#065F46">F (VIIA)</text>
+  <text x="666" y="169" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065F46">PK mạnh nhất</text>
+
+  <!-- Diagonal trend arrows inside table -->
+  <line x1="616.0" y1="158.0" x2="514.0" y2="218.0" stroke="#E11D48" stroke-width="2.4" marker-end="url(#arr-rose)"/>
+  <text x="518" y="160" text-anchor="middle" font-size="10.5" font-weight="800" fill="#E11D48">R tăng · Tính KL tăng</text>
+  <text x="518" y="174" text-anchor="middle" font-size="10" font-weight="700" fill="#BE123C">Base mạnh tăng</text>
+
+  <line x1="516.0" y1="240.0" x2="622.0" y2="182.0" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
+  <text x="632" y="232" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065F46">Độ âm điện χ tăng</text>
+  <text x="632" y="247" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">Tính PK &amp; Acid tăng</text>
+
+  <!-- Summary comparison pills at bottom -->
+  <rect x="368" y="284" width="176" height="52" rx="8" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/>
+  <text x="456" y="302" text-anchor="middle" font-size="11" font-weight="800" fill="#4F46E5">Theo Chu kì (→)</text>
+  <text x="456" y="318" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">R ↓ · χ ↑ · KL ↓ · PK ↑</text>
+  <text x="456" y="331" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">(lực hút hạt nhân tăng)</text>
+
+  <rect x="554" y="284" width="176" height="52" rx="8" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.2"/>
+  <text x="642" y="302" text-anchor="middle" font-size="11" font-weight="800" fill="#E11D48">Theo Nhóm A (↓)</text>
+  <text x="642" y="318" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">R ↑ · χ ↓ · KL ↑ · PK ↓</text>
+  <text x="642" y="331" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">(số lớp electron tăng)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">STT ô = Z · Chu kì = số lớp e · Nhóm A = số e lớp ngoài cùng · Độ âm điện lớn nhất: F (3,98)</text>
+</svg>

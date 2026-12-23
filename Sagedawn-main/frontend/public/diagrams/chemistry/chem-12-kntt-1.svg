@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 12</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">PHẢN ỨNG ESTER HÓA – XÀ PHÒNG HÓA &amp; CẤU TRÚC CHẤT GIẶT RỬA</text>
+  
+  <!-- Left Panel: Ester hóa vs Xà phòng hóa -->
+  <rect x="20" y="52" width="434" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="66.0" y="60.0" width="342.0" height="24.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/><text x="237.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">1. PHẢN ỨNG ESTER HÓA vs XÀ PHÒNG HÓA</text>
+
+  <!-- Top Box: Ester hóa (thuận nghịch) -->
+  <rect x="34" y="96" width="406" height="114" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/>
+  <text x="48" y="114" font-size="11.5" font-weight="800" fill="#065F46">A. Phản ứng ESTER HÓA  (Thuận nghịch ⇌)</text>
+  <text x="237" y="140" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">R–CO[OH]  +  [H]O–R'    ⇌    R–COO–R'  +  H₂O</text>
+  <text x="237" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E11D48">Xúc tác: H₂SO₄ đặc (hút nước, tăng H%), đun nóng t°</text>
+  <rect x="48" y="168" width="378" height="32" rx="6" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="237" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">Cơ chế cắt nối: Acid mất –OH, Alcohol mất –H tạo H₂O</text>
+  <text x="237" y="196" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">Tăng hiệu suất: lấy dư acid/alcohol hoặc chưng cất tách ester</text>
+
+  <!-- Bottom Box: Xà phòng hóa (một chiều) -->
+  <rect x="34" y="220" width="406" height="114" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6"/>
+  <text x="48" y="238" font-size="11.5" font-weight="800" fill="#B45309">B. Phản ứng XÀ PHÒNG HÓA  (Một chiều →)</text>
+  <text x="237" y="264" text-anchor="middle" font-size="13" font-weight="800" fill="#0F1E5C">R–COO–R'  +  NaOH   →   R–COONa  +  R'–OH</text>
+  <text x="237" y="282" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B45309">Chất béo (Triglyceride):  (RCOO)₃C₃H₅ + 3NaOH → 3RCOONa + C₃H₅(OH)₃</text>
+  <rect x="48" y="292" width="378" height="32" rx="6" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1"/>
+  <text x="237" y="306" text-anchor="middle" font-size="10.5" font-weight="700" fill="#BE123C">Phản ứng hoàn toàn (một chiều) tạo muối xà phòng + Glycerol</text>
+  <text x="237" y="320" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">Ester thủy phân trong acid (H⁺, t°): thuận nghịch ⇌</text>
+
+  <!-- Right Panel: Cấu trúc chất giặt rửa &amp; Cơ chế Micelle -->
+  <rect x="466" y="52" width="274" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="482.0" y="60.0" width="242.0" height="24.0" rx="6" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.2"/><text x="603.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F766E">2. CẤU TẠO XÀ PHÒNG &amp; MICELLE</text>
+
+  <!-- Single amphiphilic surfactant molecule -->
+  <rect x="480" y="96" width="246" height="92" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="603" y="113" text-anchor="middle" font-size="11" font-weight="800" fill="#0F1E5C">Phân tử Xà phòng: C₁₅H₃₁COO⁻ Na⁺</text>
+  <!-- Zigzag hydrophobic tail -->
+  <polyline points="496,144 510,134 524,144 538,134 552,144 566,134 580,144 594,134 608,144 622,134 636,142"
+            fill="none" stroke="#D97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Polar hydrophilic head -->
+  <circle cx="662" cy="142" r="22" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+  <text x="662" y="140" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF">COO⁻</text>
+  <text x="662" y="152" text-anchor="middle" font-size="9.5" font-weight="700" fill="#DBEAFE">Na⁺</text>
+
+  <text x="556" y="166" text-anchor="middle" font-size="10.5" font-weight="800" fill="#B45309">Đuôi KỊ NƯỚC</text>
+  <text x="556" y="179" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">(gốc R dài, bám dầu mỡ)</text>
+  <text x="676" y="176" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">Đầu ƯA NƯỚC</text>
+
+  <!-- Micelle diagram -->
+  <rect x="480" y="198" width="246" height="136" rx="8" fill="#EFF6FF" fill-opacity="0.6" stroke="#BFDBFE" stroke-width="1.2"/>
+  <text x="603" y="214" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">Cơ chế tẩy rửa: Tạo hạt MICELLE</text>
+  <line x1="638.0" y1="268.0" x2="662.0" y2="268.0" stroke="#D97706" stroke-width="2.2"/><circle cx="662.0" cy="268.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="635.6" y1="277.0" x2="656.4" y2="289.0" stroke="#D97706" stroke-width="2.2"/><circle cx="656.4" cy="289.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="629.0" y1="283.6" x2="641.0" y2="304.4" stroke="#D97706" stroke-width="2.2"/><circle cx="641.0" cy="304.4" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="620.0" y1="286.0" x2="620.0" y2="310.0" stroke="#D97706" stroke-width="2.2"/><circle cx="620.0" cy="310.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="611.0" y1="283.6" x2="599.0" y2="304.4" stroke="#D97706" stroke-width="2.2"/><circle cx="599.0" cy="304.4" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="604.4" y1="277.0" x2="583.6" y2="289.0" stroke="#D97706" stroke-width="2.2"/><circle cx="583.6" cy="289.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="602.0" y1="268.0" x2="578.0" y2="268.0" stroke="#D97706" stroke-width="2.2"/><circle cx="578.0" cy="268.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="604.4" y1="259.0" x2="583.6" y2="247.0" stroke="#D97706" stroke-width="2.2"/><circle cx="583.6" cy="247.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="611.0" y1="252.4" x2="599.0" y2="231.6" stroke="#D97706" stroke-width="2.2"/><circle cx="599.0" cy="231.6" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="620.0" y1="250.0" x2="620.0" y2="226.0" stroke="#D97706" stroke-width="2.2"/><circle cx="620.0" cy="226.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="629.0" y1="252.4" x2="641.0" y2="231.6" stroke="#D97706" stroke-width="2.2"/><circle cx="641.0" cy="231.6" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/><line x1="635.6" y1="259.0" x2="656.4" y2="247.0" stroke="#D97706" stroke-width="2.2"/><circle cx="656.4" cy="247.0" r="5.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+  <circle cx="620.0" cy="268.0" r="20" fill="#FEF08A" stroke="#D97706" stroke-width="2"/>
+  <text x="620.0" y="272.0" text-anchor="middle" font-size="10.5" font-weight="800" fill="#B45309">Dầu mỡ</text>
+
+  <!-- Labels beside micelle -->
+  <text x="488" y="250" font-size="9.5" font-weight="700" fill="#1D4ED8">Đầu ưa nước</text>
+  <text x="488" y="263" font-size="9.5" font-weight="700" fill="#1D4ED8">hướng ra H₂O</text>
+  <text x="488" y="294" font-size="9.5" font-weight="700" fill="#B45309">Đuôi kị nước</text>
+  <text x="488" y="307" font-size="9.5" font-weight="700" fill="#B45309">cắm vào dầu</text>
+  <text x="603" y="328" text-anchor="middle" font-size="9.5" font-weight="700" fill="#BE123C">★ Chất giặt rửa tổng hợp dùng tốt cả nước cứng!</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Xà phòng (RCOONa) giảm tác dụng trong nước cứng · Chất giặt rửa tổng hợp không kết tủa với Ca²⁺, Mg²⁺</text>
+</svg>

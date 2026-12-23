@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 10</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">CẤU TẠO NGUYÊN TỬ, KÍ HIỆU ᴬ_Z X &amp; ĐỒNG VỊ NGUYÊN TỐ</text>
+  
+  <!-- Panel 1: Cấu tạo nguyên tử Carbon-12 -->
+  <rect x="20" y="52" width="234" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="34.0" y="60.0" width="206.0" height="24.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/><text x="137.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">1. CẤU TẠO NGUYÊN TỬ (¹²C)</text>
+  <circle cx="136.0" cy="178.0" r="76" fill="none" stroke="#0D9488" stroke-width="1.8" stroke-dasharray="5 3"/>
+  <circle cx="136.0" cy="178.0" r="46" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+  <circle cx="136.0" cy="178.0" r="20" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.6"/>
+  <circle cx="128.0" cy="172.0" r="5.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1"/><circle cx="142.0" cy="171.0" r="5.5" fill="#94A3B8" stroke="#FFFFFF" stroke-width="1"/><circle cx="135.0" cy="178.0" r="5.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1"/><circle cx="145.0" cy="180.0" r="5.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1"/><circle cx="127.0" cy="183.0" r="5.5" fill="#94A3B8" stroke="#FFFFFF" stroke-width="1"/><circle cx="137.0" cy="187.0" r="5.5" fill="#94A3B8" stroke="#FFFFFF" stroke-width="1"/><circle cx="132.0" cy="166.0" r="5.5" fill="#94A3B8" stroke="#FFFFFF" stroke-width="1"/><circle cx="140.0" cy="189.0" r="5.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1"/><circle cx="125.0" cy="177.0" r="5.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1"/><circle cx="147.0" cy="175.0" r="5.5" fill="#94A3B8" stroke="#FFFFFF" stroke-width="1"/><circle cx="136.0" cy="169.0" r="5.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1"/><circle cx="133.0" cy="186.0" r="5.5" fill="#94A3B8" stroke="#FFFFFF" stroke-width="1"/>
+  <circle cx="182.0" cy="178.0" r="6.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><text x="182.0" y="181.0" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">e⁻</text><circle cx="90.0" cy="178.0" r="6.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><text x="90.0" y="181.0" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">e⁻</text><circle cx="189.7" cy="231.7" r="6.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><text x="189.7" y="234.7" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">e⁻</text><circle cx="82.3" cy="231.7" r="6.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><text x="82.3" y="234.7" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">e⁻</text><circle cx="82.3" cy="124.3" r="6.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><text x="82.3" y="127.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">e⁻</text><circle cx="189.7" cy="124.3" r="6.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><text x="189.7" y="127.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">e⁻</text>
+  <text x="184" y="140" font-size="10.5" font-weight="700" fill="#2563EB">Lớp K (2e)</text>
+  <text x="190" y="108" font-size="10.5" font-weight="700" fill="#0D9488">Lớp L (4e)</text>
+  <!-- Legend -->
+  <circle cx="42" cy="280" r="6" fill="#E11D48"/><text x="54" y="284" font-size="11.5" font-weight="700" fill="#334155">Proton (p): q = +1, m ≈ 1 amu</text>
+  <circle cx="42" cy="302" r="6" fill="#94A3B8"/><text x="54" y="306" font-size="11.5" font-weight="700" fill="#334155">Neutron (n): q = 0, m ≈ 1 amu</text>
+  <circle cx="42" cy="324" r="6" fill="#2563EB"/><text x="54" y="328" font-size="11.5" font-weight="700" fill="#334155">Electron (e): q = −1, m ≪ 1 amu</text>
+
+  <!-- Panel 2: Kí hiệu nguyên tử A_Z X -->
+  <rect x="266" y="52" width="222" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="285.0" y="60.0" width="184.0" height="24.0" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/><text x="377.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4F46E5">2. KÍ HIỆU NGUYÊN TỬ</text>
+  <rect x="318" y="106" width="118" height="100" rx="12" fill="#F8FAFC" stroke="#4F46E5" stroke-width="2"/>
+  <text x="348" y="138" text-anchor="middle" font-size="24" font-weight="800" fill="#E11D48">A</text>
+  <text x="348" y="192" text-anchor="middle" font-size="24" font-weight="800" fill="#2563EB">Z</text>
+  <text x="394" y="176" text-anchor="middle" font-size="52" font-weight="800" fill="#0F1E5C">X</text>
+
+  <!-- Callouts -->
+  <line x1="332.0" y1="128.0" x2="286.0" y2="114.0" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-rose)"/>
+  <text x="278" y="108" font-size="11" font-weight="700" fill="#E11D48">Số khối A = Z + N</text>
+  <line x1="332.0" y1="184.0" x2="286.0" y2="206.0" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <text x="276" y="222" font-size="11" font-weight="700" fill="#2563EB">Số hiệu Z = p = e</text>
+
+  <rect x="280" y="238" width="194" height="94" rx="8" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/>
+  <text x="377" y="257" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F1E5C">Ví dụ: ²³₁₁Na (Sodium)</text>
+  <text x="377" y="276" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">• Z = 11 ⇒ 11p, 11e</text>
+  <text x="377" y="294" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">• A = 23 ⇒ N = 23 − 11 = 12n</text>
+  <text x="377" y="314" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065F46">Tổng hạt = 2Z + N = 34</text>
+
+  <!-- Panel 3: Đồng vị &amp; Nguyên tử khối trung bình -->
+  <rect x="500" y="52" width="240" height="294" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="512.0" y="60.0" width="216.0" height="24.0" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/><text x="620.0" y="76.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B45309">3. ĐỒNG VỊ (CÙNG Z, KHÁC N)</text>
+
+  <!-- Carbon isotopes -->
+  <rect x="514" y="96" width="212" height="92" rx="8" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.2"/>
+  <text x="620" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F766E">Đồng vị Carbon (Z = 6)</text>
+  <rect x="524" y="122" width="60" height="56" rx="6" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2"/>
+  <text x="554" y="140" text-anchor="middle" font-size="13" font-weight="800" fill="#0F766E">¹²₆C</text>
+  <text x="554" y="156" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">6p, 6n</text>
+  <text x="554" y="170" text-anchor="middle" font-size="10" font-weight="700" fill="#059669">98,89%</text>
+
+  <rect x="590" y="122" width="60" height="56" rx="6" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2"/>
+  <text x="620" y="140" text-anchor="middle" font-size="13" font-weight="800" fill="#0F766E">¹³₆C</text>
+  <text x="620" y="156" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">6p, 7n</text>
+  <text x="620" y="170" text-anchor="middle" font-size="10" font-weight="700" fill="#059669">1,11%</text>
+
+  <rect x="656" y="122" width="60" height="56" rx="6" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+  <text x="686" y="140" text-anchor="middle" font-size="13" font-weight="800" fill="#B45309">¹⁴₆C</text>
+  <text x="686" y="156" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">6p, 8n</text>
+  <text x="686" y="170" text-anchor="middle" font-size="10" font-weight="700" fill="#E11D48">Phóng xạ</text>
+
+  <!-- Chlorine isotopes &amp; average mass -->
+  <rect x="514" y="200" width="212" height="132" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/>
+  <text x="620" y="218" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B45309">Đồng vị Chlorine (Z = 17)</text>
+  <!-- Abundance bars -->
+  <text x="524" y="242" font-size="11.5" font-weight="700" fill="#2563EB">³⁵₁₇Cl (18n)</text>
+  <rect x="596" y="230" width="90" height="14" rx="4" fill="#2563EB"/>
+  <text x="692" y="241" font-size="10.5" font-weight="700" fill="#2563EB">75,77%</text>
+
+  <text x="524" y="266" font-size="11.5" font-weight="700" fill="#4F46E5">³⁷₁₇Cl (20n)</text>
+  <rect x="596" y="254" width="30" height="14" rx="4" fill="#4F46E5"/>
+  <text x="632" y="265" font-size="10.5" font-weight="700" fill="#4F46E5">24,23%</text>
+
+  <line x1="524" y1="280" x2="716" y2="280" stroke="#FCD34D" stroke-width="1"/>
+  <text x="620" y="298" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Ā = (35×75,77 + 37×24,23) / 100</text>
+  <text x="620" y="320" text-anchor="middle" font-size="13" font-weight="800" fill="#E11D48">Ā(Cl) = 35,48 ≈ 35,5</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Nguyên tử trung hòa điện (p = e = Z) · Đồng vị có cùng số proton Z nhưng khác số neutron N (A = Z + N)</text>
+</svg>

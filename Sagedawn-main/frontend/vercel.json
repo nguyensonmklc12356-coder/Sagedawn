@@ -1,0 +1,19 @@
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "index, follow"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!api/|uploads/|assets/|icons/|robots\\.txt|sitemap\\.xml|llms\\.txt|manifest\\.json|sw\\.js|registerSW\\.js|workbox-.*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

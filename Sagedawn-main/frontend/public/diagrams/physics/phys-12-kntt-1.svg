@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-orange" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#EA580C"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#94A3B8" stroke-width="1.6"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.26"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.55"/><stop offset="100%" stop-color="#0284C7" stop-opacity="0.40"/></linearGradient>
+    <linearGradient id="grad-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EA580C" stop-opacity="0.28"/><stop offset="100%" stop-color="#EA580C" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.24"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.22"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.04"/></linearGradient>
+    <linearGradient id="grad-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FACC15" stop-opacity="0.95"/><stop offset="60%" stop-color="#EA580C" stop-opacity="0.85"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.1"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="84" height="24" rx="6" fill="#4F46E5"/>
+  <text x="66" y="31" text-anchor="middle" font-size="11.8" font-weight="700" fill="#FFFFFF">VẬT LÍ 12</text>
+  <text x="428" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F1E5C">MÔ HÌNH ĐỘNG HỌC PHÂN TỬ 3 THỂ &amp; ĐỊNH LUẬT I NHIỆT ĐỘNG LỰC HỌC</text>
+  
+  <!-- Top Section: 3 States of Matter -->
+  <rect x="20" y="52" width="720" height="138" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="140.0" y="57.5" width="480.0" height="21.0" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.1"/><text x="380.0" y="72.0" text-anchor="middle" font-size="11.4" font-weight="700" fill="#2563EB">1. MÔ HÌNH ĐỘNG HỌC PHÂN TỬ CẤU TẠO 3 THỂ (RẮN – LỎNG – KHÍ)</text>
+
+  <!-- Solid -->
+  <rect x="34" y="84" width="194" height="98" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <line x1="82" y1="104" x2="154" y2="104" stroke="#93C5FD" stroke-width="2"/><line x1="82" y1="130" x2="154" y2="130" stroke="#93C5FD" stroke-width="2"/><line x1="82" y1="156" x2="154" y2="156" stroke="#93C5FD" stroke-width="2"/><line x1="82" y1="104" x2="82" y2="156" stroke="#93C5FD" stroke-width="2"/><line x1="118" y1="104" x2="118" y2="156" stroke="#93C5FD" stroke-width="2"/><line x1="154" y1="104" x2="154" y2="156" stroke="#93C5FD" stroke-width="2"/><circle cx="82" cy="104" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="82" cy="130" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="82" cy="156" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="118" cy="104" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="118" cy="130" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="118" cy="156" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="154" cy="104" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="154" cy="130" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="154" cy="156" r="7.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/>
+  <text x="196" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563EB">THỂ RẮN</text>
+  <text x="196" y="131" text-anchor="middle" font-size="10" fill="#334155">Trật tự chặt</text>
+  <text x="196" y="145" text-anchor="middle" font-size="10" fill="#334155">Dao động</text>
+  <text x="196" y="159" text-anchor="middle" font-size="10" fill="#334155">quanh VTCB</text>
+  <text x="131" y="176" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0F1E5C">V, hình dạng xác định</text>
+
+  <!-- Arrow Solid <-> Liquid -->
+  <line x1="232.0" y1="122.0" x2="276.0" y2="122.0" stroke="#EA580C" stroke-width="2.0" marker-end="url(#arr-orange)"/>
+  <text x="254" y="115" text-anchor="middle" font-size="9.6" font-weight="700" fill="#EA580C">Nóng chảy</text>
+  <line x1="276.0" y1="144.0" x2="232.0" y2="144.0" stroke="#2563EB" stroke-width="2.0" marker-end="url(#arr-blue)"/>
+  <text x="254" y="158" text-anchor="middle" font-size="9.6" font-weight="700" fill="#2563EB">Đông đặc</text>
+
+  <!-- Liquid -->
+  <rect x="280" y="84" width="196" height="98" rx="8" fill="#F0FDFA" stroke="#99F6E4"/>
+  <circle cx="316" cy="148" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="336" cy="152" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="356" cy="146" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="376" cy="152" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="396" cy="147" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="416" cy="152" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="326" cy="130" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="348" cy="132" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="368" cy="128" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="388" cy="133" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="408" cy="130" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="338" cy="114" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="360" cy="112" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/><circle cx="382" cy="116" r="7.2" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/>
+  <text x="378" y="99" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0D9488">THỂ LỎNG (Trượt lên nhau)</text>
+  <text x="378" y="176" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0F1E5C">V xác định · Hình dạng theo bình</text>
+
+  <!-- Arrow Liquid <-> Gas -->
+  <line x1="480.0" y1="122.0" x2="524.0" y2="122.0" stroke="#EA580C" stroke-width="2.0" marker-end="url(#arr-orange)"/>
+  <text x="502" y="115" text-anchor="middle" font-size="9.6" font-weight="700" fill="#EA580C">Hóa hơi</text>
+  <line x1="524.0" y1="144.0" x2="480.0" y2="144.0" stroke="#2563EB" stroke-width="2.0" marker-end="url(#arr-blue)"/>
+  <text x="502" y="158" text-anchor="middle" font-size="9.6" font-weight="700" fill="#2563EB">Ngưng tụ</text>
+
+  <!-- Gas -->
+  <rect x="528" y="84" width="198" height="98" rx="8" fill="#FFF7ED" stroke="#FED7AA"/>
+  <line x1="566.0" y1="112.0" x2="590.0" y2="126.0" stroke="#EA580C" stroke-width="1.8" marker-end="url(#arr-orange)"/><circle cx="566" cy="112" r="6.5" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.3"/><line x1="618.0" y1="146.0" x2="640.0" y2="126.0" stroke="#EA580C" stroke-width="1.8" marker-end="url(#arr-orange)"/><circle cx="618" cy="146" r="6.5" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.3"/><line x1="666.0" y1="108.0" x2="646.0" y2="126.0" stroke="#EA580C" stroke-width="1.8" marker-end="url(#arr-orange)"/><circle cx="666" cy="108" r="6.5" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.3"/><line x1="694.0" y1="148.0" x2="670.0" y2="134.0" stroke="#EA580C" stroke-width="1.8" marker-end="url(#arr-orange)"/><circle cx="694" cy="148" r="6.5" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.3"/><line x1="586.0" y1="152.0" x2="604.0" y2="130.0" stroke="#EA580C" stroke-width="1.8" marker-end="url(#arr-orange)"/><circle cx="586" cy="152" r="6.5" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.3"/>
+  <text x="627" y="99" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EA580C">THỂ KHÍ (Hỗn loạn nhanh)</text>
+  <text x="627" y="176" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0F1E5C">Chiếm toàn bộ thể tích bình chứa</text>
+
+  <!-- Bottom Section: First Law of Thermodynamics -->
+  <rect x="20" y="198" width="720" height="148" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <rect x="146.0" y="204.5" width="468.0" height="21.0" rx="6" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1.1"/><text x="380.0" y="219.0" text-anchor="middle" font-size="11.4" font-weight="700" fill="#EA580C">2. ĐỊNH LUẬT I NHIỆT ĐỘNG LỰC HỌC (ΔU = A + Q) &amp; QUY ƯỚC DẤU</text>
+
+  <!-- Central System Diagram (Left-Bottom) -->
+  <rect x="136" y="246" width="164" height="72" rx="12" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2.4"/>
+  <text x="218" y="274" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">HỆ NHIỆT ĐỘNG</text>
+  <text x="218" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">Nội năng U = W_đ + W_t</text>
+  <text x="218" y="310" text-anchor="middle" font-size="10.5" fill="#475569">ΔU &gt; 0: Nội năng tăng</text>
+
+  <!-- Q > 0 in (top-left) -->
+  <line x1="52.0" y1="260.0" x2="132.0" y2="260.0" stroke="#059669" stroke-width="3.0" marker-end="url(#arr-emerald)"/>
+  <text x="90" y="253" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">Q &gt; 0</text>
+  <text x="90" y="274" text-anchor="middle" font-size="10.2" fill="#334155">Nhận nhiệt</text>
+
+  <!-- Q < 0 out (bottom-left) -->
+  <line x1="132.0" y1="304.0" x2="52.0" y2="304.0" stroke="#E11D48" stroke-width="3.0" marker-end="url(#arr-rose)"/>
+  <text x="90" y="297" text-anchor="middle" font-size="11.5" font-weight="700" fill="#E11D48">Q &lt; 0</text>
+  <text x="90" y="318" text-anchor="middle" font-size="10.2" fill="#334155">Truyền nhiệt</text>
+
+  <!-- A > 0 in (top-right) -->
+  <line x1="384.0" y1="260.0" x2="304.0" y2="260.0" stroke="#2563EB" stroke-width="3.0" marker-end="url(#arr-blue)"/>
+  <text x="346" y="253" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563EB">A &gt; 0</text>
+  <text x="346" y="274" text-anchor="middle" font-size="10.2" fill="#334155">Nhận công (nén)</text>
+
+  <!-- A < 0 out (bottom-right) -->
+  <line x1="304.0" y1="304.0" x2="384.0" y2="304.0" stroke="#EA580C" stroke-width="3.0" marker-end="url(#arr-orange)"/>
+  <text x="346" y="297" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EA580C">A &lt; 0</text>
+  <text x="346" y="318" text-anchor="middle" font-size="10.2" fill="#334155">Sinh công (dãn)</text>
+
+  <!-- Divider -->
+  <line x1="410" y1="234" x2="410" y2="336" stroke="#E2E8F0" stroke-width="1.6"/>
+
+  <!-- Sign Convention &amp; Formula Table (Right-Bottom) -->
+  <rect x="424" y="236" width="302" height="100" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="575" y="256" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F1E5C">ΔU = A + Q</text>
+  <line x1="436" y1="264" x2="714" y2="264" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="434" y="282" font-size="10.4" font-weight="700" fill="#059669">• Vào hệ (+): Nhận nhiệt (Q&gt;0), Nhận công (A&gt;0)</text>
+  <text x="434" y="301" font-size="10.4" font-weight="700" fill="#E11D48">• Ra hệ (−): Tỏa nhiệt (Q&lt;0), Sinh công (A&lt;0)</text>
+  <text x="434" y="321" font-size="10.4" font-weight="600" fill="#4F46E5">• 2 cách đổi U: Thực hiện công &amp; Truyền nhiệt</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.2" font-weight="700" fill="#0F1E5C">Nội năng U phụ thuộc T, V   |   Định luật I: ΔU = A + Q   |   Khí lí tưởng: U chỉ phụ thuộc T</text>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <pattern id="hatch-slate" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#CBD5E1" stroke-width="1.6"/></pattern>
+    <pattern id="hatch-rose" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#FDA4AF" stroke-width="1.5"/></pattern>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.28"/><stop offset="100%" stop-color="#059669" stop-opacity="0.06"/></linearGradient>
+    <linearGradient id="grad-indigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46E5" stop-opacity="0.26"/><stop offset="100%" stop-color="#4F46E5" stop-opacity="0.05"/></linearGradient>
+    <radialGradient id="grad-sphere" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#EFF6FF" stop-opacity="0.95"/><stop offset="55%" stop-color="#DBEAFE" stop-opacity="0.55"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0.35"/></radialGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#0F1E5C"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">TOÁN 11</text>
+  <text x="424" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#0F1E5C">ĐẠO HÀM — Ý NGHĨA HÌNH HỌC (TIẾP TUYẾN) &amp; Ý NGHĨA VẬT LÍ</text>
+  
+  <!-- Left Plot: Secant -> Tangent Limit -->
+  <rect x="24" y="54" width="448" height="290" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>
+  <text x="248" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0F1E5C">Cát tuyến M₀M tiến tới Tiếp tuyến d khi Δx → 0</text>
+  <line x1="46.0" y1="304.0" x2="456.0" y2="304.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <line x1="74.0" y1="330.0" x2="74.0" y2="92.0" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+  <text x="452.0" y="321.0" text-anchor="end" font-size="13" font-weight="700" font-style="italic" fill="#334155">x</text>
+  <text x="84.0" y="103.0" font-size="13" font-weight="700" font-style="italic" fill="#334155">y</text>
+  <text x="62.0" y="320.0" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">O</text>
+
+  <!-- Drop lines for x0, x0+dx -->
+  <line x1="205.2" y1="257.4" x2="205.2" y2="304.0" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="369.2" y1="157.6" x2="369.2" y2="304.0" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="74.0" y1="257.4" x2="205.2" y2="257.4" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+  <!-- Delta x, Delta y right triangle -->
+  <line x1="205.2" y1="257.4" x2="369.2" y2="257.4" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5 3"/>
+  <line x1="369.2" y1="257.4" x2="369.2" y2="157.6" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5 3"/>
+  <polyline points="360.2,257.4 360.2,248.4 369.2,248.4" fill="none" stroke="#D97706" stroke-width="1.4"/>
+
+  <!-- Curve y = f(x) -->
+  <path d="M 86.3 281.8 L 89.8 281.6 L 93.4 281.5 L 96.9 281.3 L 100.4 281.0 L 103.9 280.7 L 107.5 280.4 L 111.0 280.0 L 114.5 279.7 L 118.0 279.2 L 121.6 278.8 L 125.1 278.3 L 128.6 277.7 L 132.1 277.2 L 135.7 276.6 L 139.2 275.9 L 142.7 275.3 L 146.2 274.5 L 149.8 273.8 L 153.3 273.0 L 156.8 272.2 L 160.3 271.4 L 163.9 270.5 L 167.4 269.5 L 170.9 268.6 L 174.4 267.6 L 178.0 266.6 L 181.5 265.5 L 185.0 264.4 L 188.6 263.3 L 192.1 262.1 L 195.6 260.9 L 199.1 259.6 L 202.7 258.4 L 206.2 257.1 L 209.7 255.7 L 213.2 254.3 L 216.8 252.9 L 220.3 251.4 L 223.8 250.0 L 227.3 248.4 L 230.9 246.9 L 234.4 245.3 L 237.9 243.6 L 241.4 242.0 L 245.0 240.3 L 248.5 238.5 L 252.0 236.8 L 255.5 234.9 L 259.1 233.1 L 262.6 231.2 L 266.1 229.3 L 269.7 227.3 L 273.2 225.4 L 276.7 223.3 L 280.2 221.3 L 283.8 219.2 L 287.3 217.1 L 290.8 214.9 L 294.3 212.7 L 297.9 210.5 L 301.4 208.2 L 304.9 205.9 L 308.4 203.5 L 312.0 201.2 L 315.5 198.7 L 319.0 196.3 L 322.5 193.8 L 326.1 191.3 L 329.6 188.7 L 333.1 186.1 L 336.6 183.5 L 340.2 180.8 L 343.7 178.2 L 347.2 175.4 L 350.8 172.7 L 354.3 169.8 L 357.8 167.0 L 361.3 164.1 L 364.9 161.2 L 368.4 158.3 L 371.9 155.3 L 375.4 152.3 L 379.0 149.2 L 382.5 146.1 L 386.0 143.0 L 389.5 139.9 L 393.1 136.7 L 396.6 133.4 L 400.1 130.2 L 403.6 126.9 L 407.2 123.5 L 410.7 120.2 L 414.2 116.7 L 417.7 113.3 L 421.3 109.8 L 424.8 106.3 L 428.3 102.8 L 431.8 99.2 L 435.4 95.6 L 438.9 91.9" fill="none" stroke="#2563EB" stroke-width="3.2"/>
+  <!-- Secant M0M -->
+  <line x1="147.8" y1="292.4" x2="418.4" y2="127.6" stroke="#D97706" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <!-- Tangent d at M0 -->
+  <line x1="90.4" y1="300.4" x2="418.4" y2="177.6" stroke="#059669" stroke-width="3"/>
+
+  <!-- Angle alpha arc -->
+  <path d="M 247.2 257.4 A 42.0 42.0 0 0 0 244.5 242.7" fill="#ECFDF5" fill-opacity="0.7" stroke="#059669" stroke-width="2"/>
+  <text x="255.2" y="251.4" font-size="12.5" font-weight="700" fill="#059669">α</text>
+
+  <!-- Curved motion arrow M -> M0 -->
+  <path d="M 343.2 145.6 Q 270 120 219.2 229.4" fill="none" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+  <text x="274" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="#E11D48">M → M₀ (Δx → 0)</text>
+
+  <circle cx="205.2" cy="257.4" r="5.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="369.2" cy="157.6" r="5.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="195.2" y="245.4" text-anchor="end" font-size="12.5" font-weight="700" fill="#E11D48">M₀(x₀; y₀)</text>
+  <text x="377.2" y="149.6" font-size="12.5" font-weight="700" fill="#D97706">M</text>
+  <text x="287.2" y="274.4" text-anchor="middle" font-size="12" font-weight="700" fill="#D97706">Δx</text>
+  <text x="377.2" y="211.5" font-size="12" font-weight="700" fill="#D97706">Δy</text>
+  <text x="205.2" y="321.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">x₀</text>
+  <text x="369.2" y="321.0" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">x₀ + Δx</text>
+  <text x="66.0" y="261.4" text-anchor="end" font-size="12" font-weight="700" fill="#334155">y₀</text>
+  <text x="412" y="186" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">Tiếp tuyến d</text>
+
+  <!-- Right Panel: Geometry &amp; Physics Meanings -->
+  <rect x="486" y="54" width="250" height="142" rx="10" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+  <text x="611" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">1. Ý NGHĨA HÌNH HỌC</text>
+  <text x="611" y="102" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">Hệ số góc tiếp tuyến:</text>
+  <text x="611" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">k = f'(x₀) = lim(Δy/Δx) = tan α</text>
+  <text x="611" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">Phương trình tiếp tuyến tại M₀:</text>
+  <text x="611" y="174" text-anchor="middle" font-size="12.5" font-weight="700" fill="#E11D48">y = f'(x₀)(x − x₀) + y₀</text>
+
+  <rect x="486" y="206" width="250" height="138" rx="10" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.5"/>
+  <text x="611" y="228" text-anchor="middle" font-size="13" font-weight="700" fill="#4F46E5">2. Ý NGHĨA VẬT LÍ &amp; HÀM HỢP</text>
+  <text x="611" y="254" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2563EB">Vận tốc tức thời: v(t) = s'(t)</text>
+  <text x="611" y="278" text-anchor="middle" font-size="12.5" font-weight="700" fill="#E11D48">Gia tốc tức thời: a(t) = s''(t)</text>
+  <text x="611" y="308" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E5C">Đạo hàm hàm hợp:</text>
+  <text x="611" y="328" text-anchor="middle" font-size="12.5" font-weight="700" fill="#D97706">[f(u(x))]' = f'(u) · u'(x)</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="376" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F1E5C">(u·v)' = u'v + uv'  |  (u/v)' = (u'v − uv')/v²  |  (eᵘ)' = u'eᵘ  |  (ln u)' = u'/u  |  (sin u)' = u'cos u</text>
+</svg>

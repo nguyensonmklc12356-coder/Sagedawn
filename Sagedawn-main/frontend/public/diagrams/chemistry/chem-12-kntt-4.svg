@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#475569"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#059669"/></marker>
+    <marker id="arr-teal" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0D9488"/></marker>
+    <marker id="arr-indigo" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#4F46E5"/></marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#2563EB"/></marker>
+    <marker id="arr-amber" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#D97706"/></marker>
+    <marker id="arr-rose" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#E11D48"/></marker>
+    <marker id="arr-violet" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#7C3AED"/></marker>
+    <marker id="arr-navy" viewBox="0 0 8 8" refX="6.2" refY="4.0" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0.5 1 L 7.5 4.0 L 0.5 7.0 z" fill="#0F1E5C"/></marker>
+    <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.22"/><stop offset="100%" stop-color="#059669" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E11D48" stop-opacity="0.20"/><stop offset="100%" stop-color="#E11D48" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="grad-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"/><stop offset="100%" stop-color="#0D9488" stop-opacity="0.03"/></linearGradient>
+    <linearGradient id="sol-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.65"/></linearGradient>
+    <linearGradient id="sol-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#99F6E4" stop-opacity="0.45"/><stop offset="100%" stop-color="#14B8A6" stop-opacity="0.60"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="758" height="398" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g stroke="#F1F5F9" stroke-width="1">
+    <line x1="60" y1="52" x2="60" y2="346"/><line x1="100" y1="52" x2="100" y2="346"/><line x1="140" y1="52" x2="140" y2="346"/><line x1="180" y1="52" x2="180" y2="346"/><line x1="220" y1="52" x2="220" y2="346"/><line x1="260" y1="52" x2="260" y2="346"/><line x1="300" y1="52" x2="300" y2="346"/><line x1="340" y1="52" x2="340" y2="346"/><line x1="380" y1="52" x2="380" y2="346"/><line x1="420" y1="52" x2="420" y2="346"/><line x1="460" y1="52" x2="460" y2="346"/><line x1="500" y1="52" x2="500" y2="346"/><line x1="540" y1="52" x2="540" y2="346"/><line x1="580" y1="52" x2="580" y2="346"/><line x1="620" y1="52" x2="620" y2="346"/><line x1="660" y1="52" x2="660" y2="346"/><line x1="700" y1="52" x2="700" y2="346"/><line x1="20" y1="88" x2="740" y2="88"/><line x1="20" y1="128" x2="740" y2="128"/><line x1="20" y1="168" x2="740" y2="168"/><line x1="20" y1="208" x2="740" y2="208"/><line x1="20" y1="248" x2="740" y2="248"/><line x1="20" y1="288" x2="740" y2="288"/><line x1="20" y1="328" x2="740" y2="328"/>
+  </g>
+  <rect x="16" y="10" width="728" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+  <rect x="24" y="15" width="76" height="24" rx="6" fill="#059669"/>
+  <text x="62" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">HÓA 12</text>
+  <text x="424" y="32" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">PIN GALVANI Zn–Cu &amp; BÌNH ĐIỆN PHÂN DUNG DỊCH (ĐIỆN CỰC TRƠ)</text>
+  
+  <!-- Left Panel: PIN GALVANI Zn - Cu -->
+  <rect x="20" y="52" width="388" height="294" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.6"/>
+  <rect x="42.0" y="60.0" width="344.0" height="24.0" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/><text x="214.0" y="75.9" text-anchor="middle" font-size="11.2" font-weight="700" fill="#065F46">1. PIN GALVANI Zn – Cu (HÓA NĂNG → ĐIỆN NĂNG)</text>
+
+  <!-- External wire &amp; Voltmeter -->
+  <polyline points="92,158 92,110 184,110" fill="none" stroke="#334155" stroke-width="2.2"/>
+  <polyline points="244,110 336,110 336,158" fill="none" stroke="#334155" stroke-width="2.2"/>
+  <!-- Electron flow arrows along wire -->
+  <line x1="102.0" y1="102.0" x2="162.0" y2="102.0" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+  <text x="132" y="96" text-anchor="middle" font-size="10.5" font-weight="800" fill="#E11D48">dòng e⁻ →</text>
+  <line x1="262.0" y1="102.0" x2="322.0" y2="102.0" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+  <text x="292" y="96" text-anchor="middle" font-size="10.5" font-weight="800" fill="#E11D48">dòng e⁻ →</text>
+  <!-- Voltmeter circle -->
+  <circle cx="214" cy="110" r="22" fill="#FFFBEB" stroke="#D97706" stroke-width="2.2"/>
+  <text x="214" y="108" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">V</text>
+  <text x="214" y="121" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F1E5C">+1,10 V</text>
+
+  <!-- Left Beaker (ZnSO4) -->
+  <path d="M 44 172 L 44 264 Q 44 270 50 270 L 164 270 Q 170 270 170 264 L 170 172" fill="none" stroke="#64748B" stroke-width="2"/>
+  <rect x="46" y="198" width="122" height="70" rx="4" fill="url(#sol-teal)"/>
+  <!-- Zn electrode (Anode -) -->
+  <rect x="80" y="156" width="24" height="96" rx="3" fill="#94A3B8" stroke="#334155" stroke-width="1.6"/>
+  <text x="92" y="180" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">Zn</text>
+  <text x="92" y="150" text-anchor="middle" font-size="10.5" font-weight="800" fill="#E11D48">Anode (−)</text>
+  <text x="108" y="262" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">dd ZnSO₄ 1M</text>
+
+  <!-- Right Beaker (CuSO4) -->
+  <path d="M 258 172 L 258 264 Q 258 270 264 270 L 378 270 Q 384 270 384 264 L 384 172" fill="none" stroke="#64748B" stroke-width="2"/>
+  <rect x="260" y="198" width="122" height="70" rx="4" fill="url(#sol-blue)"/>
+  <!-- Cu electrode (Cathode +) -->
+  <rect x="324" y="156" width="24" height="96" rx="3" fill="#EA580C" stroke="#9A3412" stroke-width="1.6"/>
+  <text x="336" y="180" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">Cu</text>
+  <text x="336" y="150" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">Cathode (+)</text>
+  <text x="318" y="262" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">dd CuSO₄ 1M</text>
+
+  <!-- Salt Bridge (U-tube) -->
+  <path d="M 144 224 L 144 166 Q 144 148 164 148 L 264 148 Q 284 148 284 166 L 284 224"
+        fill="none" stroke="#4F46E5" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 144 224 L 144 166 Q 144 148 164 148 L 264 148 Q 284 148 284 166 L 284 224"
+        fill="none" stroke="#EEF2FF" stroke-width="10" stroke-linecap="round"/>
+  <text x="214" y="152" text-anchor="middle" font-size="9.5" font-weight="800" fill="#4F46E5">Cầu muối (KCl)</text>
+  <text x="174" y="170" text-anchor="middle" font-size="9" font-weight="800" fill="#E11D48">← Cl⁻</text>
+  <text x="254" y="170" text-anchor="middle" font-size="9" font-weight="800" fill="#1D4ED8">K⁺ →</text>
+
+  <!-- Half-reactions under Galvanic Cell -->
+  <rect x="32" y="278" width="174" height="58" rx="7" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.1"/>
+  <text x="119" y="294" text-anchor="middle" font-size="10.5" font-weight="800" fill="#BE123C">Anode (−): Sự OXI HÓA</text>
+  <text x="119" y="311" text-anchor="middle" font-size="11" font-weight="800" fill="#0F1E5C">Zn → Zn²⁺ + 2e</text>
+  <text x="119" y="326" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">(Thanh Zn bị tan dần)</text>
+
+  <rect x="214" y="278" width="182" height="58" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.1"/>
+  <text x="305" y="294" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">Cathode (+): Sự KHỬ</text>
+  <text x="305" y="311" text-anchor="middle" font-size="11" font-weight="800" fill="#0F1E5C">Cu²⁺ + 2e → Cu↓</text>
+  <text x="305" y="326" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">(Cu bám lên thanh Cu)</text>
+
+  <!-- Right Panel: BÌNH ĐIỆN PHÂN DUNG DỊCH CuSO4 -->
+  <rect x="420" y="52" width="320" height="294" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.6"/>
+  <rect x="433.0" y="60.0" width="294.0" height="24.0" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/><text x="580.0" y="75.9" text-anchor="middle" font-size="11.2" font-weight="700" fill="#4F46E5">2. BÌNH ĐIỆN PHÂN dd CuSO₄ (ĐIỆN → HÓA)</text>
+
+  <!-- DC Power source -->
+  <polyline points="512,158 512,106 558,106" fill="none" stroke="#334155" stroke-width="2.2"/>
+  <polyline points="602,106 648,106 648,158" fill="none" stroke="#334155" stroke-width="2.2"/>
+  <rect x="556" y="92" width="48" height="28" rx="6" fill="#0F1E5C"/>
+  <text x="580" y="110" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">DC ±</text>
+  <text x="536" y="100" text-anchor="middle" font-size="12" font-weight="800" fill="#2563EB">(−)</text>
+  <text x="624" y="100" text-anchor="middle" font-size="12" font-weight="800" fill="#E11D48">(+)</text>
+
+  <!-- Electrolytic cell tank -->
+  <path d="M 456 168 L 456 264 Q 456 270 462 270 L 698 270 Q 704 270 704 264 L 704 168" fill="none" stroke="#64748B" stroke-width="2"/>
+  <rect x="458" y="192" width="244" height="76" rx="4" fill="url(#sol-blue)"/>
+
+  <!-- Cathode (-) graphite with Cu plating -->
+  <rect x="500" y="156" width="24" height="92" rx="3" fill="#334155" stroke="#EA580C" stroke-width="2.4"/>
+  <text x="512" y="148" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">Cathode (−)</text>
+  <text x="480" y="232" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9A3412">Cu↓</text>
+
+  <!-- Anode (+) graphite with O2 bubbles -->
+  <rect x="636" y="156" width="24" height="92" rx="3" fill="#334155" stroke="#0F172A" stroke-width="1.6"/>
+  <text x="648" y="148" text-anchor="middle" font-size="10.5" font-weight="800" fill="#E11D48">Anode (+)</text>
+  <circle cx="672" cy="212" r="4.5" fill="#FFFFFF" stroke="#E11D48" stroke-width="1.4"/>
+  <circle cx="678" cy="198" r="3.5" fill="#FFFFFF" stroke="#E11D48" stroke-width="1.4"/>
+  <text x="684" y="230" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C">O₂↑</text>
+
+  <!-- Ion migration arrows inside solution -->
+  <line x1="576.0" y1="224.0" x2="534.0" y2="224.0" stroke="#2563EB" stroke-width="2.0" marker-end="url(#arr-blue)"/>
+  <text x="556" y="216" text-anchor="middle" font-size="10" font-weight="800" fill="#0F1E5C">Cu²⁺</text>
+  <line x1="586.0" y1="246.0" x2="628.0" y2="246.0" stroke="#E11D48" stroke-width="2.0" marker-end="url(#arr-rose)"/>
+  <text x="606" y="240" text-anchor="middle" font-size="10" font-weight="800" fill="#BE123C">SO₄²⁻</text>
+
+  <!-- Equations under Electrolytic Cell -->
+  <rect x="432" y="278" width="296" height="58" rx="7" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.1"/>
+  <text x="580" y="295" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">Cathode (−) [Khử]:   Cu²⁺ + 2e → Cu↓</text>
+  <text x="580" y="312" text-anchor="middle" font-size="10.5" font-weight="800" fill="#BE123C">Anode (+) [Oxh]:   2H₂O → O₂↑ + 4H⁺ + 4e</text>
+  <text x="580" y="328" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">Tổng: 2CuSO₄ + 2H₂O → 2Cu + O₂↑ + 2H₂SO₄</text>
+
+  <rect x="16" y="354" width="728" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="380" y="375" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">Quy tắc bất biến cho Pin &amp; Điện phân:  ANODE luôn OXI HÓA · CATHODE luôn KHỬ  |  E°_pin = E°_cathode − E°_anode</text>
+</svg>
