@@ -1394,6 +1394,7 @@ function AppShell() {
                 void openLesson(id, mode, difficulty, practiceTab)
               }
               onOpenAddModal={() => setShowAddModal(true)}
+              onOpenAchievements={openAchievementsPage}
               onOpenSandbox={() => {
                 setSandboxInitSim(undefined);
                 setSandboxInitPreset(null);
