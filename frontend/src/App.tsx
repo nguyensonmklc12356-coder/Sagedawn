@@ -1009,6 +1009,18 @@ function AppShell() {
               {mobileSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
             </button>
 
+            {user?.role === "admin" && (
+              <button
+                type="button"
+                onClick={openAdminPage}
+                title="Bảng điều khiển Quản trị viên (Admin)"
+                className="h-9 px-2.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-md"
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span>Admin</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => (user ? openProfilePage() : setShowAuthModal(true))}
@@ -1201,6 +1213,19 @@ function AppShell() {
                 </div>
               )}
             </div>
+
+            {user?.role === "admin" && (
+              <button
+                type="button"
+                data-testid="open-admin-page-btn"
+                onClick={openAdminPage}
+                title="Bảng điều khiển Quản trị viên (Admin)"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md hover:brightness-105 transition-all"
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span>Admin</span>
+              </button>
+            )}
 
             {/* Dedicated Profile Page Button (next to Auth Pill) */}
             <button

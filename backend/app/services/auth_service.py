@@ -249,7 +249,11 @@ def decode_token(token: str, expected_type: str) -> Dict[str, Any]:
 
 
 def user_to_out(user: User) -> UserOut:
-    role = user.role if user.role in ("student", "teacher", "admin") else "student"
+    role = (
+        "admin"
+        if is_super_admin_email(user.email)
+        else (user.role if user.role in ("student", "teacher", "admin") else "student")
+    )
     provider = user.auth_provider if user.auth_provider in ("google", "dev") else "google"
     return UserOut(
         id=user.id,
@@ -698,7 +702,7 @@ def get_current_user(
 
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
-    if current_user.role != "admin":
+    if current_user.role != "admin" and not is_super_admin_email(current_user.email):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Chỉ tài khoản Quản trị viên (Admin) mới có quyền thực hiện thao tác này.",

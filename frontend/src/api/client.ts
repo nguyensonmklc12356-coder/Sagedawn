@@ -4,6 +4,7 @@ import {
   AdminCommunityResourceUpdatePayload,
   AdminExamItemOut,
   AdminExamUpdatePayload,
+  AdminLessonCreatePayload,
   AdminLessonItemOut,
   AdminLessonUpdatePayload,
   AdminStatsOut,
@@ -901,7 +902,7 @@ export async function fetchAdminLessons(params?: {
 }
 
 export async function createAdminLesson(
-  payload: LessonCreatePayload
+  payload: AdminLessonCreatePayload
 ): Promise<AdminLessonItemOut> {
   invalidateLessonCache();
   return apiFetch<AdminLessonItemOut>("/api/admin/lessons", {

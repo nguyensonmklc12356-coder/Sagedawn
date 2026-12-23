@@ -791,6 +791,17 @@ export interface AdminLessonItemOut {
   created_at: string;
 }
 
+export interface AdminLessonCreatePayload {
+  subject_id: SubjectId;
+  grade: 10 | 11 | 12;
+  book_series: BookSeries;
+  chapter: string;
+  title: string;
+  summary: string;
+  sim_type: string;
+  theory_markdown: string;
+}
+
 export interface AdminLessonUpdatePayload {
   subject_id?: SubjectId;
   grade?: 10 | 11 | 12;
