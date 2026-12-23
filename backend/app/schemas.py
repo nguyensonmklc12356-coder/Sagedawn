@@ -245,6 +245,9 @@ class UserOut(BaseModel):
     school: Optional[str] = None
     province: Optional[str] = None
     auth_provider: Literal["google", "dev"]
+    is_active: bool = True
+    banned_at: Optional[datetime] = None
+    ban_reason: Optional[str] = None
     onboarding_completed: bool = False
     created_at: datetime
 
@@ -755,3 +758,170 @@ class LeaderboardOut(BaseModel):
     grade_filter: Optional[int] = None
     current_user_entry: Optional[LeaderboardEntryOut] = None
     entries: List[LeaderboardEntryOut]
+
+
+# ---------------------------------------------------------------------------
+# Admin Management Schemas
+# ---------------------------------------------------------------------------
+class AdminStatsOut(BaseModel):
+    total_users: int = 0
+    active_users: int = 0
+    banned_users: int = 0
+    admin_users: int = 0
+    teacher_users: int = 0
+    student_users: int = 0
+    total_lessons: int = 0
+    total_exams: int = 0
+    total_community_resources: int = 0
+    total_comments: int = 0
+    total_exam_attempts: int = 0
+
+
+class AdminUserOut(BaseModel):
+    id: str
+    email: str
+    full_name: str
+    avatar_url: Optional[str] = None
+    role: Literal["student", "teacher", "admin"]
+    grade: Optional[int] = None
+    school: Optional[str] = None
+    province: Optional[str] = None
+    bio: Optional[str] = None
+    auth_provider: Literal["google", "dev"]
+    is_active: bool = True
+    is_super_admin: bool = False
+    banned_at: Optional[datetime] = None
+    ban_reason: Optional[str] = None
+    onboarding_completed: bool = False
+    created_at: datetime
+    last_login_at: datetime
+    exam_attempts_count: int = 0
+    community_resources_count: int = 0
+
+
+class AdminUserCreateIn(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255)
+    full_name: str = Field(..., min_length=1, max_length=255)
+    role: Literal["student", "teacher", "admin"] = "student"
+    grade: Optional[Literal[10, 11, 12]] = None
+    school: Optional[str] = Field(default=None, max_length=255)
+    province: Optional[str] = Field(default=None, max_length=128)
+    bio: Optional[str] = Field(default=None, max_length=600)
+
+
+class AdminUserUpdateIn(BaseModel):
+    email: Optional[str] = Field(default=None, min_length=3, max_length=255)
+    full_name: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    role: Optional[Literal["student", "teacher", "admin"]] = None
+    grade: Optional[Literal[10, 11, 12]] = None
+    school: Optional[str] = Field(default=None, max_length=255)
+    province: Optional[str] = Field(default=None, max_length=128)
+    bio: Optional[str] = Field(default=None, max_length=600)
+    is_active: Optional[bool] = None
+    ban_reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class AdminBanIn(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class AdminLessonItemOut(BaseModel):
+    id: str
+    subject_id: str
+    grade: int
+    book_series: str
+    chapter: str
+    title: str
+    summary: str
+    has_lab: bool
+    sim_type: str
+    theory_markdown: str
+    sort_order: int = 0
+    created_at: datetime
+
+
+class AdminLessonUpdateIn(BaseModel):
+    subject_id: Optional[Literal["math", "physics", "chemistry"]] = None
+    grade: Optional[Literal[10, 11, 12]] = None
+    book_series: Optional[Literal["KNTT", "CTST", "CD", "ALL"]] = None
+    chapter: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    title: Optional[str] = Field(default=None, min_length=2, max_length=255)
+    summary: Optional[str] = None
+    sim_type: Optional[str] = Field(default=None, max_length=64)
+    has_lab: Optional[bool] = None
+    theory_markdown: Optional[str] = None
+    sort_order: Optional[int] = None
+
+
+class AdminExamItemOut(BaseModel):
+    id: str
+    slug: str
+    title: str
+    description: str
+    subject_id: str
+    grade: int
+    exam_type: str
+    duration_minutes: int
+    total_points: float
+    is_published: bool
+    source_type: str
+    question_count: int = 0
+    attempt_count: int = 0
+    created_at: datetime
+
+
+class AdminExamUpdateIn(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=2, max_length=255)
+    description: Optional[str] = None
+    subject_id: Optional[Literal["math", "physics", "chemistry"]] = None
+    grade: Optional[Literal[10, 11, 12]] = None
+    exam_type: Optional[Literal["15m", "midterm", "final", "thptqg"]] = None
+    duration_minutes: Optional[int] = Field(default=None, ge=5, le=240)
+    is_published: Optional[bool] = None
+
+
+class AdminCommunityResourceItemOut(BaseModel):
+    id: str
+    slug: str
+    title: str
+    description: str
+    resource_kind: str
+    subject_id: str
+    grade: int
+    book_series: str
+    chapter: str
+    difficulty: str
+    author_id: Optional[str] = None
+    author_name: str
+    author_role: str
+    avg_rating: float = 0.0
+    rating_count: int = 0
+    saves_count: int = 0
+    is_published: bool = True
+    created_at: datetime
+
+
+class AdminCommunityResourceUpdateIn(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=2, max_length=255)
+    description: Optional[str] = None
+    subject_id: Optional[Literal["math", "physics", "chemistry"]] = None
+    grade: Optional[Literal[10, 11, 12]] = None
+    difficulty: Optional[Literal["easy", "medium", "hard"]] = None
+    is_published: Optional[bool] = None
+
+
+class AdminCommentItemOut(BaseModel):
+    id: str
+    resource_id: str
+    resource_title: str
+    user_id: Optional[str] = None
+    author_name: str
+    author_role: str
+    kind: Literal["comment", "issue_report"]
+    body_markdown: str
+    status: Literal["open", "resolved"]
+    created_at: datetime
+
+
+class AdminCommentPatchIn(BaseModel):
+    status: Literal["open", "resolved"]

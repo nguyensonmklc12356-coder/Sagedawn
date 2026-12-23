@@ -5,7 +5,11 @@ from .curriculum_consolidator import consolidate_all_lessons
 from .curriculum_math import MATH_CURRICULUM
 from .curriculum_physics import PHYSICS_CURRICULUM
 from .database import Base, SessionLocal, engine
-from .models import Lesson, LessonResource, QuizQuestion, SavedSimulation, SgkExercise, Subject
+import uuid
+from datetime import datetime
+from sqlalchemy import func
+from .models import Lesson, LessonResource, QuizQuestion, SavedSimulation, SgkExercise, Subject, User
+from .services.auth_service import get_admin_emails
 
 
 def _seed_core_curriculum(db: Session, force: bool = False) -> None:
@@ -472,8 +476,36 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
     db.commit()
 
 
+def _seed_super_admins(db: Session) -> None:
+    now = datetime.utcnow()
+    for admin_email in sorted(get_admin_emails()):
+        existing = db.query(User).filter(func.lower(User.email) == admin_email).first()
+        if existing is None:
+            display_name = "Nguyễn Sơn (Admin)" if admin_email == "nguyensonmklc12356@gmail.com" else admin_email.split("@")[0]
+            db.add(
+                User(
+                    id=f"usr-admin-{uuid.uuid4().hex[:8]}",
+                    email=admin_email,
+                    full_name=display_name,
+                    role="admin",
+                    auth_provider="google",
+                    is_active=True,
+                    onboarding_completed=True,
+                    created_at=now,
+                    last_login_at=now,
+                )
+            )
+        else:
+            existing.role = "admin"
+            existing.is_active = True
+            existing.banned_at = None
+            existing.ban_reason = None
+    db.commit()
+
+
 def seed_database(db: Session, force: bool = False) -> None:
     _seed_core_curriculum(db, force=force)
+    _seed_super_admins(db)
     try:
         from .exam_seed import seed_exams
 

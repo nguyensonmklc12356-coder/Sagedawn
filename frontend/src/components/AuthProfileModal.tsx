@@ -175,7 +175,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
         grade: grade === "" ? null : grade,
         school: school.trim() || null,
         province: province.trim() || null,
-        role,
+        ...(user?.role === "admin" ? {} : { role }),
       });
       if (updated.grade && onGradeSync) {
         onGradeSync(updated.grade);
@@ -370,6 +370,34 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                 >
                   <LogIn className="w-4 h-4" />
                   {busy ? "Đang đăng nhập..." : "Đăng nhập Dev & Đồng bộ dữ liệu"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setLocalErr(null);
+                    setLocalMsg(null);
+                    clearAuthError();
+                    try {
+                      await loginDev({
+                        email: "nguyensonmklc12356@gmail.com",
+                        full_name: "Nguyễn Sơn (Admin)",
+                        grade: 11,
+                      });
+                      setActiveTab("profile");
+                      setLocalMsg("Đã đăng nhập với quyền Super Admin!");
+                    } catch (err) {
+                      setLocalErr(err instanceof Error ? err.message : "Đăng nhập Admin thất bại");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  <Shield className="w-3.5 h-3.5 text-amber-600" />
+                  Đăng nhập nhanh Super Admin (nguyensonmklc12356@gmail.com)
                 </button>
               </form>
             )}

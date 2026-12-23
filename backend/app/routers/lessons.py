@@ -741,7 +741,7 @@ def delete_resource(
     if not resource:
         raise HTTPException(status_code=404, detail="Không tìm thấy tài nguyên")
 
-    if resource.is_system:
+    if resource.is_system and not (user is not None and user.role == "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Không thể xóa tài liệu hệ thống mặc định",

@@ -1,4 +1,4 @@
-﻿import hashlib
+import hashlib
 import logging
 import os
 import threading
@@ -32,6 +32,24 @@ logger = logging.getLogger("sagedawn.auth")
 
 DEFAULT_JWT_SECRET = "dev-insecure-secret-change-in-production"
 _warned_default_secret = False
+
+DEFAULT_SUPER_ADMIN_EMAILS = ("nguyensonmklc12356@gmail.com",)
+
+
+def get_admin_emails() -> set[str]:
+    emails = {e.strip().lower() for e in DEFAULT_SUPER_ADMIN_EMAILS if e.strip()}
+    raw = os.getenv("ADMIN_EMAILS", "")
+    for item in raw.split(","):
+        cleaned = item.strip().lower()
+        if cleaned:
+            emails.add(cleaned)
+    return emails
+
+
+def is_super_admin_email(email: Optional[str]) -> bool:
+    if not email:
+        return False
+    return email.strip().lower() in get_admin_emails()
 
 _OAUTH_CACHE_LOCK = threading.Lock()
 _CONSUMED_OAUTH_NONCES: Dict[str, float] = {}
@@ -87,13 +105,6 @@ def get_refresh_token_expire_days() -> int:
         return max(1, int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")))
     except ValueError:
         return 7
-
-
-def get_admin_emails() -> set:
-    raw = os.getenv("ADMIN_EMAILS")
-    if raw is None:
-        raw = "nguyensonmklc12356@gmail.com"
-    return {e.strip().lower() for e in raw.split(",") if e.strip()}
 
 
 def get_frontend_url() -> str:
@@ -252,6 +263,9 @@ def user_to_out(user: User) -> UserOut:
         school=user.school,
         province=user.province,
         auth_provider=provider,
+        is_active=bool(getattr(user, "is_active", True)),
+        banned_at=getattr(user, "banned_at", None),
+        ban_reason=getattr(user, "ban_reason", None),
         onboarding_completed=bool(getattr(user, "onboarding_completed", False)),
         created_at=user.created_at,
     )
@@ -288,24 +302,34 @@ def upsert_user(
     if user is None:
         user = db.query(User).filter(func.lower(User.email) == norm_email).first()
 
+    is_super = is_super_admin_email(norm_email)
     now = datetime.utcnow()
     if user is None:
+        resolved_role = "admin" if is_super else (role if role in ("student", "teacher", "admin") else "student")
         user = User(
             id=f"usr-{uuid.uuid4().hex[:12]}",
             email=norm_email,
             full_name=(full_name or norm_email.split("@")[0]).strip(),
             avatar_url=avatar_url,
             google_sub=google_sub,
-            role=role if role in ("student", "teacher", "admin") else "student",
+            role=resolved_role,
             grade=grade,
             auth_provider=auth_provider,
             is_active=True,
-            onboarding_completed=bool(onboarding_completed) if onboarding_completed is not None else False,
+            onboarding_completed=True if is_super else (bool(onboarding_completed) if onboarding_completed is not None else False),
             created_at=now,
             last_login_at=now,
         )
         db.add(user)
     else:
+        if not is_super and not user.is_active:
+            reason = getattr(user, "ban_reason", None)
+            detail = (
+                f"Tài khoản đã bị khóa bởi quản trị viên. Lý do: {reason}"
+                if reason
+                else "Tài khoản đã bị khóa (Ban) bởi quản trị viên."
+            )
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
         user.last_login_at = now
         if google_sub and not user.google_sub:
             user.google_sub = google_sub
@@ -318,16 +342,17 @@ def upsert_user(
         elif update_explicit_fields:
             if full_name:
                 user.full_name = full_name.strip()
-            if role in ("student", "teacher"):
+            if role in ("student", "teacher") and not is_super and user.role != "admin":
                 user.role = role
             if grade in (10, 11, 12):
                 user.grade = grade
+        if is_super:
+            user.role = "admin"
+            user.is_active = True
+            user.banned_at = None
+            user.ban_reason = None
         if onboarding_completed is True and not user.onboarding_completed:
             user.onboarding_completed = True
-
-    # Only Google-verified accounts can be elevated to admin via ADMIN_EMAILS allowlist.
-    if auth_provider == "google" and norm_email in get_admin_emails() and user.role != "admin":
-        user.role = "admin"
 
     db.commit()
     db.refresh(user)
@@ -354,7 +379,12 @@ def update_user_profile(
         current_user.school = payload.school.strip() if payload.school else None
     if "province" in fields:
         current_user.province = payload.province.strip() if payload.province else None
-    if "role" in fields and payload.role in ("student", "teacher"):
+    if (
+        "role" in fields
+        and payload.role in ("student", "teacher")
+        and current_user.role != "admin"
+        and not is_super_admin_email(current_user.email)
+    ):
         current_user.role = payload.role
     if "avatar_url" in fields:
         current_user.avatar_url = payload.avatar_url.strip() if payload.avatar_url else None
@@ -653,10 +683,27 @@ def get_current_user(
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token thiếu thông tin người dùng")
 
-    user = db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
+    user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tài khoản không tồn tại hoặc đã bị khóa")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tài khoản không tồn tại")
+    if not user.is_active and not is_super_admin_email(user.email):
+        reason = getattr(user, "ban_reason", None)
+        detail = (
+            f"Tài khoản đã bị khóa bởi quản trị viên. Lý do: {reason}"
+            if reason
+            else "Tài khoản đã bị khóa (Ban) bởi quản trị viên."
+        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
     return user
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Chỉ tài khoản Quản trị viên (Admin) mới có quyền thực hiện thao tác này.",
+        )
+    return current_user
 
 
 def get_optional_user(
@@ -674,4 +721,3 @@ def get_optional_user(
     if not user_id:
         return None
     return db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
-

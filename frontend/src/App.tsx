@@ -5,6 +5,7 @@ import {
   Bell,
   BookOpen,
   ChevronDown,
+  Crown,
   Flame,
   FlaskConical,
   GraduationCap,
@@ -102,6 +103,11 @@ const AccountSettingsView = lazy(() =>
     default: m.AccountSettingsView,
   }))
 );
+const AdminDashboardView = lazy(() =>
+  import("./components/AdminDashboardView").then((m) => ({
+    default: m.AdminDashboardView,
+  }))
+);
 import {
   BookSeries,
   CommunityRemixOut,
@@ -129,6 +135,7 @@ type Step =
   | "profile"
   | "account"
   | "settings"
+  | "admin"
   | "exam"
   | "community"
   | "exam_builder"
@@ -511,6 +518,10 @@ function AppShell() {
         setStep("settings");
         return;
       }
+      if (cleanPath === "/admin" || cleanPath === "/quan-tri") {
+        setStep("admin");
+        return;
+      }
       if (cleanPath === "/") {
         setStep("welcome");
       }
@@ -634,6 +645,12 @@ function AppShell() {
     pushPath("/tai-khoan");
   };
 
+  const openAdminPage = () => {
+    setStep("admin");
+    setMobileMenuOpen(false);
+    pushPath("/admin");
+  };
+
   const userInitials = user
     ? user.full_name
         .trim()
@@ -729,6 +746,18 @@ function AppShell() {
       active: step === "settings",
       onClick: openSettingsPage,
     },
+    ...(user?.role === "admin"
+      ? [
+          {
+            id: "admin",
+            label: t("Quản trị (Admin)", "Admin Panel"),
+            inBottomBar: false,
+            icon: <Crown className="w-4 h-4 shrink-0 text-amber-300" />,
+            active: step === "admin",
+            onClick: openAdminPage,
+          },
+        ]
+      : []),
   ];
 
   const totalLessonsCount =
@@ -942,6 +971,8 @@ function AppShell() {
                     ? t("Tài khoản", "Account")
                     : step === "settings"
                     ? t("Cài đặt", "Settings")
+                    : step === "admin"
+                    ? t("Quản trị (Admin)", "Admin Panel")
                     : step === "workspace"
                     ? activeLesson?.title || t("Bài học", "Lesson")
                     : "Sagedawn"}
@@ -1483,6 +1514,16 @@ function AppShell() {
                 }}
                 onOpenSettings={openSettingsPage}
                 onOpenProfile={openProfilePage}
+                onOpenAuth={() => setShowAuthModal(true)}
+              />
+            )}
+
+            {step === "admin" && (
+              <AdminDashboardView
+                onBack={() => {
+                  setStep("welcome");
+                  pushPath("/");
+                }}
                 onOpenAuth={() => setShowAuthModal(true)}
               />
             )}

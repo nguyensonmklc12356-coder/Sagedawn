@@ -215,6 +215,8 @@ class User(Base):
     province = Column(String(128), nullable=True)
     auth_provider = Column(String(32), nullable=False, default="google")  # google | dev
     is_active = Column(Boolean, nullable=False, default=True)
+    banned_at = Column(DateTime, nullable=True)
+    ban_reason = Column(Text, nullable=True)
     onboarding_completed = Column(Boolean, nullable=False, default=False, server_default=sa_false())
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     last_login_at = Column(DateTime, default=datetime.utcnow, nullable=False)

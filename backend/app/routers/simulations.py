@@ -103,7 +103,7 @@ def delete_simulation(
     if not sim:
         raise HTTPException(status_code=404, detail="Không tìm thấy cấu hình mô phỏng")
 
-    if sim.is_system:
+    if sim.is_system and not (user is not None and user.role == "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Không thể xóa cấu hình mô phỏng mặc định của hệ thống",
