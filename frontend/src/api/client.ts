@@ -117,6 +117,89 @@ export function resolveMediaUrl(url: string | null | undefined): string {
   return safeMediaUrl(url, { allowBlob: false, apiBase: API_BASE }) ?? "";
 }
 
+export const DEFAULT_TIMEOUT_MS = 15_000;
+export const UPLOAD_TIMEOUT_MS = 60_000;
+export const GEOMETRY_TIMEOUT_MS = 25_000;
+
+export interface ApiRequestOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+interface InternalFetchOptions extends ApiRequestOptions {
+  skipAuthRefresh?: boolean;
+}
+
+export interface ApiErrorInit {
+  status: number;
+  code: string;
+  message: string;
+  retryAfterMs?: number;
+  isNetworkError?: boolean;
+  isTimeout?: boolean;
+  isAborted?: boolean;
+  isRetryable?: boolean;
+  fieldErrors?: Record<string, string>;
+  requestId?: string;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly retryAfterMs?: number;
+  readonly isNetworkError: boolean;
+  readonly isTimeout: boolean;
+  readonly isAborted: boolean;
+  readonly isRetryable: boolean;
+  readonly fieldErrors?: Record<string, string>;
+  readonly requestId?: string;
+
+  constructor(init: ApiErrorInit) {
+    super(init.message);
+    this.name = init.isAborted ? "AbortError" : "ApiError";
+    this.status = init.status;
+    this.code = init.code;
+    this.retryAfterMs = init.retryAfterMs;
+    this.isNetworkError = Boolean(init.isNetworkError);
+    this.isTimeout = Boolean(init.isTimeout);
+    this.isAborted = Boolean(init.isAborted);
+    this.isRetryable = Boolean(init.isRetryable);
+    this.fieldErrors = init.fieldErrors;
+    this.requestId = init.requestId;
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export type RefreshStatus = "ok" | "unauthorized" | "banned" | "transient_error";
+
+export interface RefreshOutcome {
+  status: RefreshStatus;
+  data: AuthTokenResponse | null;
+  error?: ApiError;
+}
+
+type AuthBroadcastMessage =
+  | {
+      type: "auth_updated";
+      accessToken: string;
+      csrfToken?: string | null;
+      user?: UserOut | null;
+    }
+  | { type: "logout" };
+
+export type AuthBroadcastEvent =
+  | { type: "auth_updated"; user: UserOut | null }
+  | { type: "logout" };
+
+const AUTH_BROADCAST_CHANNEL_NAME = "sagedawn-auth";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SAFE_CODE_RE = /^[a-z0-9_.:-]{1,64}$/i;
+const LESSON_UPLOAD_PATH_RE = /^\/api\/lessons\/[^/]+\/resources$/;
+
+function isValidUuid(value: string | null | undefined): value is string {
+  return Boolean(value && UUID_RE.test(value.trim()));
+}
+
 function generateUuid(): string {
   if (typeof crypto !== "undefined") {
     if (typeof crypto.randomUUID === "function") {
@@ -134,21 +217,36 @@ function generateUuid(): string {
   throw new Error("Web Crypto API unavailable for secure UUID generation");
 }
 
-export function getClientSessionId(): string {
+let ephemeralSessionId: string | null = null;
+
+function tryGetClientSessionId(): string | null {
   try {
-    let existing = readWithMigration(CLIENT_SESSION_KEY, LEGACY_CLIENT_SESSION_KEY);
-    if (!existing) {
-      existing = generateUuid();
-      localStorage.setItem(CLIENT_SESSION_KEY, existing);
+    const existing = readWithMigration(CLIENT_SESSION_KEY, LEGACY_CLIENT_SESSION_KEY);
+    if (isValidUuid(existing)) {
+      return existing.trim();
     }
-    return existing;
+    const fresh = generateUuid();
+    localStorage.setItem(CLIENT_SESSION_KEY, fresh);
+    return fresh;
   } catch {
-    return "guest-ephemeral-session";
+    try {
+      if (!isValidUuid(ephemeralSessionId)) {
+        ephemeralSessionId = generateUuid();
+      }
+      return ephemeralSessionId;
+    } catch {
+      return null;
+    }
   }
+}
+
+export function getClientSessionId(): string {
+  return tryGetClientSessionId() ?? "";
 }
 
 let inMemoryAccessToken: string | null = null;
 let inMemoryCsrfToken: string | null = null;
+let tokenGeneration = 0;
 
 export function getStoredAccessToken(): string | null {
   return inMemoryAccessToken;
@@ -163,19 +261,88 @@ export function setAuthSession(accessToken: string, csrfToken?: string | null): 
   if (csrfToken !== undefined) {
     inMemoryCsrfToken = csrfToken ?? null;
   }
+  tokenGeneration += 1;
   purgeLegacyTokenStorage();
 }
 
 export function clearAuthTokens(): void {
   inMemoryAccessToken = null;
   inMemoryCsrfToken = null;
+  tokenGeneration += 1;
   purgeLegacyTokenStorage();
 }
 
-let inflightRefresh: Promise<AuthTokenResponse | null> | null = null;
-let onUnauthorizedHandler: (() => void) | null = null;
+let authChannel: BroadcastChannel | null = null;
+const authBroadcastListeners = new Set<(event: AuthBroadcastEvent) => void>();
 
-export function setOnUnauthorizedHandler(handler: (() => void) | null): void {
+function ensureAuthChannel(): BroadcastChannel | null {
+  if (authChannel) return authChannel;
+  if (typeof BroadcastChannel === "undefined") return null;
+  try {
+    const ch = new BroadcastChannel(AUTH_BROADCAST_CHANNEL_NAME);
+    ch.onmessage = (ev: MessageEvent) => {
+      const data = ev?.data as Partial<AuthBroadcastMessage> | null;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "auth_updated" && typeof data.accessToken === "string" && data.accessToken) {
+        setAuthSession(data.accessToken, data.csrfToken);
+        const event: AuthBroadcastEvent = {
+          type: "auth_updated",
+          user: data.user && typeof data.user === "object" ? data.user : null,
+        };
+        authBroadcastListeners.forEach((listener) => listener(event));
+      } else if (data.type === "logout") {
+        clearAuthTokens();
+        const event: AuthBroadcastEvent = { type: "logout" };
+        authBroadcastListeners.forEach((listener) => listener(event));
+      }
+    };
+    authChannel = ch;
+    return ch;
+  } catch {
+    return null;
+  }
+}
+
+ensureAuthChannel();
+
+function postAuthBroadcast(msg: AuthBroadcastMessage): void {
+  try {
+    const ch = ensureAuthChannel();
+    ch?.postMessage(msg);
+  } catch {
+    // ignore cross-tab channel errors
+  }
+}
+
+function broadcastAuthSession(res: AuthTokenResponse): void {
+  postAuthBroadcast({
+    type: "auth_updated",
+    accessToken: res.access_token,
+    csrfToken: res.csrf_token ?? null,
+    user: res.user ?? null,
+  });
+}
+
+function broadcastLogout(): void {
+  postAuthBroadcast({ type: "logout" });
+}
+
+export function subscribeAuthBroadcast(
+  listener: (event: AuthBroadcastEvent) => void
+): () => void {
+  ensureAuthChannel();
+  authBroadcastListeners.add(listener);
+  return () => {
+    authBroadcastListeners.delete(listener);
+  };
+}
+
+let inflightRefresh: Promise<RefreshOutcome> | null = null;
+let onUnauthorizedHandler: ((error?: ApiError) => void) | null = null;
+
+export function setOnUnauthorizedHandler(
+  handler: ((error?: ApiError) => void) | null
+): void {
   onUnauthorizedHandler = handler;
 }
 
@@ -184,16 +351,407 @@ function isMutatingMethod(method?: string): boolean {
   return m === "POST" || m === "PUT" || m === "PATCH" || m === "DELETE";
 }
 
-async function performTokenRefresh(): Promise<AuthTokenResponse | null> {
+function sanitizeRequestId(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 128) return undefined;
+  return /^[a-zA-Z0-9._:-]+$/.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeCode(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  return SAFE_CODE_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function parseRetryAfter(headerValue: string | null): number | undefined {
+  if (!headerValue) return undefined;
+  const trimmed = headerValue.trim();
+  if (!trimmed) return undefined;
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isFinite(seconds) ? Math.max(0, seconds * 1000) : undefined;
+  }
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    return Math.max(0, dateMs - Date.now());
+  }
+  return undefined;
+}
+
+function looksLikeInternalDump(text: string): boolean {
+  return (
+    /traceback\s*\(most recent call last\)/i.test(text) ||
+    /<!doctype\s+html/i.test(text) ||
+    /<html[\s>]/i.test(text) ||
+    /\bat\s+[^\s]+\s+\([^)]+:\d+:\d+\)/.test(text)
+  );
+}
+
+function formatValidationErrors(
+  detail: unknown[]
+): { message: string; fieldErrors: Record<string, string> } {
+  const fieldErrors: Record<string, string> = {};
+  const parts: string[] = [];
+
+  for (const item of detail) {
+    if (typeof item === "string") {
+      const cleaned = item.trim();
+      if (cleaned) {
+        if (!fieldErrors._root) fieldErrors._root = cleaned;
+        parts.push(cleaned);
+      }
+      continue;
+    }
+    if (!item || typeof item !== "object") continue;
+    const entry = item as { loc?: unknown; msg?: unknown };
+    const locArr = Array.isArray(entry.loc) ? entry.loc : [];
+    const filteredLoc = locArr
+      .filter((seg, idx) => {
+        if (idx === 0 && (seg === "body" || seg === "query" || seg === "path" || seg === "header")) {
+          return false;
+        }
+        return typeof seg === "string" || typeof seg === "number";
+      })
+      .map(String);
+    const key = filteredLoc.join(".") || "_root";
+    const rawMsg = typeof entry.msg === "string" ? entry.msg.trim() : "";
+    const msg = rawMsg.replace(/^Value error,\s*/i, "") || "Giá trị không hợp lệ";
+    if (!fieldErrors[key]) {
+      fieldErrors[key] = msg;
+    }
+    parts.push(key === "_root" ? msg : `${key}: ${msg}`);
+  }
+
+  const summary =
+    parts.length > 0
+      ? `Dữ liệu không hợp lệ: ${parts.slice(0, 3).join("; ")}${parts.length > 3 ? "…" : ""}`
+      : "Dữ liệu gửi lên không hợp lệ.";
+
+  return { message: summary, fieldErrors };
+}
+
+function normalizeErrorResponse(res: Response, rawText: string): ApiError {
+  let body: Record<string, unknown> | null = null;
+  if (rawText && rawText.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(rawText);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        body = parsed as Record<string, unknown>;
+      }
+    } catch {
+      body = null;
+    }
+  }
+
+  const requestId =
+    sanitizeRequestId(body?.request_id) ?? sanitizeRequestId(res.headers.get("x-request-id"));
+  const bodyCode = sanitizeCode(body?.code) ?? sanitizeCode(res.headers.get("x-error-code"));
+  const retryAfterMs = parseRetryAfter(res.headers.get("retry-after"));
+  const status = res.status;
+
+  if (status >= 500) {
+    const isTransientGateway = status === 502 || status === 503 || status === 504;
+    const baseMsg = isTransientGateway
+      ? "Máy chủ tạm thời không khả dụng. Vui lòng thử lại sau."
+      : "Lỗi hệ thống nội bộ. Vui lòng thử lại sau.";
+    const message = requestId ? `${baseMsg} (Mã yêu cầu: ${requestId})` : baseMsg;
+    return new ApiError({
+      status,
+      code:
+        bodyCode ??
+        (status === 502
+          ? "bad_gateway"
+          : status === 503
+          ? "service_unavailable"
+          : status === 504
+          ? "gateway_timeout"
+          : "server_error"),
+      message,
+      retryAfterMs,
+      isRetryable: isTransientGateway,
+      requestId,
+    });
+  }
+
+  const detail = body?.detail;
+
+  if (status === 422 && Array.isArray(detail)) {
+    const { message, fieldErrors } = formatValidationErrors(detail);
+    return new ApiError({
+      status,
+      code: bodyCode ?? "validation_error",
+      message,
+      fieldErrors,
+      requestId,
+      isRetryable: false,
+    });
+  }
+
+  if (Array.isArray(detail)) {
+    const { message, fieldErrors } = formatValidationErrors(detail);
+    return new ApiError({
+      status,
+      code: bodyCode ?? `http_${status}`,
+      message,
+      fieldErrors,
+      requestId,
+      isRetryable: false,
+    });
+  }
+
+  const safeDetail =
+    typeof detail === "string" && detail.trim() && !looksLikeInternalDump(detail)
+      ? detail.trim()
+      : null;
+
+  if (status === 401) {
+    return new ApiError({
+      status,
+      code: bodyCode ?? "unauthorized",
+      message: safeDetail ?? "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+      requestId,
+      isRetryable: false,
+    });
+  }
+
+  if (status === 403) {
+    return new ApiError({
+      status,
+      code: bodyCode ?? "forbidden",
+      message: safeDetail ?? "Bạn không có quyền thực hiện thao tác này.",
+      requestId,
+      isRetryable: false,
+    });
+  }
+
+  if (status === 429) {
+    return new ApiError({
+      status,
+      code: bodyCode ?? "rate_limited",
+      message: safeDetail ?? "Bạn thao tác quá nhanh. Vui lòng thử lại sau.",
+      retryAfterMs,
+      requestId,
+      isRetryable: true,
+    });
+  }
+
+  return new ApiError({
+    status,
+    code: bodyCode ?? (status === 422 ? "validation_error" : `http_${status}`),
+    message: safeDetail ?? `Yêu cầu không hợp lệ (HTTP ${status}).`,
+    retryAfterMs,
+    requestId,
+    isRetryable: false,
+  });
+}
+
+async function readResponseTextSafe(res: Response): Promise<string> {
+  try {
+    return await res.text();
+  } catch {
+    return "";
+  }
+}
+
+async function parseResponseBody<T>(res: Response): Promise<T> {
+  if (res.status === 204 || res.status === 205 || res.status === 304) {
+    return undefined as T;
+  }
+  const contentLength = res.headers.get("content-length");
+  if (contentLength !== null && contentLength.trim() === "0") {
+    return undefined as T;
+  }
+  const text = await res.text();
+  if (!text || !text.trim()) {
+    return undefined as T;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new ApiError({
+      status: res.status,
+      code: "invalid_response",
+      message: "Phản hồi từ máy chủ không đúng định dạng JSON.",
+      requestId: sanitizeRequestId(res.headers.get("x-request-id")),
+      isRetryable: false,
+    });
+  }
+}
+
+function createTimeoutController(
+  callerSignal: AbortSignal | undefined,
+  timeoutMs: number
+): {
+  signal: AbortSignal;
+  didTimeout: () => boolean;
+  didCallerAbort: () => boolean;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  let timedOut = false;
+  let callerAborted = false;
+
+  const onCallerAbort = () => {
+    callerAborted = true;
+    controller.abort(callerSignal?.reason);
+  };
+
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      callerAborted = true;
+      controller.abort(callerSignal.reason);
+    } else {
+      callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+    }
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (timeoutMs > 0 && !callerAborted) {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new Error("Request timeout"));
+    }, timeoutMs);
+  }
+
+  const cleanup = () => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    if (callerSignal) {
+      callerSignal.removeEventListener("abort", onCallerAbort);
+    }
+  };
+
+  return {
+    signal: controller.signal,
+    didTimeout: () => timedOut,
+    didCallerAbort: () => callerAborted,
+    cleanup,
+  };
+}
+
+function createAbortError(): ApiError {
+  return new ApiError({
+    status: 0,
+    code: "aborted",
+    message: "Yêu cầu đã bị hủy.",
+    isAborted: true,
+    isTimeout: false,
+    isNetworkError: false,
+    isRetryable: false,
+  });
+}
+
+function classifyFetchError(
+  err: unknown,
+  didTimeout: boolean,
+  didCallerAbort: boolean,
+  callerSignal?: AbortSignal
+): ApiError {
+  if (err instanceof ApiError) return err;
+  if (didCallerAbort || callerSignal?.aborted) {
+    return createAbortError();
+  }
+  if (didTimeout) {
+    return new ApiError({
+      status: 0,
+      code: "timeout",
+      message: "Yêu cầu quá thời gian chờ. Vui lòng thử lại.",
+      isTimeout: true,
+      isAborted: false,
+      isNetworkError: false,
+      isRetryable: true,
+    });
+  }
+  return new ApiError({
+    status: 0,
+    code: "network_error",
+    message: "Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.",
+    isNetworkError: true,
+    isTimeout: false,
+    isAborted: false,
+    isRetryable: true,
+  });
+}
+
+function resolveDefaultTimeoutMs(path: string, init?: RequestInit): number {
+  const cleanPath = path.split("?")[0];
+  if (
+    cleanPath === "/api/ai/extract-exam" ||
+    cleanPath === "/api/community/upload" ||
+    cleanPath === "/api/users/me/media" ||
+    LESSON_UPLOAD_PATH_RE.test(cleanPath) ||
+    (typeof FormData !== "undefined" && init?.body instanceof FormData)
+  ) {
+    return UPLOAD_TIMEOUT_MS;
+  }
+  if (cleanPath === "/api/geometry/parse") {
+    return GEOMETRY_TIMEOUT_MS;
+  }
+  return DEFAULT_TIMEOUT_MS;
+}
+
+function shouldSkipAuthRefresh(path: string): boolean {
+  if (
+    path.startsWith("/api/auth/refresh") ||
+    path.startsWith("/api/auth/logout") ||
+    path.startsWith("/api/auth/oauth-exchange") ||
+    path.startsWith("/api/auth/google/token") ||
+    path.startsWith("/api/auth/config")
+  ) {
+    return true;
+  }
+  if (import.meta.env.DEV && path.startsWith("/api/auth/dev-login")) {
+    return true;
+  }
+  return false;
+}
+
+function buildRequestHeaders(
+  init: RequestInit | undefined,
+  method: string | undefined,
+  options?: { tokenOverride?: string | null; refreshCsrf?: boolean }
+): Headers {
+  const headers = new Headers(init?.headers || {});
+  if (!headers.has("X-Client-Session")) {
+    const cid = tryGetClientSessionId();
+    if (cid) {
+      headers.set("X-Client-Session", cid);
+    }
+  }
+  if (!headers.has("X-Requested-With")) {
+    headers.set("X-Requested-With", "sagedawn");
+  }
+  if (isMutatingMethod(method) && (options?.refreshCsrf || !headers.has("X-CSRF-Token"))) {
+    const csrf = getCsrfToken();
+    if (csrf) {
+      headers.set("X-CSRF-Token", csrf);
+    }
+  }
+  const token =
+    options?.tokenOverride !== undefined ? options.tokenOverride : getStoredAccessToken();
+  if (token && (options?.tokenOverride !== undefined || !headers.has("Authorization"))) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return headers;
+}
+
+async function performTokenRefreshDetailed(): Promise<RefreshOutcome> {
   if (!inflightRefresh) {
     const hadSession = Boolean(inMemoryAccessToken);
-    inflightRefresh = (async () => {
+    inflightRefresh = (async (): Promise<RefreshOutcome> => {
+      const tc = createTimeoutController(undefined, DEFAULT_TIMEOUT_MS);
       try {
         const headers = new Headers({
           "Content-Type": "application/json",
-          "X-Client-Session": getClientSessionId(),
           "X-Requested-With": "sagedawn",
         });
+        const cid = tryGetClientSessionId();
+        if (cid) {
+          headers.set("X-Client-Session", cid);
+        }
         const csrf = getCsrfToken();
         if (csrf) {
           headers.set("X-CSRF-Token", csrf);
@@ -203,22 +761,50 @@ async function performTokenRefresh(): Promise<AuthTokenResponse | null> {
           credentials: "include",
           headers,
           body: "{}",
+          signal: tc.signal,
         });
         if (!res.ok) {
-          if (res.status === 401 || res.status === 403) {
+          const rawText = await readResponseTextSafe(res);
+          const apiErr = normalizeErrorResponse(res, rawText);
+          if (res.status === 401) {
             clearAuthTokens();
             if (hadSession) {
-              onUnauthorizedHandler?.();
+              onUnauthorizedHandler?.(apiErr);
             }
+            return { status: "unauthorized", data: null, error: apiErr };
           }
-          return null;
+          if (res.status === 403 && apiErr.code === "account_banned") {
+            clearAuthTokens();
+            if (hadSession) {
+              broadcastLogout();
+              onUnauthorizedHandler?.(apiErr);
+            }
+            return { status: "banned", data: null, error: apiErr };
+          }
+          // Generic 403 (e.g. CSRF mismatch), 429, 5xx -> keep existing session intact
+          return { status: "transient_error", data: null, error: apiErr };
         }
-        const data = (await res.json()) as AuthTokenResponse;
+        const data = await parseResponseBody<AuthTokenResponse>(res);
+        if (!data || typeof data.access_token !== "string" || !data.access_token) {
+          return {
+            status: "transient_error",
+            data: null,
+            error: new ApiError({
+              status: res.status,
+              code: "invalid_response",
+              message: "Phản hồi làm mới phiên đăng nhập không hợp lệ.",
+              isRetryable: false,
+            }),
+          };
+        }
         setAuthSession(data.access_token, data.csrf_token);
-        return data;
-      } catch {
-        return null;
+        broadcastAuthSession(data);
+        return { status: "ok", data };
+      } catch (err) {
+        const apiErr = classifyFetchError(err, tc.didTimeout(), tc.didCallerAbort());
+        return { status: "transient_error", data: null, error: apiErr };
       } finally {
+        tc.cleanup();
         inflightRefresh = null;
       }
     })();
@@ -226,104 +812,193 @@ async function performTokenRefresh(): Promise<AuthTokenResponse | null> {
   return inflightRefresh;
 }
 
-export async function refreshSession(): Promise<AuthTokenResponse | null> {
-  return performTokenRefresh();
+export async function refreshSessionDetailed(): Promise<RefreshOutcome> {
+  return performTokenRefreshDetailed();
 }
 
-async function apiFetch<T>(
+export async function refreshSession(): Promise<AuthTokenResponse | null> {
+  const outcome = await performTokenRefreshDetailed();
+  return outcome.status === "ok" ? outcome.data : null;
+}
+
+export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
-  options?: { skipAuthRefresh?: boolean }
+  options?: InternalFetchOptions
 ): Promise<T> {
   const url = `${API_BASE}${path}`;
   const method = init?.method;
-  const buildHeaders = (tokenOverride?: string | null): Headers => {
-    const headers = new Headers(init?.headers || {});
-    if (!headers.has("X-Client-Session")) {
-      headers.set("X-Client-Session", getClientSessionId());
-    }
-    if (!headers.has("X-Requested-With")) {
-      headers.set("X-Requested-With", "sagedawn");
-    }
-    if (isMutatingMethod(method) && !headers.has("X-CSRF-Token")) {
-      const csrf = getCsrfToken();
-      if (csrf) {
-        headers.set("X-CSRF-Token", csrf);
-      }
-    }
-    const token = tokenOverride !== undefined ? tokenOverride : getStoredAccessToken();
-    if (token && !headers.has("Authorization")) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    return headers;
-  };
+  const callerSignal = options?.signal ?? init?.signal ?? undefined;
+  const timeoutMs = options?.timeoutMs ?? resolveDefaultTimeoutMs(path, init);
 
-  let res = await fetch(url, {
-    ...init,
-    credentials: "include",
-    headers: buildHeaders(),
-  });
-
-  if (
-    res.status === 401 &&
-    !options?.skipAuthRefresh &&
-    !path.startsWith("/api/auth/refresh") &&
-    !path.startsWith("/api/auth/logout") &&
-    !path.startsWith("/api/auth/dev-login") &&
-    !path.startsWith("/api/auth/oauth-exchange") &&
-    !path.startsWith("/api/auth/google/token") &&
-    Boolean(getStoredAccessToken() || getCsrfToken())
-  ) {
-    const refreshed = await performTokenRefresh();
-    if (refreshed?.access_token) {
-      res = await fetch(url, {
+  const executeOnce = async (
+    tokenOverride?: string | null,
+    refreshCsrf = false
+  ): Promise<
+    | { ok: true; data: T }
+    | { ok: false; status: number; response: Response; error: ApiError }
+  > => {
+    if (callerSignal?.aborted) {
+      throw createAbortError();
+    }
+    const tc = createTimeoutController(callerSignal, timeoutMs);
+    try {
+      const res = await fetch(url, {
         ...init,
         credentials: "include",
-        headers: buildHeaders(refreshed.access_token),
+        headers: buildRequestHeaders(init, method, { tokenOverride, refreshCsrf }),
+        signal: tc.signal,
+      });
+      if (!res.ok && res.status !== 304) {
+        const rawText = await readResponseTextSafe(res);
+        return {
+          ok: false,
+          status: res.status,
+          response: res,
+          error: normalizeErrorResponse(res, rawText),
+        };
+      }
+      const data = await parseResponseBody<T>(res);
+      return { ok: true, data };
+    } catch (err) {
+      throw classifyFetchError(err, tc.didTimeout(), tc.didCallerAbort(), callerSignal);
+    } finally {
+      tc.cleanup();
+    }
+  };
+
+  const usedTokenGeneration = tokenGeneration;
+  const hadSessionAtStart = Boolean(inMemoryAccessToken);
+  let result = await executeOnce();
+
+  if (
+    !result.ok &&
+    result.status === 401 &&
+    !options?.skipAuthRefresh &&
+    !shouldSkipAuthRefresh(path)
+  ) {
+    if (tokenGeneration > usedTokenGeneration && inMemoryAccessToken) {
+      // Another request or tab already refreshed the access token — retry once without refreshing again
+      result = await executeOnce(inMemoryAccessToken, true);
+    } else if (
+      tokenGeneration === usedTokenGeneration &&
+      Boolean(getStoredAccessToken() || getCsrfToken())
+    ) {
+      const outcome = await performTokenRefreshDetailed();
+      if (outcome.status === "ok" && outcome.data?.access_token) {
+        result = await executeOnce(outcome.data.access_token, true);
+      } else if (outcome.status === "banned" && outcome.error) {
+        throw outcome.error;
+      } else if (outcome.status === "transient_error" && outcome.error) {
+        throw outcome.error;
+      }
+    }
+  }
+
+  if (!result.ok) {
+    if (result.status === 403 && result.error.code === "account_banned") {
+      clearAuthTokens();
+      if (hadSessionAtStart) {
+        broadcastLogout();
+        onUnauthorizedHandler?.(result.error);
+      }
+    }
+    throw result.error;
+  }
+
+  return result.data;
+}
+
+export async function retryIdempotent<T>(
+  fn: () => Promise<T>,
+  options?: {
+    method?: string;
+    maxRetries?: number;
+    baseDelayMs?: number;
+    maxDelayMs?: number;
+    signal?: AbortSignal;
+  }
+): Promise<T> {
+  const method = (options?.method || "GET").toUpperCase();
+  const isIdempotent = method === "GET" || method === "HEAD" || method === "OPTIONS";
+  const maxRetries = isIdempotent ? Math.max(0, options?.maxRetries ?? 1) : 0;
+  const baseDelayMs = Math.max(0, options?.baseDelayMs ?? 300);
+  const maxDelayMs = Math.max(baseDelayMs, options?.maxDelayMs ?? 5_000);
+
+  let attempt = 0;
+  while (true) {
+    if (options?.signal?.aborted) {
+      throw createAbortError();
+    }
+    try {
+      return await fn();
+    } catch (err) {
+      if (
+        attempt >= maxRetries ||
+        !(err instanceof ApiError) ||
+        !err.isRetryable ||
+        err.isAborted
+      ) {
+        throw err;
+      }
+      const computedDelay = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
+      const delayMs =
+        err.retryAfterMs !== undefined
+          ? Math.min(maxDelayMs, Math.max(0, err.retryAfterMs))
+          : computedDelay;
+      attempt += 1;
+      await new Promise<void>((resolve, reject) => {
+        const sig = options?.signal;
+        if (sig?.aborted) {
+          reject(createAbortError());
+          return;
+        }
+        const onAbort = () => {
+          clearTimeout(timer);
+          reject(createAbortError());
+        };
+        const timer = setTimeout(() => {
+          sig?.removeEventListener("abort", onAbort);
+          resolve();
+        }, delayMs);
+        sig?.addEventListener("abort", onAbort, { once: true });
       });
     }
   }
-
-  if (!res.ok) {
-    let msg = `Lỗi HTTP ${res.status}`;
-    try {
-      const err = await res.json();
-      msg = err.detail || msg;
-    } catch {
-      // ignore non-json error
-    }
-    const error = new Error(msg) as Error & { status?: number };
-    error.status = res.status;
-    throw error;
-  }
-  return res.json() as Promise<T>;
 }
 
 // ---------------------------------------------------------------------------
 // Legacy Curriculum, Geometry & Simulation Endpoints
 // ---------------------------------------------------------------------------
 
-export async function fetchSubjects(grade?: number | "all", book?: BookSeries): Promise<SubjectSummary[]> {
+export async function fetchSubjects(
+  grade?: number | "all",
+  book?: BookSeries,
+  options?: ApiRequestOptions
+): Promise<SubjectSummary[]> {
   const params = new URLSearchParams();
   if (grade && grade !== "all") params.set("grade", String(grade));
   if (book && book !== "ALL") params.set("book", book);
   const qs = params.toString();
-  return apiFetch<SubjectSummary[]>(`/api/subjects${qs ? `?${qs}` : ""}`);
+  return apiFetch<SubjectSummary[]>(`/api/subjects${qs ? `?${qs}` : ""}`, undefined, options);
 }
 
-export async function fetchLessons(filters: {
-  subject?: SubjectId | "";
-  grade?: number | "all";
-  book?: BookSeries;
-  q?: string;
-}): Promise<LessonListItem[]> {
+export async function fetchLessons(
+  filters: {
+    subject?: SubjectId | "";
+    grade?: number | "all";
+    book?: BookSeries;
+    q?: string;
+  },
+  options?: ApiRequestOptions
+): Promise<LessonListItem[]> {
   const params = new URLSearchParams();
   if (filters.subject) params.set("subject", filters.subject);
   if (filters.grade && filters.grade !== "all") params.set("grade", String(filters.grade));
   if (filters.book && filters.book !== "ALL") params.set("book", filters.book);
   if (filters.q?.trim()) params.set("q", filters.q.trim());
   const qs = params.toString();
-  return apiFetch<LessonListItem[]>(`/api/lessons${qs ? `?${qs}` : ""}`);
+  return apiFetch<LessonListItem[]>(`/api/lessons${qs ? `?${qs}` : ""}`, undefined, options);
 }
 
 export async function createLesson(payload: LessonCreatePayload): Promise<LessonListItem> {
@@ -344,12 +1019,20 @@ export function invalidateLessonCache(lessonId?: string): void {
   }
 }
 
-export async function fetchLessonDetail(lessonId: string, forceRefresh = false): Promise<LessonDetail> {
+export async function fetchLessonDetail(
+  lessonId: string,
+  forceRefresh = false,
+  options?: ApiRequestOptions
+): Promise<LessonDetail> {
   if (!forceRefresh) {
     const cached = lessonDetailCache.get(lessonId);
     if (cached) return cached;
   }
-  const detail = await apiFetch<LessonDetail>(`/api/lessons/${encodeURIComponent(lessonId)}`);
+  const detail = await apiFetch<LessonDetail>(
+    `/api/lessons/${encodeURIComponent(lessonId)}`,
+    undefined,
+    options
+  );
   lessonDetailCache.set(lessonId, detail);
   return detail;
 }
@@ -361,7 +1044,8 @@ export async function addLessonResource(
     title: string;
     content: string;
     file?: File | null;
-  }
+  },
+  options?: ApiRequestOptions
 ): Promise<LessonResource> {
   const fd = new FormData();
   fd.append("resource_type", payload.resource_type);
@@ -370,10 +1054,17 @@ export async function addLessonResource(
   if (payload.file) {
     fd.append("file", payload.file);
   }
-  const res = await apiFetch<LessonResource>(`/api/lessons/${encodeURIComponent(lessonId)}/resources`, {
-    method: "POST",
-    body: fd,
-  });
+  const res = await apiFetch<LessonResource>(
+    `/api/lessons/${encodeURIComponent(lessonId)}/resources`,
+    {
+      method: "POST",
+      body: fd,
+    },
+    {
+      timeoutMs: payload.file ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS,
+      ...options,
+    }
+  );
   invalidateLessonCache(lessonId);
   return res;
 }
@@ -416,12 +1107,19 @@ export async function recordLessonProgress(
   return res;
 }
 
-export async function parseGeometryProblem(problemText: string): Promise<GeometryParseResponse> {
-  return apiFetch<GeometryParseResponse>("/api/geometry/parse", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ problem_text: problemText }),
-  });
+export async function parseGeometryProblem(
+  problemText: string,
+  options?: ApiRequestOptions
+): Promise<GeometryParseResponse> {
+  return apiFetch<GeometryParseResponse>(
+    "/api/geometry/parse",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ problem_text: problemText }),
+    },
+    { timeoutMs: GEOMETRY_TIMEOUT_MS, ...options }
+  );
 }
 
 export async function fetchSimulations(filters?: {
@@ -467,7 +1165,7 @@ export async function searchGlobal(
     only_lab?: boolean;
     limit?: number;
   },
-  signal?: AbortSignal
+  signalOrOptions?: AbortSignal | ApiRequestOptions
 ): Promise<GlobalSearchResponse> {
   const params = new URLSearchParams();
   if (filters.q?.trim()) params.set("q", filters.q.trim());
@@ -476,7 +1174,13 @@ export async function searchGlobal(
   if (filters.only_lab) params.set("only_lab", "true");
   if (filters.limit) params.set("limit", String(filters.limit));
   const qs = params.toString();
-  return apiFetch<GlobalSearchResponse>(`/api/search${qs ? `?${qs}` : ""}`, { signal });
+  const options: ApiRequestOptions | undefined =
+    signalOrOptions && typeof AbortSignal !== "undefined" && signalOrOptions instanceof AbortSignal
+      ? { signal: signalOrOptions }
+      : signalOrOptions && "aborted" in signalOrOptions
+      ? { signal: signalOrOptions as AbortSignal }
+      : (signalOrOptions as ApiRequestOptions | undefined);
+  return apiFetch<GlobalSearchResponse>(`/api/search${qs ? `?${qs}` : ""}`, undefined, options);
 }
 
 // ---------------------------------------------------------------------------
@@ -502,6 +1206,7 @@ export async function exchangeOAuthCode(code: string): Promise<AuthTokenResponse
     { skipAuthRefresh: true }
   );
   setAuthSession(res.access_token, res.csrf_token);
+  broadcastAuthSession(res);
   return res;
 }
 
@@ -516,10 +1221,18 @@ export async function loginWithGoogleIdToken(idToken: string): Promise<AuthToken
     { skipAuthRefresh: true }
   );
   setAuthSession(res.access_token, res.csrf_token);
+  broadcastAuthSession(res);
   return res;
 }
 
 export async function devLogin(payload?: DevLoginPayload): Promise<AuthTokenResponse> {
+  if (!import.meta.env.DEV) {
+    throw new ApiError({
+      status: 403,
+      code: "dev_auth_disabled",
+      message: "Chức năng đăng nhập thử chỉ khả dụng trong môi trường phát triển.",
+    });
+  }
   const res = await apiFetch<AuthTokenResponse>(
     "/api/auth/dev-login",
     {
@@ -530,12 +1243,15 @@ export async function devLogin(payload?: DevLoginPayload): Promise<AuthTokenResp
     { skipAuthRefresh: true }
   );
   setAuthSession(res.access_token, res.csrf_token);
+  broadcastAuthSession(res);
   return res;
 }
 
-export async function fetchMe(): Promise<UserOut> {
-  return apiFetch<UserOut>("/api/auth/me");
+export async function fetchMe(options?: ApiRequestOptions): Promise<UserOut> {
+  return apiFetch<UserOut>("/api/auth/me", undefined, options);
 }
+
+export const fetchCurrentUser = fetchMe;
 
 export async function updateMe(payload: UserUpdatePayload): Promise<UserOut> {
   return apiFetch<UserOut>("/api/auth/me", {
@@ -547,15 +1263,20 @@ export async function updateMe(payload: UserUpdatePayload): Promise<UserOut> {
 
 export async function uploadProfileMedia(
   kind: "avatar" | "banner",
-  file: File
+  file: File,
+  options?: ApiRequestOptions
 ): Promise<UserOut> {
   const form = new FormData();
   form.append("kind", kind);
   form.append("file", file);
-  return apiFetch<UserOut>("/api/users/me/media", {
-    method: "POST",
-    body: form,
-  });
+  return apiFetch<UserOut>(
+    "/api/users/me/media",
+    {
+      method: "POST",
+      body: form,
+    },
+    { timeoutMs: UPLOAD_TIMEOUT_MS, ...options }
+  );
 }
 
 export async function skipOnboarding(): Promise<UserOut> {
@@ -572,8 +1293,8 @@ export async function claimGuestData(): Promise<ClaimGuestDataOut> {
   });
 }
 
-export async function fetchUserDashboard(): Promise<DashboardOut> {
-  return apiFetch<DashboardOut>("/api/users/me/dashboard");
+export async function fetchUserDashboard(options?: ApiRequestOptions): Promise<DashboardOut> {
+  return apiFetch<DashboardOut>("/api/users/me/dashboard", undefined, options);
 }
 
 export async function fetchLeaderboard(params?: {
@@ -610,6 +1331,7 @@ export async function logoutAuth(): Promise<void> {
     // clear local tokens regardless
   } finally {
     clearAuthTokens();
+    broadcastLogout();
   }
 }
 
@@ -617,27 +1339,37 @@ export async function logoutAuth(): Promise<void> {
 // Exam Engine GDPT 2018 Endpoints (SPEC.md §2.4)
 // ---------------------------------------------------------------------------
 
-export async function fetchExams(filters?: {
-  subject?: SubjectId | "all";
-  grade?: number | "all";
-  exam_type?: ExamType | "all";
-  q?: string;
-}): Promise<ExamSummaryOut[]> {
+export async function fetchExams(
+  filters?: {
+    subject?: SubjectId | "all";
+    grade?: number | "all";
+    exam_type?: ExamType | "all";
+    q?: string;
+  },
+  options?: ApiRequestOptions
+): Promise<ExamSummaryOut[]> {
   const params = new URLSearchParams();
   if (filters?.subject && filters.subject !== "all") params.set("subject", filters.subject);
   if (filters?.grade && filters.grade !== "all") params.set("grade", String(filters.grade));
   if (filters?.exam_type && filters.exam_type !== "all") params.set("exam_type", filters.exam_type);
   if (filters?.q?.trim()) params.set("q", filters.q.trim());
   const qs = params.toString();
-  return apiFetch<ExamSummaryOut[]>(`/api/exams${qs ? `?${qs}` : ""}`);
+  return apiFetch<ExamSummaryOut[]>(`/api/exams${qs ? `?${qs}` : ""}`, undefined, options);
 }
 
 export async function fetchExamAnalytics(): Promise<ExamAnalyticsSummaryOut> {
   return apiFetch<ExamAnalyticsSummaryOut>("/api/exams/analytics/summary");
 }
 
-export async function fetchExamDetail(examIdOrSlug: string): Promise<ExamDetailOut> {
-  return apiFetch<ExamDetailOut>(`/api/exams/${encodeURIComponent(examIdOrSlug)}`);
+export async function fetchExamDetail(
+  examIdOrSlug: string,
+  options?: ApiRequestOptions
+): Promise<ExamDetailOut> {
+  return apiFetch<ExamDetailOut>(
+    `/api/exams/${encodeURIComponent(examIdOrSlug)}`,
+    undefined,
+    options
+  );
 }
 
 export async function startOrResumeExamAttempt(
@@ -674,6 +1406,11 @@ export async function checkExamQuestion(
   );
 }
 
+/**
+ * @deprecated Backend `POST /api/auth/claim-guest-data` (and login endpoints)
+ * already claims guest exam attempts together with progress, quizzes, resources,
+ * simulations, and collections.
+ */
 export async function claimGuestExamAttempts(): Promise<{ claimed_count: number }> {
   return apiFetch<{ claimed_count: number }>("/api/exam-attempts/claim", {
     method: "POST",
@@ -737,17 +1474,20 @@ export async function fetchExamAttemptDetail(
 // Community Marketplace & AI Exam Extractor Endpoints (SPEC.md §4.5)
 // ---------------------------------------------------------------------------
 
-export async function fetchCommunityResources(filters?: {
-  kind?: CommunityResourceKind | "all";
-  subject?: SubjectId | "all";
-  grade?: number | "all";
-  book?: BookSeries;
-  min_rating?: number | "all";
-  sort?: "newest" | "top_rated" | "most_saved" | "most_remixed";
-  q?: string;
-  limit?: number;
-  offset?: number;
-}): Promise<CommunityListResponse> {
+export async function fetchCommunityResources(
+  filters?: {
+    kind?: CommunityResourceKind | "all";
+    subject?: SubjectId | "all";
+    grade?: number | "all";
+    book?: BookSeries;
+    min_rating?: number | "all";
+    sort?: "newest" | "top_rated" | "most_saved" | "most_remixed";
+    q?: string;
+    limit?: number;
+    offset?: number;
+  },
+  options?: ApiRequestOptions
+): Promise<CommunityListResponse> {
   const params = new URLSearchParams();
   if (filters?.kind && filters.kind !== "all") params.set("kind", filters.kind);
   if (filters?.subject && filters.subject !== "all") params.set("subject", filters.subject);
@@ -761,7 +1501,11 @@ export async function fetchCommunityResources(filters?: {
   if (filters?.limit !== undefined) params.set("limit", String(filters.limit));
   if (filters?.offset !== undefined) params.set("offset", String(filters.offset));
   const qs = params.toString();
-  return apiFetch<CommunityListResponse>(`/api/community/resources${qs ? `?${qs}` : ""}`);
+  return apiFetch<CommunityListResponse>(
+    `/api/community/resources${qs ? `?${qs}` : ""}`,
+    undefined,
+    options
+  );
 }
 
 export async function fetchCommunityCollections(): Promise<CommunityResourceSummaryOut[]> {
@@ -776,7 +1520,10 @@ export async function fetchCommunityResourceDetail(
   );
 }
 
-export async function uploadCommunityFile(file: File): Promise<{
+export async function uploadCommunityFile(
+  file: File,
+  options?: ApiRequestOptions
+): Promise<{
   file_url: string;
   file_name: string;
   mime_type: string;
@@ -785,29 +1532,40 @@ export async function uploadCommunityFile(file: File): Promise<{
 }> {
   const fd = new FormData();
   fd.append("file", file);
-  return apiFetch("/api/community/upload", {
-    method: "POST",
-    body: fd,
-  });
+  return apiFetch(
+    "/api/community/upload",
+    {
+      method: "POST",
+      body: fd,
+    },
+    { timeoutMs: UPLOAD_TIMEOUT_MS, ...options }
+  );
 }
 
-export async function extractExamWithAi(payload: {
-  file?: File | null;
-  raw_text?: string;
-  subject_id?: SubjectId;
-  grade?: number;
-  title?: string;
-}): Promise<ExamExtractOut> {
+export async function extractExamWithAi(
+  payload: {
+    file?: File | null;
+    raw_text?: string;
+    subject_id?: SubjectId;
+    grade?: number;
+    title?: string;
+  },
+  options?: ApiRequestOptions
+): Promise<ExamExtractOut> {
   const fd = new FormData();
   if (payload.file) fd.append("file", payload.file);
   if (payload.raw_text !== undefined) fd.append("raw_text", payload.raw_text);
   if (payload.subject_id) fd.append("subject_id", payload.subject_id);
   if (payload.grade !== undefined) fd.append("grade", String(payload.grade));
   if (payload.title) fd.append("title", payload.title);
-  return apiFetch<ExamExtractOut>("/api/ai/extract-exam", {
-    method: "POST",
-    body: fd,
-  });
+  return apiFetch<ExamExtractOut>(
+    "/api/ai/extract-exam",
+    {
+      method: "POST",
+      body: fd,
+    },
+    { timeoutMs: UPLOAD_TIMEOUT_MS, ...options }
+  );
 }
 
 export async function publishCommunityResource(
@@ -978,34 +1736,40 @@ export async function fetchAdminLessons(params?: {
 export async function createAdminLesson(
   payload: AdminLessonCreatePayload
 ): Promise<AdminLessonItemOut> {
-  invalidateLessonCache();
-  return apiFetch<AdminLessonItemOut>("/api/admin/lessons", {
+  const created = await apiFetch<AdminLessonItemOut>("/api/admin/lessons", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  invalidateLessonCache();
+  return created;
 }
 
 export async function updateAdminLesson(
   lessonId: string,
   payload: AdminLessonUpdatePayload
 ): Promise<AdminLessonItemOut> {
+  const updated = await apiFetch<AdminLessonItemOut>(
+    `/api/admin/lessons/${encodeURIComponent(lessonId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
   invalidateLessonCache();
-  return apiFetch<AdminLessonItemOut>(`/api/admin/lessons/${encodeURIComponent(lessonId)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+  return updated;
 }
 
 export async function deleteAdminLesson(
   lessonId: string
 ): Promise<{ ok: boolean; deleted_id: string }> {
-  invalidateLessonCache();
-  return apiFetch<{ ok: boolean; deleted_id: string }>(
+  const deleted = await apiFetch<{ ok: boolean; deleted_id: string }>(
     `/api/admin/lessons/${encodeURIComponent(lessonId)}`,
     { method: "DELETE" }
   );
+  invalidateLessonCache();
+  return deleted;
 }
 
 export async function fetchAdminExams(params?: {

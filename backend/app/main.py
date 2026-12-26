@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect as sa_inspect, text as sa_text
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
 
 from .database import BASE_DIR, Base, SessionLocal, engine
 from .routers import admin, auth, community, exams, geometry, lessons, simulations, subjects, users
@@ -67,6 +69,18 @@ app = FastAPI(
 )
 
 
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(_request: Request, exc: StarletteHTTPException):
+    headers = dict(exc.headers or {})
+    if exc.status_code in (204, 304):
+        return Response(status_code=exc.status_code, headers=headers)
+    content: dict[str, object] = {"detail": exc.detail}
+    error_code = headers.get("X-Error-Code") or headers.get("x-error-code")
+    if error_code:
+        content["code"] = error_code
+    return JSONResponse(status_code=exc.status_code, content=content, headers=headers)
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     request_id = uuid.uuid4().hex[:12]
@@ -84,6 +98,7 @@ async def global_exception_handler(request: Request, exc: Exception):
             "code": "internal_error",
             "request_id": request_id,
         },
+        headers={"X-Request-Id": request_id},
     )
 
 
@@ -103,6 +118,11 @@ app.add_middleware(
         "X-Client-Session-Id",
         "X-CSRF-Token",
         "X-Requested-With",
+    ],
+    expose_headers=[
+        "Retry-After",
+        "X-Error-Code",
+        "X-Request-Id",
     ],
 )
 
