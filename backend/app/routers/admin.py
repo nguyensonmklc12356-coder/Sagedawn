@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
 from ..models import (
+    AuditLog,
     CommunityComment,
     CommunityResource,
     Exam,
@@ -32,11 +33,55 @@ from ..schemas import (
     AdminUserUpdateIn,
     LessonCreateIn,
 )
-from ..services.auth_service import is_super_admin_email, require_admin
+from ..security import is_valid_email
+from ..services.auth_service import (
+    is_super_admin_email,
+    require_admin,
+    revoke_all_user_sessions,
+)
 from ..services.storage_service import delete_stored_file
 from .lessons import normalize_vn
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+def _write_audit_log(
+    db: Session,
+    *,
+    actor: User,
+    action: str,
+    target_type: str,
+    target_id: Optional[str],
+    summary: str,
+) -> None:
+    db.add(
+        AuditLog(
+            id=f"aud-{uuid.uuid4().hex[:16]}",
+            actor_user_id=actor.id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            summary=summary[:1000],
+            created_at=datetime.utcnow(),
+        )
+    )
+
+
+def _delete_file_if_unreferenced(db: Session, file_url: Optional[str]) -> None:
+    if not file_url:
+        return
+    ref_comm = (
+        db.query(CommunityResource)
+        .filter(CommunityResource.attachment_url == file_url)
+        .count()
+    )
+    ref_exam = (
+        db.query(Exam)
+        .filter(Exam.source_file_url == file_url)
+        .count()
+    )
+    if ref_comm == 0 and ref_exam == 0:
+        delete_stored_file(file_url)
 
 
 def _admin_user_to_out(
@@ -173,7 +218,7 @@ def get_admin_stats(
 # ---------------------------------------------------------------------------
 @router.get("/users", response_model=List[AdminUserOut])
 def admin_list_users(
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
     role: Optional[str] = Query(default=None),
     status_filter: Literal["all", "active", "banned"] = Query(default="all", alias="status"),
     _admin: User = Depends(require_admin),
@@ -225,14 +270,19 @@ def admin_list_users(
 @router.post("/users", response_model=AdminUserOut, status_code=status.HTTP_201_CREATED)
 def admin_create_user(
     payload: AdminUserCreateIn,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     norm_email = payload.email.strip().lower()
-    if "@" not in norm_email or "." not in norm_email.split("@")[-1]:
+    if not is_valid_email(norm_email):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Địa chỉ email không hợp lệ",
+        )
+    if is_super_admin_email(norm_email) and not is_super_admin_email(admin_user.email):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Không thể tạo tài khoản trùng email Super Admin.",
         )
     existing = db.query(User).filter(func.lower(User.email) == norm_email).first()
     if existing is not None:
@@ -242,7 +292,7 @@ def admin_create_user(
         )
 
     now = datetime.utcnow()
-    assigned_role = "admin" if is_super_admin_email(norm_email) else payload.role
+    assigned_role = payload.role
     user = User(
         id=f"usr-{uuid.uuid4().hex[:12]}",
         email=norm_email,
@@ -255,10 +305,19 @@ def admin_create_user(
         auth_provider="google",
         is_active=True,
         onboarding_completed=True,
+        token_version=0,
         created_at=now,
         last_login_at=now,
     )
     db.add(user)
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="user.create",
+        target_type="user",
+        target_id=user.id,
+        summary=f"Created user {user.email} with role={user.role}",
+    )
     db.commit()
     db.refresh(user)
     return _admin_user_to_out(user)
@@ -277,16 +336,22 @@ def admin_update_user(
 
     target_is_super = is_super_admin_email(target.email)
     fields = payload.model_fields_set
+    must_revoke = False
 
     if "email" in fields and payload.email is not None:
         new_email = payload.email.strip().lower()
+        if not is_valid_email(new_email):
+            raise HTTPException(status_code=422, detail="Email không hợp lệ")
         if target_is_super and new_email != target.email.lower():
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Không thể đổi email của tài khoản Super Admin gốc",
             )
-        if "@" not in new_email:
-            raise HTTPException(status_code=422, detail="Email không hợp lệ")
+        if not target_is_super and is_super_admin_email(new_email):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không thể đổi email người dùng thành địa chỉ thuộc danh sách ADMIN_EMAILS.",
+            )
         dup = (
             db.query(User)
             .filter(func.lower(User.email) == new_email, User.id != target.id)
@@ -313,6 +378,8 @@ def admin_update_user(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Không thể tự hạ quyền Admin của chính mình",
             )
+        if target.role == "admin" and payload.role != "admin":
+            must_revoke = True
         target.role = payload.role
 
     if "grade" in fields:
@@ -339,6 +406,7 @@ def admin_update_user(
             target.is_active = False
             if target.banned_at is None:
                 target.banned_at = datetime.utcnow()
+            must_revoke = True
         else:
             target.is_active = True
             target.banned_at = None
@@ -347,6 +415,17 @@ def admin_update_user(
     if "ban_reason" in fields and not target.is_active:
         target.ban_reason = payload.ban_reason.strip() if payload.ban_reason else None
 
+    if must_revoke:
+        revoke_all_user_sessions(db, target, bump_token_version=True, commit=False)
+
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="user.update",
+        target_type="user",
+        target_id=target.id,
+        summary=f"Updated user {target.id} fields={sorted(fields)} role={target.role} active={target.is_active}",
+    )
     db.commit()
     db.refresh(target)
     return _admin_user_to_out(target)
@@ -377,6 +456,15 @@ def admin_ban_user(
     target.banned_at = datetime.utcnow()
     reason = payload.reason.strip() if (payload and payload.reason) else ""
     target.ban_reason = reason or "Vi phạm quy định nền tảng Sagedawn"
+    revoke_all_user_sessions(db, target, bump_token_version=True, commit=False)
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="user.ban",
+        target_type="user",
+        target_id=target.id,
+        summary=f"Banned user {target.id}: {target.ban_reason}",
+    )
     db.commit()
     db.refresh(target)
     return _admin_user_to_out(target)
@@ -385,7 +473,7 @@ def admin_ban_user(
 @router.post("/users/{user_id}/unban", response_model=AdminUserOut)
 def admin_unban_user(
     user_id: str,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     target = db.query(User).filter(User.id == user_id).first()
@@ -394,6 +482,14 @@ def admin_unban_user(
     target.is_active = True
     target.banned_at = None
     target.ban_reason = None
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="user.unban",
+        target_type="user",
+        target_id=target.id,
+        summary=f"Unbanned user {target.id}",
+    )
     db.commit()
     db.refresh(target)
     return _admin_user_to_out(target)
@@ -419,6 +515,14 @@ def admin_delete_user(
             detail="Không thể tự xóa tài khoản của chính mình",
         )
 
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="user.delete",
+        target_type="user",
+        target_id=user_id,
+        summary=f"Deleted user {target.email}",
+    )
     db.delete(target)
     db.commit()
     return {"ok": True, "deleted_id": user_id}
@@ -431,7 +535,7 @@ def admin_delete_user(
 def admin_list_lessons(
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -455,7 +559,7 @@ def admin_list_lessons(
 @router.post("/lessons", response_model=AdminLessonItemOut, status_code=status.HTTP_201_CREATED)
 def admin_create_lesson(
     payload: LessonCreateIn,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     subject = db.query(Subject).filter(Subject.id == payload.subject_id).first()
@@ -479,6 +583,14 @@ def admin_create_lesson(
         is_completed=False,
     )
     db.add(lesson)
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="lesson.create",
+        target_type="lesson",
+        target_id=lesson.id,
+        summary=f"Created lesson {lesson.title}",
+    )
     db.commit()
     db.refresh(lesson)
     return _admin_lesson_to_out(lesson)
@@ -488,7 +600,7 @@ def admin_create_lesson(
 def admin_update_lesson(
     lesson_id: str,
     payload: AdminLessonUpdateIn,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
@@ -519,6 +631,14 @@ def admin_update_lesson(
     if "sort_order" in fields and payload.sort_order is not None:
         lesson.sort_order = int(payload.sort_order)
 
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="lesson.update",
+        target_type="lesson",
+        target_id=lesson.id,
+        summary=f"Updated lesson {lesson.id} fields={sorted(fields)}",
+    )
     db.commit()
     db.refresh(lesson)
     return _admin_lesson_to_out(lesson)
@@ -527,12 +647,20 @@ def admin_update_lesson(
 @router.delete("/lessons/{lesson_id}")
 def admin_delete_lesson(
     lesson_id: str,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
     if not lesson:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài học")
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="lesson.delete",
+        target_type="lesson",
+        target_id=lesson_id,
+        summary=f"Deleted lesson {lesson.title}",
+    )
     db.delete(lesson)
     db.commit()
     return {"ok": True, "deleted_id": lesson_id}
@@ -545,7 +673,7 @@ def admin_delete_lesson(
 def admin_list_exams(
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -577,7 +705,7 @@ def admin_list_exams(
 def admin_update_exam(
     exam_id: str,
     payload: AdminExamUpdateIn,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     exam = (
@@ -605,6 +733,14 @@ def admin_update_exam(
     if "is_published" in fields and payload.is_published is not None:
         exam.is_published = bool(payload.is_published)
 
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="exam.update",
+        target_type="exam",
+        target_id=exam.id,
+        summary=f"Updated exam {exam.id} fields={sorted(fields)}",
+    )
     db.commit()
     db.refresh(exam)
     cnt = db.query(func.count(ExamAttempt.id)).filter(ExamAttempt.exam_id == exam.id).scalar() or 0
@@ -614,16 +750,28 @@ def admin_update_exam(
 @router.delete("/exams/{exam_id}")
 def admin_delete_exam(
     exam_id: str,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     exam = db.query(Exam).filter(Exam.id == exam_id).first()
     if not exam:
         raise HTTPException(status_code=404, detail="Không tìm thấy đề thi")
-    if exam.source_file_url:
-        delete_stored_file(exam.source_file_url)
+    source_url = exam.source_file_url
+    exam_title = exam.title
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="exam.delete",
+        target_type="exam",
+        target_id=exam_id,
+        summary=f"Deleted exam {exam_title}",
+    )
+    db.query(Exam).filter(Exam.remixed_from_exam_id == exam_id).update(
+        {"remixed_from_exam_id": None}, synchronize_session=False
+    )
     db.delete(exam)
     db.commit()
+    _delete_file_if_unreferenced(db, source_url)
     return {"ok": True, "deleted_id": exam_id}
 
 
@@ -632,7 +780,7 @@ def admin_delete_exam(
 # ---------------------------------------------------------------------------
 @router.get("/community/resources", response_model=List[AdminCommunityResourceItemOut])
 def admin_list_community_resources(
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
     subject: Optional[str] = Query(default=None),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
@@ -655,7 +803,7 @@ def admin_list_community_resources(
 def admin_update_community_resource(
     resource_id: str,
     payload: AdminCommunityResourceUpdateIn,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     res = db.query(CommunityResource).filter(CommunityResource.id == resource_id).first()
@@ -676,6 +824,14 @@ def admin_update_community_resource(
     if "is_published" in fields and payload.is_published is not None:
         res.is_published = bool(payload.is_published)
 
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="community_resource.update",
+        target_type="community_resource",
+        target_id=res.id,
+        summary=f"Updated resource {res.id} fields={sorted(fields)}",
+    )
     db.commit()
     db.refresh(res)
     return _admin_resource_to_out(res)
@@ -684,16 +840,28 @@ def admin_update_community_resource(
 @router.delete("/community/resources/{resource_id}")
 def admin_delete_community_resource(
     resource_id: str,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     res = db.query(CommunityResource).filter(CommunityResource.id == resource_id).first()
     if not res:
         raise HTTPException(status_code=404, detail="Không tìm thấy học liệu cộng đồng")
-    if res.attachment_url:
-        delete_stored_file(res.attachment_url)
+    attachment_url = res.attachment_url
+    res_title = res.title
+    db.query(CommunityResource).filter(CommunityResource.remixed_from_id == resource_id).update(
+        {"remixed_from_id": None}, synchronize_session=False
+    )
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="community_resource.delete",
+        target_type="community_resource",
+        target_id=resource_id,
+        summary=f"Deleted community resource {res_title}",
+    )
     db.delete(res)
     db.commit()
+    _delete_file_if_unreferenced(db, attachment_url)
     return {"ok": True, "deleted_id": resource_id}
 
 
@@ -731,7 +899,7 @@ def admin_list_comments(
 def admin_update_comment(
     comment_id: str,
     payload: AdminCommentPatchIn,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     comment = (
@@ -743,6 +911,14 @@ def admin_update_comment(
     if not comment:
         raise HTTPException(status_code=404, detail="Không tìm thấy bình luận")
     comment.status = payload.status
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="community_comment.update",
+        target_type="community_comment",
+        target_id=comment.id,
+        summary=f"Set comment {comment.id} status={payload.status}",
+    )
     db.commit()
     db.refresh(comment)
     return AdminCommentItemOut(
@@ -762,12 +938,20 @@ def admin_update_comment(
 @router.delete("/community/comments/{comment_id}")
 def admin_delete_comment(
     comment_id: str,
-    _admin: User = Depends(require_admin),
+    admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     comment = db.query(CommunityComment).filter(CommunityComment.id == comment_id).first()
     if not comment:
         raise HTTPException(status_code=404, detail="Không tìm thấy bình luận")
+    _write_audit_log(
+        db,
+        actor=admin_user,
+        action="community_comment.delete",
+        target_type="community_comment",
+        target_id=comment_id,
+        summary=f"Deleted comment {comment_id}",
+    )
     db.delete(comment)
     db.commit()
     return {"ok": True, "deleted_id": comment_id}

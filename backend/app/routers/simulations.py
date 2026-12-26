@@ -1,3 +1,4 @@
+import json
 import uuid
 from typing import List, Optional
 
@@ -11,6 +12,8 @@ from ..schemas import SavedSimulationCreateIn, SavedSimulationOut
 from ..services.auth_service import get_client_session_id, get_optional_user
 
 router = APIRouter(prefix="/api", tags=["simulations"])
+
+MAX_PARAMS_JSON_BYTES = 64 * 1024  # 64 KB
 
 
 def _sim_to_out(item: SavedSimulation) -> SavedSimulationOut:
@@ -69,10 +72,29 @@ def create_simulation(
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
+    if user is None and not client_session_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cần đăng nhập hoặc cung cấp X-Client-Session hợp lệ để lưu cấu hình mô phỏng.",
+        )
+
     if payload.lesson_id:
         exists = db.query(Lesson.id).filter(Lesson.id == payload.lesson_id).first()
         if not exists:
             raise HTTPException(status_code=404, detail="Không tìm thấy bài học liên kết")
+
+    params = payload.params_json or {}
+    if len(json.dumps(params, ensure_ascii=False).encode("utf-8")) > MAX_PARAMS_JSON_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Cấu hình tham số mô phỏng vượt quá giới hạn 64 KB.",
+        )
+
+    # Derive author_role strictly server-side; ignore client-supplied author_role.
+    if user is not None:
+        server_author_role = "teacher" if user.role in ("teacher", "admin") else "student"
+    else:
+        server_author_role = "student"
 
     sim = SavedSimulation(
         id=f"sim-{uuid.uuid4().hex[:10]}",
@@ -82,9 +104,9 @@ def create_simulation(
         is_system=False,
         sim_type=payload.sim_type,
         title=payload.title.strip(),
-        author_role=payload.author_role,
+        author_role=server_author_role,
         description=payload.description.strip(),
-        params_json=payload.params_json or {},
+        params_json=params,
     )
     db.add(sim)
     db.commit()
@@ -103,30 +125,27 @@ def delete_simulation(
     if not sim:
         raise HTTPException(status_code=404, detail="Không tìm thấy cấu hình mô phỏng")
 
-    if sim.is_system and not (user is not None and user.role == "admin"):
+    is_admin = user is not None and user.role == "admin"
+    if sim.is_system and not is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Không thể xóa cấu hình mô phỏng mặc định của hệ thống",
         )
     if sim.user_id is not None:
-        if user is None or (user.id != sim.user_id and user.role != "admin"):
+        if user is None or (user.id != sim.user_id and not is_admin):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Không có quyền xóa cấu hình mô phỏng này",
             )
     elif sim.client_session_id is not None:
-        if client_session_id != sim.client_session_id and not (user is not None and user.role == "admin"):
+        if client_session_id != sim.client_session_id and not is_admin:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Không có quyền xóa cấu hình mô phỏng này",
             )
     else:
-        if user is not None and user.role != "admin":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Không có quyền xóa cấu hình mô phỏng này",
-            )
-        if client_session_id is not None and not (user is not None and user.role == "admin"):
+        # Fail closed on orphan rows (only admin may delete)
+        if not is_admin:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Không có quyền xóa cấu hình mô phỏng này",
@@ -135,4 +154,3 @@ def delete_simulation(
     db.delete(sim)
     db.commit()
     return {"ok": True, "deleted_id": sim_id}
-

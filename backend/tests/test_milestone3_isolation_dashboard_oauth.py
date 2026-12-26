@@ -132,8 +132,8 @@ def test_multi_user_and_guest_isolation_and_delete_guards(client: TestClient, db
     headers_a = {"Authorization": f"Bearer {user_a['access_token']}"}
     user_b = dev_login_user(client, email=f"iso3-b-{uuid.uuid4().hex[:8]}@sagedawn.local", grade=10)
     headers_b = {"Authorization": f"Bearer {user_b['access_token']}"}
-    guest_a = {"X-Client-Session": f"m3-guest-a-{uuid.uuid4().hex[:8]}"}
-    guest_b = {"X-Client-Session": f"m3-guest-b-{uuid.uuid4().hex[:8]}"}
+    guest_a = {"X-Client-Session": str(uuid.uuid4())}
+    guest_b = {"X-Client-Session": str(uuid.uuid4())}
 
     # 1. User A submits quiz (>=50%) -> completes lesson for User A ONLY
     sub_a = client.post(f"/api/lessons/{lesson_id}/quiz-submit", headers=headers_a, json={"answers": quiz_answers})
@@ -276,7 +276,7 @@ def test_multi_user_and_guest_isolation_and_delete_guards(client: TestClient, db
     assert client.delete(f"/api/simulations/{sim_ga_data['id']}", headers=guest_a).status_code == 200
 
     # 4. Same browser shared X-Client-Session must not leak User A's records to User B
-    shared_cid = f"shared-browser-{uuid.uuid4().hex[:8]}"
+    shared_cid = str(uuid.uuid4())
     assert client.post(
         "/api/lessons/math-10-kntt-1/progress",
         headers={**headers_a, "X-Client-Session": shared_cid},
@@ -325,18 +325,18 @@ def test_lesson_progress_endpoint_and_unscoped_anonymous_quiz_bucket(client: Tes
     assert d3["is_completed"] is True
     assert d3["completed_at"] == d2["completed_at"]
 
-    # Unscoped anonymous quiz bucket compatibility: visible ONLY to unscoped anonymous,
-    # invisible to authenticated users and session-scoped guests, never claimed.
+    # Unscoped anonymous quiz submit grades cleanly WITHOUT persisting orphan DB rows
     detail = client.get(f"/api/lessons/{lesson_id}").json()
     answers = _build_correct_quiz_answers(detail["quiz_questions"])
     anon_quiz = client.post(f"/api/lessons/{lesson_id}/quiz-submit", json={"answers": answers})
     assert anon_quiz.status_code == 200
     anon_attempt_id = anon_quiz.json()["attempt_id"]
+    assert anon_attempt_id.startswith("ephem-")
 
     anon_det = client.get(f"/api/lessons/{lesson_id}").json()
-    assert any(a["id"] == anon_attempt_id for a in anon_det["quiz_attempts"])
+    assert all(a["id"] != anon_attempt_id for a in anon_det["quiz_attempts"])
 
-    scoped_guest = {"X-Client-Session": f"scoped-{uuid.uuid4().hex[:8]}"}
+    scoped_guest = {"X-Client-Session": str(uuid.uuid4())}
     assert all(
         a["id"] != anon_attempt_id
         for a in client.get(f"/api/lessons/{lesson_id}", headers=scoped_guest).json()["quiz_attempts"]
@@ -360,11 +360,11 @@ def test_unified_claim_guest_data_all_6_categories_idempotency_and_safety(client
     from app.models import CommunityCollection, CommunityResource, UserLessonProgress
 
     # Requires Bearer auth
-    assert client.post("/api/auth/claim-guest-data", json={"client_session_id": "abc"}).status_code == 401
+    assert client.post("/api/auth/claim-guest-data", json={"client_session_id": str(uuid.uuid4())}).status_code == 401
 
     lesson_1 = "phys-10-kntt-1"
     lesson_2 = "math-10-kntt-1"
-    guest_cid = f"claim-full-{uuid.uuid4().hex[:8]}"
+    guest_cid = str(uuid.uuid4())
     guest_h = {"X-Client-Session": guest_cid}
 
     # 1. Guest studies lesson_2 (incomplete) & submits quiz on lesson_1 (completed)
@@ -425,10 +425,10 @@ def test_unified_claim_guest_data_all_6_categories_idempotency_and_safety(client
     assert save_u1.status_code == 200
     saves_before_merge = save_u1.json()["saves_count"]
 
-    # Execute unified claim via POST /api/auth/claim-guest-data
+    # Execute unified claim via POST /api/auth/claim-guest-data (requires matching X-Client-Session header)
     claim_resp = client.post(
         "/api/auth/claim-guest-data",
-        headers=headers_a,
+        headers={**headers_a, "X-Client-Session": guest_cid},
         json={"client_session_id": guest_cid},
     )
     assert claim_resp.status_code == 200
@@ -473,7 +473,7 @@ def test_unified_claim_guest_data_all_6_categories_idempotency_and_safety(client
     # Idempotency: calling claim-guest-data again returns all zeros
     repeat_resp = client.post(
         "/api/auth/claim-guest-data",
-        headers=headers_a,
+        headers={**headers_a, "X-Client-Session": guest_cid},
         json={"client_session_id": guest_cid},
     )
     assert repeat_resp.status_code == 200
@@ -492,7 +492,7 @@ def test_unified_claim_guest_data_all_6_categories_idempotency_and_safety(client
     assert client.get(f"/api/lessons/{lesson_1}", headers=headers_b).json()["is_completed"] is False
 
     # Backward-compatible /api/exam-attempts/claim delegates to unified claim helper
-    guest_cid_2 = f"claim-compat-{uuid.uuid4().hex[:8]}"
+    guest_cid_2 = str(uuid.uuid4())
     att2 = client.post(f"/api/exams/{exam_id}/attempts", headers={"X-Client-Session": guest_cid_2}).json()["attempt_id"]
     compat = client.post("/api/exam-attempts/claim", headers={**headers_b, "X-Client-Session": guest_cid_2})
     assert compat.status_code == 200
@@ -523,14 +523,14 @@ def test_dashboard_streaks_weak_chapters_and_achievements(client: TestClient, db
     assert len(ad["achievements"]) == 8
 
     # 2. Guest dashboard is isolated per X-Client-Session
-    guest_h = {"X-Client-Session": f"dash-guest-{uuid.uuid4().hex[:8]}"}
+    guest_h = {"X-Client-Session": str(uuid.uuid4())}
     assert client.post("/api/lessons/phys-10-kntt-1/progress", headers=guest_h, json={"is_completed": True}).status_code == 200
     gd = client.get("/api/users/me/dashboard", headers=guest_h).json()
     assert gd["is_authenticated"] is False
     assert gd["overview"]["total_completed_lessons"] == 1
     assert gd["streak"]["current_streak"] == 1
     assert gd["streak"]["studied_today"] is True
-    assert client.get("/api/users/me/dashboard", headers={"X-Client-Session": f"other-{uuid.uuid4().hex[:8]}"}).json()["overview"]["total_completed_lessons"] == 0
+    assert client.get("/api/users/me/dashboard", headers={"X-Client-Session": str(uuid.uuid4())}).json()["overview"]["total_completed_lessons"] == 0
 
     # 3. Authenticated user: synthetic UTC+7 streak history (3-day older streak + 2-day current streak ending today),
     # weak chapters (<75%), exam averages, saved sim, personal resource, bookmark, and achievements.
@@ -753,6 +753,8 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
         state_token,
         auth_service.get_jwt_secret(),
         algorithms=[auth_service.get_jwt_algorithm()],
+        issuer=auth_service.JWT_ISSUER,
+        audience=auth_service.JWT_AUDIENCE,
     )
     assert state_claims["type"] == "oauth_state"
     assert "nonce" in state_claims
@@ -769,7 +771,7 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
     assert mismatch_resp.status_code == 401
 
     # 4. Valid state + mocked Google token/userinfo -> creates user with onboarding_completed=False,
-    # redirects to FRONTEND_URL/?oauth_code=...
+    # redirects to FRONTEND_URL/#oauth_code=... (URL fragment)
     google_email = f"google-new-{uuid.uuid4().hex[:8]}@gmail.com"
     google_sub = f"gsub-{uuid.uuid4().hex[:12]}"
 
@@ -779,6 +781,7 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
     userinfo_resp.json.return_value = {
         "sub": google_sub,
         "email": google_email,
+        "email_verified": True,
         "name": "Nguyễn OAuth Mới",
         "picture": "https://example.com/avatar.png",
     }
@@ -796,8 +799,8 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
         )
         assert cb_resp.status_code == 302
         cb_loc = cb_resp.headers["location"]
-        assert cb_loc.startswith("https://sagedawn.vercel.app/?oauth_code=")
-        oauth_code = parse_qs(urlparse(cb_loc).query)["oauth_code"][0]
+        assert cb_loc.startswith("https://sagedawn.vercel.app/#oauth_code=")
+        oauth_code = parse_qs(urlparse(cb_loc).fragment)["oauth_code"][0]
 
         # Replaying the SAME state token must be rejected with 401 (anti-replay nonce)
         replay_state_resp = client.get(
@@ -809,7 +812,7 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
         assert replay_state_resp.status_code == 401
 
     # 5. Exchange oauth_code with guest session -> auto-claims guest data, onboarding_completed=False
-    guest_cid = f"oauth-guest-{uuid.uuid4().hex[:8]}"
+    guest_cid = str(uuid.uuid4())
     assert client.post(
         "/api/lessons/phys-10-kntt-1/progress",
         headers={"X-Client-Session": guest_cid},

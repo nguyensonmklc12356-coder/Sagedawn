@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import Dict, List, Literal, Optional, Set, Tuple
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
@@ -18,6 +18,7 @@ from ..models import (
     ExamAttempt,
     ExamQuestion,
     SavedSimulation,
+    Subject,
     User,
 )
 from ..schemas import (
@@ -36,6 +37,7 @@ from ..schemas import (
     ExamExtractOut,
     StoredFileOut,
 )
+from ..security import enforce_rate_limit, validate_safe_attachment_url
 from ..services.auth_service import (
     get_client_session_id,
     get_current_user,
@@ -251,7 +253,7 @@ def list_community_resources(
     sort: Literal["newest", "top_rated", "most_saved", "most_remixed"] = Query(
         default="newest"
     ),
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     user: Optional[User] = Depends(get_optional_user),
@@ -304,7 +306,7 @@ def list_community_resources(
 
     if q and q.strip():
         norm_q = normalize_vn(q)
-        tokens = [tok for tok in norm_q.split(" ") if tok]
+        tokens = [tok for tok in norm_q.split(" ") if tok][:12]
         if tokens:
             filtered: List[CommunityResource] = []
             for r in resources:
@@ -378,27 +380,47 @@ def list_my_collections(
 
 @router.post("/community/upload", response_model=StoredFileOut, status_code=201)
 async def upload_community_file(
+    request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
 ):
+    enforce_rate_limit(request, "community_upload", max_requests=15, window_seconds=60, subject_key=current_user.id)
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     return save_uploaded_bytes(
         data,
         filename=file.filename or "upload",
-        mime_type=file.content_type,
+        mime_type=None,
         subdir="community",
     )
 
 
 @router.post("/ai/extract-exam", response_model=ExamExtractOut)
 async def ai_extract_exam(
+    request: Request,
     file: Optional[UploadFile] = File(default=None),
     raw_text: Optional[str] = Form(default=None),
-    subject_id: str = Form(default="math"),
+    subject_id: Literal["math", "physics", "chemistry"] = Form(default="math"),
     grade: int = Form(default=12),
     title: Optional[str] = Form(default=None),
     current_user: User = Depends(get_current_user),
 ):
+    enforce_rate_limit(request, "ai_extract_exam", max_requests=5, window_seconds=60, subject_key=current_user.id)
+    if grade not in (10, 11, 12):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Khối lớp phải là 10, 11 hoặc 12.",
+        )
+    if raw_text and len(raw_text) > 100_000:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Nội dung văn bản đề thi quá dài (tối đa 100.000 ký tự).",
+        )
+    if title and len(title) > 255:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Tiêu đề đề thi tối đa 255 ký tự.",
+        )
+
     file_bytes: Optional[bytes] = None
     filename: Optional[str] = None
     mime_type: Optional[str] = None
@@ -409,7 +431,7 @@ async def ai_extract_exam(
         stored = save_uploaded_bytes(
             file_bytes,
             filename=file.filename,
-            mime_type=file.content_type,
+            mime_type=None,
             subdir="community",
         )
         filename = stored.file_name
@@ -439,6 +461,8 @@ def publish_community_resource(
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
+    safe_attachment_url = validate_safe_attachment_url(payload.attachment_url)
+
     src_res: Optional[CommunityResource] = None
     if payload.remixed_from_id:
         src_res = (
@@ -460,15 +484,28 @@ def publish_community_resource(
             .filter(SavedSimulation.id == payload.linked_simulation_id)
             .first()
         )
-        if sim is not None:
-            valid_sim_id = sim.id
+        if not sim:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Không tìm thấy cấu hình mô phỏng liên kết",
+            )
+        if not sim.is_system and sim.user_id != current_user.id and current_user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không có quyền liên kết cấu hình mô phỏng của người dùng khác",
+            )
+        valid_sim_id = sim.id
 
     valid_remixed_exam_id: Optional[str] = None
     if payload.remixed_from_exam_id:
         rem_ex = (
             db.query(Exam).filter(Exam.id == payload.remixed_from_exam_id).first()
         )
-        if rem_ex is not None:
+        if rem_ex is not None and (
+            rem_ex.is_published
+            or rem_ex.author_id == current_user.id
+            or current_user.role == "admin"
+        ):
             valid_remixed_exam_id = rem_ex.id
 
     created_exam_id: Optional[str] = None
@@ -501,7 +538,7 @@ def publish_community_resource(
             source_type="community",
             book_series=payload.book_series,
             remixed_from_exam_id=valid_remixed_exam_id,
-            source_file_url=payload.attachment_url,
+            source_file_url=safe_attachment_url,
             source_file_name=payload.attachment_name,
         )
         db.add(exam_obj)
@@ -543,14 +580,14 @@ def publish_community_resource(
         book_series=payload.book_series,
         chapter=payload.chapter.strip(),
         difficulty=payload.difficulty,
-        tags_json=[t.strip() for t in payload.tags if t and t.strip()],
+        tags_json=[t.strip()[:64] for t in payload.tags if t and t.strip()],
         author_id=current_user.id,
         author_name=current_user.full_name,
         author_role=current_user.role,
         linked_exam_id=created_exam_id,
         linked_simulation_id=valid_sim_id,
         content_markdown=payload.content_markdown or "",
-        attachment_url=payload.attachment_url,
+        attachment_url=safe_attachment_url,
         attachment_name=payload.attachment_name,
         attachment_mime=payload.attachment_mime,
         remixed_from_id=src_res.id if src_res is not None else None,
@@ -726,11 +763,13 @@ def rate_community_resource(
     status_code=201,
 )
 def post_community_comment(
+    request: Request,
     resource_id: str,
     payload: CommunityCommentIn,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limit(request, "community_comment", max_requests=20, window_seconds=60, subject_key=current_user.id)
     res = _find_resource(db, resource_id)
     if not res:
         raise HTTPException(status_code=404, detail="Không tìm thấy học liệu")
@@ -864,6 +903,11 @@ def remix_community_resource(
 
     if res.linked_exam is not None:
         ex = res.linked_exam
+        if not ex.is_published and ex.author_id != current_user.id and current_user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Đề thi gốc chưa được xuất bản nên không thể remix.",
+            )
         ex_subj: Literal["math", "physics", "chemistry"] = (
             ex.subject_id
             if ex.subject_id in ("math", "physics", "chemistry")

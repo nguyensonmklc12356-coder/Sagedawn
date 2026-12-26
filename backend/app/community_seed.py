@@ -1051,22 +1051,40 @@ def seed_community(db: Session, force: bool = False) -> None:
             db.query(Exam).filter(Exam.id.in_(community_exam_ids)).delete(synchronize_session=False)
         db.flush()
 
-    # 1. Starter Users (upsert non-destructively if absent)
-    for u_data in STARTER_USERS:
-        existing_u = db.query(User).filter(User.id == u_data["id"]).first()
-        if existing_u is None:
-            existing_by_email = db.query(User).filter(User.email == u_data["email"]).first()
-            if existing_by_email is None:
-                db.add(User(**u_data))
-        elif not existing_u.onboarding_completed:
-            existing_u.onboarding_completed = True
-    db.flush()
+    from .security import get_app_env_value
 
-    # 2. Starter Community Exams (insert if absent, or upsert questions cleanly)
+    is_prod = get_app_env_value() == "production"
+
+    # 1. Starter Users (never seed dev auth accounts in production)
+    valid_user_ids: set[str] = set()
+    if not is_prod:
+        for u_data in STARTER_USERS:
+            existing_u = db.query(User).filter(User.id == u_data["id"]).first()
+            if existing_u is None:
+                existing_by_email = db.query(User).filter(User.email == u_data["email"]).first()
+                if existing_by_email is None:
+                    db.add(User(**u_data))
+                    valid_user_ids.add(u_data["id"])
+                else:
+                    valid_user_ids.add(existing_by_email.id)
+            else:
+                if not existing_u.onboarding_completed:
+                    existing_u.onboarding_completed = True
+                valid_user_ids.add(existing_u.id)
+        db.flush()
+    else:
+        existing_starter_ids = [u_data["id"] for u_data in STARTER_USERS]
+        valid_user_ids = {
+            row[0]
+            for row in db.query(User.id).filter(User.id.in_(existing_starter_ids)).all()
+        }
+
+    # 2. Starter Community Exams (insert if absent)
     for ex_data in COMMUNITY_EXAMS:
         ex_id = ex_data["id"]
         existing_ex = db.query(Exam).filter(Exam.id == ex_id).first()
         if existing_ex is None:
+            ex_author = ex_data["author_id"] if ex_data["author_id"] in valid_user_ids else None
             db.add(
                 Exam(
                     id=ex_id,
@@ -1079,7 +1097,7 @@ def seed_community(db: Session, force: bool = False) -> None:
                     duration_minutes=ex_data["duration_minutes"],
                     total_points=ex_data["total_points"],
                     is_published=True,
-                    author_id=ex_data["author_id"],
+                    author_id=ex_author,
                     source_type="community",
                     book_series=ex_data["book_series"],
                 )
@@ -1121,8 +1139,9 @@ def seed_community(db: Session, force: bool = False) -> None:
                 linked_sim = None
 
             ratings_for_res = [r for r in STARTER_RATINGS if r["resource_id"] == res_id]
-            r_count = len(ratings_for_res)
+            r_count = len(ratings_for_res) if not is_prod else 0
             r_avg = round(sum(r["stars"] for r in ratings_for_res) / r_count, 2) if r_count else 0.0
+            res_author = res_data["author_id"] if res_data["author_id"] in valid_user_ids else None
 
             ts = now - timedelta(hours=(len(STARTER_RESOURCES) - idx) * 6)
             db.add(
@@ -1138,7 +1157,7 @@ def seed_community(db: Session, force: bool = False) -> None:
                     chapter=res_data["chapter"],
                     difficulty=res_data["difficulty"],
                     tags_json=res_data["tags_json"],
-                    author_id=res_data["author_id"],
+                    author_id=res_author,
                     author_name=res_data["author_name"],
                     author_role=res_data["author_role"],
                     linked_exam_id=res_data.get("linked_exam_id"),
@@ -1157,6 +1176,8 @@ def seed_community(db: Session, force: bool = False) -> None:
 
     # 4. Starter Ratings (insert only if resource & user exist and rating id absent)
     for rat in STARTER_RATINGS:
+        if rat["user_id"] not in valid_user_ids:
+            continue
         if db.query(CommunityRating).filter(CommunityRating.id == rat["id"]).first() is None:
             existing_pair = (
                 db.query(CommunityRating)
@@ -1172,6 +1193,9 @@ def seed_community(db: Session, force: bool = False) -> None:
     # 5. Starter Comments
     for com in STARTER_COMMENTS:
         if db.query(CommunityComment).filter(CommunityComment.id == com["id"]).first() is None:
-            db.add(CommunityComment(**com))
+            com_data = dict(com)
+            if com_data.get("user_id") and com_data["user_id"] not in valid_user_ids:
+                com_data["user_id"] = None
+            db.add(CommunityComment(**com_data))
 
     db.commit()

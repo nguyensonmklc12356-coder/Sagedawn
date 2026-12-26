@@ -1,16 +1,27 @@
+import logging
 import os
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-
 from sqlalchemy import inspect as sa_inspect, text as sa_text
+
 from .database import BASE_DIR, Base, SessionLocal, engine
 from .routers import admin, auth, community, exams, geometry, lessons, simulations, subjects, users
+from .security import (
+    BodySizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+    get_app_env_value,
+    get_cors_origins,
+)
 from .seed import seed_database
 from .services.auth_service import validate_production_security
+
+logger = logging.getLogger("sagedawn.main")
 
 
 def _is_truthy(val: str) -> bool:
@@ -18,6 +29,7 @@ def _is_truthy(val: str) -> bool:
 
 
 def _ensure_admin_columns() -> None:
+    """Legacy safety net for dev SQLite DBs created before Alembic 0006/0007."""
     try:
         insp = sa_inspect(engine)
         if not insp.has_table("users"):
@@ -29,14 +41,17 @@ def _ensure_admin_columns() -> None:
                 conn.execute(sa_text(f"ALTER TABLE users ADD COLUMN banned_at {dt_type}"))
             if "ban_reason" not in cols:
                 conn.execute(sa_text("ALTER TABLE users ADD COLUMN ban_reason TEXT"))
+            if "token_version" not in cols:
+                conn.execute(sa_text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
     except Exception:
-        pass
+        logger.warning("Failed to inspect/ensure legacy user columns", exc_info=True)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     validate_production_security()
-    if _is_truthy(os.getenv("AUTO_CREATE_TABLES", "true")):
+    default_auto_create = "false" if get_app_env_value() == "production" else "true"
+    if _is_truthy(os.getenv("AUTO_CREATE_TABLES", default_auto_create)):
         Base.metadata.create_all(bind=engine)
         _ensure_admin_columns()
     with SessionLocal() as db:
@@ -51,18 +66,44 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-cors_origins_raw = os.getenv(
-    "CORS_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173",
-)
-cors_origins = [o.strip() for o in cors_origins_raw.split(",") if o.strip()]
 
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    request_id = uuid.uuid4().hex[:12]
+    logger.error(
+        "Unhandled server error request_id=%s method=%s path=%s",
+        request_id,
+        request.method,
+        request.url.path,
+        exc_info=exc,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Lỗi hệ thống nội bộ. Vui lòng thử lại sau.",
+            "code": "internal_error",
+            "request_id": request_id,
+        },
+    )
+
+
+cors_origins = get_cors_origins()
+
+app.add_middleware(BodySizeLimitMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Client-Session",
+        "X-Client-Session-Id",
+        "X-CSRF-Token",
+        "X-Requested-With",
+    ],
 )
 
 upload_dir = Path(os.getenv("UPLOAD_DIR", (BASE_DIR / "uploads").as_posix()))

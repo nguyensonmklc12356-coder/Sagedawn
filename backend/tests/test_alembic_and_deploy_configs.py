@@ -98,14 +98,45 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path: Path, repo_root: P
     assert M3_TABLES.issubset(tables_after_up)
     assert "alembic_version" in tables_after_up
 
-    assert {"onboarding_completed", "banner_url", "bio"}.issubset(_sqlite_columns(fresh_db, "users"))
+    SECURITY_TABLES = {"refresh_tokens", "oauth_replay_tokens", "audit_logs"}
+    assert SECURITY_TABLES.issubset(tables_after_up)
+    assert {"onboarding_completed", "banner_url", "bio", "banned_at", "ban_reason", "token_version"}.issubset(
+        _sqlite_columns(fresh_db, "users")
+    )
     assert {"user_id", "client_session_id"}.issubset(_sqlite_columns(fresh_db, "quiz_attempts"))
     assert {"user_id", "client_session_id", "is_system"}.issubset(_sqlite_columns(fresh_db, "lesson_resources"))
     assert {"user_id", "client_session_id", "is_system"}.issubset(_sqlite_columns(fresh_db, "saved_simulations"))
 
-    # Step 0: downgrade 0005 -> 0004
+    # Step 0a: downgrade 0007 -> 0006
+    down_0006 = subprocess.run(
+        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "0006_admin_ban_fields"],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert down_0006.returncode == 0, f"alembic downgrade 0007->0006 failed:\n{down_0006.stdout}\n{down_0006.stderr}"
+    tables_0006 = _sqlite_tables(fresh_db)
+    assert SECURITY_TABLES.isdisjoint(tables_0006)
+    assert "token_version" not in _sqlite_columns(fresh_db, "users")
+    assert {"banned_at", "ban_reason"}.issubset(_sqlite_columns(fresh_db, "users"))
+
+    # Step 0b: downgrade 0006 -> 0005
+    down_0005 = subprocess.run(
+        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "0005_m4_user_profile_media"],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert down_0005.returncode == 0, f"alembic downgrade 0006->0005 failed:\n{down_0005.stdout}\n{down_0005.stderr}"
+    assert "banned_at" not in _sqlite_columns(fresh_db, "users")
+    assert "ban_reason" not in _sqlite_columns(fresh_db, "users")
+    assert "banner_url" in _sqlite_columns(fresh_db, "users")
+
+    # Step 0c: downgrade 0005 -> 0004
     down_m4 = subprocess.run(
-        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "-1"],
+        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "0004_m3_user_isolation"],
         cwd=str(repo_root),
         env=env,
         capture_output=True,
@@ -118,7 +149,7 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path: Path, repo_root: P
 
     # Step 1: downgrade 0004 -> 0003
     down_m3 = subprocess.run(
-        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "-1"],
+        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "0003_m2_community_modes"],
         cwd=str(repo_root),
         env=env,
         capture_output=True,
@@ -140,7 +171,7 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path: Path, repo_root: P
 
     # Step 2: downgrade 0003 -> 0002
     down_1 = subprocess.run(
-        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "-1"],
+        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "0002_auth_and_exams"],
         cwd=str(repo_root),
         env=env,
         capture_output=True,
@@ -157,7 +188,7 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path: Path, repo_root: P
 
     # Step 3: downgrade 0002 -> 0001
     down_2 = subprocess.run(
-        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "-1"],
+        [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "downgrade", "0001_baseline_core"],
         cwd=str(repo_root),
         env=env,
         capture_output=True,
@@ -183,6 +214,7 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path: Path, repo_root: P
     assert M1_TABLES.issubset(tables_final)
     assert M2_TABLES.issubset(tables_final)
     assert M3_TABLES.issubset(tables_final)
+    assert SECURITY_TABLES.issubset(tables_final)
 
 
 def test_alembic_postgres_offline_ddl_includes_0004_without_sqlite_isms(repo_root: Path, backend_dir: Path):
@@ -203,6 +235,9 @@ def test_alembic_postgres_offline_ddl_includes_0004_without_sqlite_isms(repo_roo
     assert proc.returncode == 0, f"alembic upgrade head --sql failed:\n{proc.stdout}\n{proc.stderr}"
     sql = proc.stdout
     assert "CREATE TABLE user_lesson_progress" in sql
+    assert "CREATE TABLE refresh_tokens" in sql
+    assert "CREATE TABLE oauth_replay_tokens" in sql
+    assert "CREATE TABLE audit_logs" in sql
     assert "ALTER TABLE users" in sql
     assert "ALTER TABLE quiz_attempts" in sql
     assert "ALTER TABLE lesson_resources" in sql

@@ -1,25 +1,37 @@
-def test_super_admin_auto_role_and_full_permissions(client):
-    # 1. Login as Super Admin nguyensonmklc12356@gmail.com
-    admin_login = client.post(
+import uuid
+from datetime import datetime
+
+from app.models import User
+from app.services import auth_service
+
+
+def test_admin_permissions_without_dev_login_escalation(client, db_session, monkeypatch):
+    admin_email = f"super-admin-{uuid.uuid4().hex[:6]}@example.org"
+    monkeypatch.setenv("ADMIN_EMAILS", admin_email)
+
+    # 1. Dev Login MUST NEVER auto-grant admin even when email is in ADMIN_EMAILS
+    dev_attempt = client.post(
         "/api/auth/dev-login",
-        json={
-            "email": "nguyensonmklc12356@gmail.com",
-            "full_name": "Nguyễn Sơn",
-            "role": "student",  # must still be forced to admin
-            "grade": 11,
-        },
+        json={"email": admin_email, "full_name": "Impostor", "role": "teacher", "grade": 11},
     )
-    assert admin_login.status_code == 200
-    admin_data = admin_login.json()
-    assert admin_data["user"]["role"] == "admin"
-    assert admin_data["user"]["is_active"] is True
-    admin_headers = {"Authorization": f"Bearer {admin_data['access_token']}"}
-    admin_id = admin_data["user"]["id"]
+    assert dev_attempt.status_code == 200
+    assert dev_attempt.json()["user"]["role"] == "student"
+
+    # Promote the seeded admin row directly in DB (simulating verified Google bootstrap)
+    admin_user = db_session.query(User).filter(User.email == admin_email).first()
+    assert admin_user is not None
+    admin_user.role = "admin"
+    admin_user.auth_provider = "google"
+    admin_user.last_login_at = datetime.utcnow()
+    db_session.commit()
+    db_session.refresh(admin_user)
+    admin_id = admin_user.id
+    admin_headers = {"Authorization": f"Bearer {auth_service.create_access_token(admin_user)}"}
 
     # 2. Normal student cannot access /api/admin/*
     stu_login = client.post(
         "/api/auth/dev-login",
-        json={"email": "normal.student@test.local", "full_name": "Học sinh A", "role": "student"},
+        json={"email": f"normal-{uuid.uuid4().hex[:6]}@test.local", "full_name": "Học sinh A", "role": "student"},
     )
     assert stu_login.status_code == 200
     stu_headers = {"Authorization": f"Bearer {stu_login.json()['access_token']}"}
@@ -31,11 +43,12 @@ def test_super_admin_auto_role_and_full_permissions(client):
     assert stats.status_code == 200
     assert stats.json()["admin_users"] >= 1
 
+    target_email = f"target-{uuid.uuid4().hex[:6]}@test.local"
     created = client.post(
         "/api/admin/users",
         headers=admin_headers,
         json={
-            "email": "target.user@test.local",
+            "email": target_email,
             "full_name": "Người dùng test",
             "role": "student",
             "grade": 12,
@@ -65,7 +78,7 @@ def test_super_admin_auto_role_and_full_permissions(client):
 
     blocked_login = client.post(
         "/api/auth/dev-login",
-        json={"email": "target.user@test.local", "full_name": "Giáo viên test"},
+        json={"email": target_email, "full_name": "Giáo viên test"},
     )
     assert blocked_login.status_code == 403
 

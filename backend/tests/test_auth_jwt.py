@@ -4,6 +4,7 @@ import uuid
 
 from fastapi.testclient import TestClient
 
+from app.services import auth_service
 from conftest import dev_login_user
 
 
@@ -31,18 +32,26 @@ def test_google_login_unconfigured_returns_503(client: TestClient):
 
 def test_dev_login_and_jwt_claims(client: TestClient):
     email = f"student-{uuid.uuid4().hex[:8]}@sagedawn.local"
-    data = dev_login_user(
-        client,
-        email=email,
-        full_name="Nguyễn Văn An",
-        role="student",
-        grade=12,
+    resp = client.post(
+        "/api/auth/dev-login",
+        json={
+            "email": email,
+            "full_name": "Nguyễn Văn An",
+            "role": "student",
+            "grade": 12,
+        },
     )
+    assert resp.status_code == 200
+    data = resp.json()
 
     assert data["token_type"] == "bearer"
     assert isinstance(data["expires_in"], int) and data["expires_in"] > 0
     assert isinstance(data["access_token"], str) and len(data["access_token"]) > 20
-    assert isinstance(data["refresh_token"], str) and len(data["refresh_token"]) > 20
+    # Refresh token MUST NOT appear in JSON body; delivered via HttpOnly cookie
+    assert "refresh_token" not in data
+    assert data.get("csrf_token")
+    assert resp.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    assert resp.cookies.get(auth_service.CSRF_COOKIE_NAME) == data["csrf_token"]
 
     user = data["user"]
     expected_keys = {
@@ -69,35 +78,32 @@ def test_dev_login_and_jwt_claims(client: TestClient):
     assert access_claims["email"] == email
     assert access_claims["role"] == "student"
     assert access_claims["type"] == "access"
+    assert access_claims["iss"] == auth_service.JWT_ISSUER
+    assert access_claims["aud"] == auth_service.JWT_AUDIENCE
+    assert "jti" in access_claims and "ver" in access_claims
     assert access_claims["exp"] > access_claims["iat"]
-
-    refresh_claims = _decode_jwt_payload(data["refresh_token"])
-    assert refresh_claims["sub"] == user["id"]
-    assert refresh_claims["type"] == "refresh"
-    assert refresh_claims["exp"] > refresh_claims["iat"]
 
 
 def test_auth_me_requires_valid_access_token(client: TestClient):
-    # Missing header -> 401
     assert client.get("/api/auth/me").status_code == 401
-
-    # Invalid token -> 401
     assert (
         client.get("/api/auth/me", headers={"Authorization": "Bearer not.a.jwt"}).status_code
         == 401
     )
 
-    # Refresh token rejected as access token -> 401
-    tokens = dev_login_user(client, email=f"me-{uuid.uuid4().hex[:8]}@sagedawn.local")
+    resp = client.post("/api/auth/dev-login", json={"email": f"me-{uuid.uuid4().hex[:8]}@sagedawn.local"})
+    tokens = resp.json()
+    refresh_cookie = resp.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+
+    # Opaque refresh token rejected as Bearer access token -> 401
     assert (
         client.get(
             "/api/auth/me",
-            headers={"Authorization": f"Bearer {tokens['refresh_token']}"},
+            headers={"Authorization": f"Bearer {refresh_cookie}"},
         ).status_code
         == 401
     )
 
-    # Valid access token -> 200
     me_resp = client.get(
         "/api/auth/me",
         headers={"Authorization": f"Bearer {tokens['access_token']}"},
@@ -106,7 +112,7 @@ def test_auth_me_requires_valid_access_token(client: TestClient):
     assert me_resp.json()["id"] == tokens["user"]["id"]
 
 
-def test_patch_auth_me_and_prevent_admin_escalation(client: TestClient):
+def test_patch_auth_me_and_prevent_role_escalation(client: TestClient):
     tokens = dev_login_user(client, email=f"patch-{uuid.uuid4().hex[:8]}@sagedawn.local")
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
 
@@ -118,7 +124,6 @@ def test_patch_auth_me_and_prevent_admin_escalation(client: TestClient):
             "grade": 11,
             "school": "THPT Chuyên Khoa học Tự nhiên",
             "province": "Hà Nội",
-            "role": "teacher",
         },
     )
     assert update_resp.status_code == 200
@@ -127,60 +132,119 @@ def test_patch_auth_me_and_prevent_admin_escalation(client: TestClient):
     assert updated["grade"] == 11
     assert updated["school"] == "THPT Chuyên Khoa học Tự nhiên"
     assert updated["province"] == "Hà Nội"
-    assert updated["role"] == "teacher"
+    assert updated["role"] == "student"
 
-    # Attempt privilege escalation to admin must never succeed
-    esc_resp = client.patch("/api/auth/me", headers=headers, json={"role": "admin"})
-    if esc_resp.status_code == 200:
-        assert esc_resp.json()["role"] != "admin"
-    else:
-        assert esc_resp.status_code in (400, 403, 422)
+    # Self-switching student -> teacher must be rejected (403)
+    assert client.patch("/api/auth/me", headers=headers, json={"role": "teacher"}).status_code == 403
+    # Attempt privilege escalation to admin must be rejected (422)
+    assert client.patch("/api/auth/me", headers=headers, json={"role": "admin"}).status_code == 422
 
     me_after = client.get("/api/auth/me", headers=headers)
     assert me_after.status_code == 200
-    assert me_after.json()["role"] != "admin"
+    assert me_after.json()["role"] == "student"
 
 
 def test_refresh_token_rotation_and_rejection(client: TestClient):
-    tokens = dev_login_user(client, email=f"refresh-{uuid.uuid4().hex[:8]}@sagedawn.local")
+    login_resp = client.post("/api/auth/dev-login", json={"email": f"refresh-{uuid.uuid4().hex[:8]}@sagedawn.local"})
+    tokens = login_resp.json()
+    rt = login_resp.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    csrf = login_resp.cookies.get(auth_service.CSRF_COOKIE_NAME)
 
-    # Access token cannot be used on /refresh
-    bad_resp = client.post("/api/auth/refresh", json={"refresh_token": tokens["access_token"]})
-    assert bad_resp.status_code == 401
+    # Clear shared client jar inside assertions by sending explicit cookies/headers
+    client.cookies.clear()
 
-    # Invalid token -> 401
-    assert client.post("/api/auth/refresh", json={"refresh_token": "invalid.token.val"}).status_code == 401
+    # Missing refresh cookie -> 401
+    assert client.post("/api/auth/refresh").status_code == 401
 
-    # Valid refresh token -> new tokens
-    ok_resp = client.post("/api/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+    # Invalid opaque cookie with valid CSRF -> 401
+    assert (
+        client.post(
+            "/api/auth/refresh",
+            headers={"X-CSRF-Token": "fake-csrf"},
+            cookies={auth_service.REFRESH_COOKIE_NAME: "invalid-opaque-token", auth_service.CSRF_COOKIE_NAME: "fake-csrf"},
+        ).status_code
+        == 401
+    )
+
+    # Missing CSRF header with real cookie -> 403
+    assert (
+        client.post(
+            "/api/auth/refresh",
+            cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
+        ).status_code
+        == 403
+    )
+
+    # Valid refresh cookie + CSRF header -> rotates tokens
+    ok_resp = client.post(
+        "/api/auth/refresh",
+        headers={"X-CSRF-Token": csrf},
+        cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
+    )
     assert ok_resp.status_code == 200
     rotated = ok_resp.json()
     assert rotated["token_type"] == "bearer"
+    assert "refresh_token" not in rotated
     assert rotated["user"]["id"] == tokens["user"]["id"]
+    new_rt = ok_resp.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    assert new_rt and new_rt != rt
+
+    # Old rotated cookie rejected (401)
+    client.cookies.clear()
+    assert (
+        client.post(
+            "/api/auth/refresh",
+            headers={"X-CSRF-Token": csrf},
+            cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
+        ).status_code
+        == 401
+    )
 
     me_resp = client.get(
         "/api/auth/me",
         headers={"Authorization": f"Bearer {rotated['access_token']}"},
     )
     assert me_resp.status_code == 200
+    client.cookies.clear()
 
 
 def test_oauth_exchange_invalid_code_and_logout(client: TestClient):
+    client.cookies.clear()
     ex_resp = client.post("/api/auth/oauth-exchange", json={"code": "bad-oauth-code"})
     assert ex_resp.status_code in (400, 401)
 
-    logout_resp = client.post("/api/auth/logout")
+    login_resp = client.post("/api/auth/dev-login", json={"email": f"logout-{uuid.uuid4().hex[:8]}@sagedawn.local"})
+    rt = login_resp.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    csrf = login_resp.cookies.get(auth_service.CSRF_COOKIE_NAME)
+    client.cookies.clear()
+
+    logout_resp = client.post(
+        "/api/auth/logout",
+        headers={"X-CSRF-Token": csrf},
+        cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
+    )
     assert logout_resp.status_code == 200
     assert logout_resp.json() == {"ok": True}
+
+    # Refresh cookie revoked after logout
+    assert (
+        client.post(
+            "/api/auth/refresh",
+            headers={"X-CSRF-Token": csrf},
+            cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
+        ).status_code
+        == 401
+    )
+    client.cookies.clear()
 
 
 def test_dev_login_disabled_returns_403(client: TestClient, monkeypatch):
     import app.routers.auth as auth_router
-    import app.services.auth_service as auth_service
+    import app.services.auth_service as auth_service_mod
 
     monkeypatch.setenv("DEV_AUTH_ENABLED", "false")
     monkeypatch.setattr(auth_router, "DEV_AUTH_ENABLED", False, raising=False)
-    monkeypatch.setattr(auth_service, "DEV_AUTH_ENABLED", False, raising=False)
+    monkeypatch.setattr(auth_service_mod, "DEV_AUTH_ENABLED", False, raising=False)
 
     resp = client.post("/api/auth/dev-login", json={"email": "blocked@sagedawn.local"})
     assert resp.status_code == 403
@@ -194,7 +258,7 @@ def test_claim_guest_exam_attempts_on_login_and_explicit_endpoint(client: TestCl
     exam_id = exams[0]["id"]
 
     # 1) Guest starts an attempt, then logs in with X-Client-Session -> auto-claimed
-    session_a = f"guest-auto-{uuid.uuid4()}"
+    session_a = str(uuid.uuid4())
     start_a = client.post(
         f"/api/exams/{exam_id}/attempts",
         headers={"X-Client-Session": session_a},
@@ -215,7 +279,7 @@ def test_claim_guest_exam_attempts_on_login_and_explicit_endpoint(client: TestCl
     assert any(a["attempt_id"] == attempt_a_id for a in my_attempts.json())
 
     # 2) Guest starts a second attempt under session_b, then calls POST /api/exam-attempts/claim
-    session_b = f"guest-explicit-{uuid.uuid4()}"
+    session_b = str(uuid.uuid4())
     start_b = client.post(
         f"/api/exams/{exam_id}/attempts",
         headers={"X-Client-Session": session_b},
@@ -233,3 +297,4 @@ def test_claim_guest_exam_attempts_on_login_and_explicit_endpoint(client: TestCl
     my_attempts_after = client.get("/api/exam-attempts", headers=user_headers)
     assert my_attempts_after.status_code == 200
     assert any(a["attempt_id"] == attempt_b_id for a in my_attempts_after.json())
+    client.cookies.clear()

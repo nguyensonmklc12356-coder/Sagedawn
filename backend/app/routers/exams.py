@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
@@ -29,16 +29,20 @@ from ..schemas import (
     ExamSubmitOut,
     ExamSummaryOut,
 )
+from ..security import enforce_rate_limit
 from ..services.auth_service import (
     claim_guest_attempts,
     get_client_session_id,
     get_current_user,
     get_optional_user,
+    resolve_claim_session_id,
 )
 from ..services.exam_grader import grade_exam, grade_question
 from .lessons import normalize_vn
 
 router = APIRouter(prefix="/api", tags=["exams"])
+
+TIMED_MOCK_GRACE_SECONDS = 60
 
 
 def _normalize_mode(raw: Optional[str]) -> Literal["timed_mock", "instant_practice"]:
@@ -66,14 +70,45 @@ def _assert_attempt_access(
     user: Optional[User],
     client_session_id: Optional[str],
 ) -> None:
+    is_admin = user is not None and user.role == "admin"
     if attempt.user_id is not None:
-        if user is None or attempt.user_id != user.id:
+        if user is None or (attempt.user_id != user.id and not is_admin):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Không có quyền truy cập bài làm này")
         return
 
     if attempt.client_session_id is not None:
-        if client_session_id != attempt.client_session_id:
+        if client_session_id != attempt.client_session_id and not is_admin:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Không có quyền truy cập bài làm này")
+        return
+
+    # Fail closed on orphan attempts (neither user_id nor client_session_id)
+    if not is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Không có quyền truy cập bài làm này")
+
+
+def _compute_server_elapsed(attempt: ExamAttempt, now: Optional[datetime] = None) -> int:
+    ref_now = now or datetime.utcnow()
+    started = attempt.started_at or ref_now
+    return max(0, int((ref_now - started).total_seconds()))
+
+
+def _filter_exam_answers(raw_answers: Optional[dict], valid_qids: set[str]) -> dict:
+    if not isinstance(raw_answers, dict):
+        return {}
+    return {str(k): v for k, v in raw_answers.items() if str(k) in valid_qids}
+
+
+def _filter_flagged_ids(raw_flagged: Optional[List[str]], valid_qids: set[str]) -> List[str]:
+    if not isinstance(raw_flagged, list):
+        return []
+    out: List[str] = []
+    seen: set[str] = set()
+    for item in raw_flagged:
+        sid = str(item)
+        if sid in valid_qids and sid not in seen:
+            out.append(sid)
+            seen.add(sid)
+    return out
 
 
 def _exam_to_summary(
@@ -162,12 +197,17 @@ def _get_exam_stats_map(
 
 def _build_start_out(attempt: ExamAttempt, exam: Exam, attempt_count: int = 0, best_score: Optional[float] = None) -> ExamAttemptStartOut:
     total_sec = max(0, int(exam.duration_minutes) * 60)
-    spent = max(0, int(attempt.time_spent_seconds or 0))
+    mode = _normalize_mode(attempt.mode)
+    if mode == "timed_mock":
+        server_elapsed = _compute_server_elapsed(attempt)
+        spent = max(int(attempt.time_spent_seconds or 0), server_elapsed)
+    else:
+        spent = max(0, int(attempt.time_spent_seconds or 0))
     remaining = max(0, total_sec - spent)
     return ExamAttemptStartOut(
         attempt_id=attempt.id,
         exam_id=exam.id,
-        mode=_normalize_mode(attempt.mode),
+        mode=mode,
         status="in_progress",
         started_at=attempt.started_at,
         updated_at=attempt.updated_at,
@@ -215,7 +255,7 @@ def list_exams(
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
     exam_type: Optional[str] = Query(default=None),
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
@@ -236,7 +276,7 @@ def list_exams(
 
     if q and q.strip():
         norm_q = normalize_vn(q)
-        tokens = [tok for tok in norm_q.split(" ") if tok]
+        tokens = [tok for tok in norm_q.split(" ") if tok][:12]
         if tokens:
             filtered: List[Exam] = []
             for ex in exams:
@@ -381,6 +421,12 @@ def start_or_resume_exam_attempt(
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
+    if user is None and not client_session_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cần đăng nhập hoặc cung cấp X-Client-Session hợp lệ để bắt đầu bài thi.",
+        )
+
     exam = (
         db.query(Exam)
         .options(joinedload(Exam.questions))
@@ -438,12 +484,15 @@ def start_or_resume_exam_attempt(
 
 @router.post("/exam-attempts/claim", response_model=ExamAttemptClaimOut)
 def claim_exam_attempts(
+    request: Request,
     payload: Optional[ExamAttemptClaimIn] = Body(default=None),
     current_user: User = Depends(get_current_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
-    cid = (payload.client_session_id if payload and payload.client_session_id else None) or client_session_id
+    enforce_rate_limit(request, "claim_guest", max_requests=15, window_seconds=60, subject_key=current_user.id)
+    body_cid = payload.client_session_id if payload else None
+    cid = resolve_claim_session_id(client_session_id, body_cid)
     claimed = claim_guest_attempts(db, current_user.id, cid)
     return ExamAttemptClaimOut(claimed_count=claimed)
 
@@ -465,10 +514,34 @@ def save_exam_attempt_draft(
     if attempt.status == "submitted":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Bài thi đã nộp, không thể lưu nháp")
 
+    exam = (
+        db.query(Exam)
+        .options(joinedload(Exam.questions))
+        .filter(Exam.id == attempt.exam_id)
+        .first()
+    )
+    if not exam:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy đề thi")
+
     now = datetime.utcnow()
-    attempt.answers_json = dict(payload.answers)
-    attempt.flagged_ids_json = list(payload.flagged_ids)
-    attempt.time_spent_seconds = max(0, int(payload.time_spent_seconds))
+    server_elapsed = _compute_server_elapsed(attempt, now)
+    if attempt.mode == "timed_mock":
+        max_allowed = max(0, int(exam.duration_minutes) * 60) + TIMED_MOCK_GRACE_SECONDS
+        if server_elapsed > max_allowed:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Bài thi đã hết thời gian làm bài. Vui lòng nộp bài.",
+            )
+
+    valid_qids = {q.id for q in (exam.questions or [])}
+    attempt.answers_json = _filter_exam_answers(payload.answers, valid_qids)
+    attempt.flagged_ids_json = _filter_flagged_ids(payload.flagged_ids, valid_qids)
+    # Enforce monotonic time_spent_seconds bounded by server wall clock for timed_mock
+    prev_spent = max(0, int(attempt.time_spent_seconds or 0))
+    req_spent = max(0, int(payload.time_spent_seconds))
+    attempt.time_spent_seconds = (
+        max(prev_spent, server_elapsed) if attempt.mode == "timed_mock" else max(prev_spent, req_spent)
+    )
     attempt.updated_at = now
     db.commit()
     db.refresh(attempt)
@@ -565,16 +638,26 @@ def submit_exam_attempt(
         graded = grade_exam(questions, attempt.answers_json, exam.total_points)
         return _build_submit_out(attempt, exam, graded["breakdown"])
 
+    now = datetime.utcnow()
+    server_elapsed = _compute_server_elapsed(attempt, now)
+    max_duration = max(0, int(exam.duration_minutes) * 60)
+    within_deadline = (attempt.mode != "timed_mock") or (server_elapsed <= max_duration + TIMED_MOCK_GRACE_SECONDS)
+    valid_qids = {q.id for q in questions}
+
     if payload is not None:
-        if payload.answers is not None:
-            attempt.answers_json = dict(payload.answers)
-        if payload.flagged_ids is not None:
-            attempt.flagged_ids_json = list(payload.flagged_ids)
-        if payload.time_spent_seconds is not None:
-            attempt.time_spent_seconds = max(0, int(payload.time_spent_seconds))
+        if within_deadline:
+            if payload.answers is not None:
+                attempt.answers_json = _filter_exam_answers(payload.answers, valid_qids)
+            if payload.flagged_ids is not None:
+                attempt.flagged_ids_json = _filter_flagged_ids(payload.flagged_ids, valid_qids)
+        if attempt.mode == "timed_mock":
+            attempt.time_spent_seconds = max(int(attempt.time_spent_seconds or 0), min(server_elapsed, max_duration + TIMED_MOCK_GRACE_SECONDS))
+        elif payload.time_spent_seconds is not None:
+            attempt.time_spent_seconds = max(int(attempt.time_spent_seconds or 0), int(payload.time_spent_seconds))
+    elif attempt.mode == "timed_mock":
+        attempt.time_spent_seconds = max(int(attempt.time_spent_seconds or 0), min(server_elapsed, max_duration + TIMED_MOCK_GRACE_SECONDS))
 
     graded = grade_exam(questions, attempt.answers_json, exam.total_points)
-    now = datetime.utcnow()
     attempt.status = "submitted"
     attempt.score = graded["score"]
     attempt.max_score = float(exam.total_points)

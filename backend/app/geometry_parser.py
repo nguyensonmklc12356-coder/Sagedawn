@@ -1,4 +1,6 @@
+import ast
 import json
+import logging
 import math
 import os
 import re
@@ -16,6 +18,8 @@ from .schemas import (
     GeometrySectionOut,
     GeometryVertexOut,
 )
+
+logger = logging.getLogger("sagedawn.geometry")
 
 try:
     from google import genai
@@ -73,6 +77,11 @@ class GeometryExtractionSpec(BaseModel):
 # Helpers for SymPy Expressions & Normalization
 # ---------------------------------------------------------------------------
 _A = sp.Symbol("a", positive=True)
+_MAX_EXPR_LEN = 64
+_MAX_AST_NODES = 40
+_MAX_CONST_ABS = 1_000_000.0
+_MAX_POW_BASE_ABS = 1_000.0
+_MAX_POW_EXP_ABS = 4.0
 
 
 def _strip_accents(text: str) -> str:
@@ -80,24 +89,109 @@ def _strip_accents(text: str) -> str:
     return "".join(c for c in nfkd if not unicodedata.combining(c)).replace("đ", "d").replace("Đ", "D")
 
 
+def _contains_pow(node: ast.AST) -> bool:
+    return any(isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow) for sub in ast.walk(node))
+
+
+def _eval_ast_to_sympy(node: ast.AST) -> sp.Expr:
+    if isinstance(node, ast.Expression):
+        return _eval_ast_to_sympy(node.body)
+
+    if isinstance(node, ast.Constant):
+        val = node.value
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise ValueError("Chỉ chấp nhận hằng số thực")
+        fval = float(val)
+        if not math.isfinite(fval) or abs(fval) > _MAX_CONST_ABS:
+            raise ValueError("Giá trị số vượt quá giới hạn an toàn")
+        if isinstance(val, int):
+            return sp.Integer(val)
+        return sp.Rational(str(val))
+
+    if isinstance(node, ast.Name):
+        if node.id == "a":
+            return _A
+        if node.id == "pi":
+            return sp.pi
+        raise ValueError(f"Biến không được phép: {node.id}")
+
+    if isinstance(node, ast.UnaryOp):
+        if isinstance(node.op, ast.UAdd):
+            return _eval_ast_to_sympy(node.operand)
+        if isinstance(node.op, ast.USub):
+            return -_eval_ast_to_sympy(node.operand)
+        raise ValueError("Toán tử một ngôi không được phép")
+
+    if isinstance(node, ast.BinOp):
+        if isinstance(node.op, ast.Pow):
+            if _contains_pow(node.left) or _contains_pow(node.right):
+                raise ValueError("Không cho phép lũy thừa lồng nhau")
+            exp_expr = _eval_ast_to_sympy(node.right)
+            if exp_expr.free_symbols:
+                raise ValueError("Số mũ phải là hằng số")
+            exp_num = float(sp.N(exp_expr))
+            if not math.isfinite(exp_num) or abs(exp_num) > _MAX_POW_EXP_ABS:
+                raise ValueError("Số mũ vượt quá giới hạn an toàn")
+            base_expr = _eval_ast_to_sympy(node.left)
+            if not base_expr.free_symbols:
+                base_num = float(sp.N(base_expr))
+                if not math.isfinite(base_num) or abs(base_num) > _MAX_POW_BASE_ABS:
+                    raise ValueError("Cơ số lũy thừa vượt quá giới hạn an toàn")
+            return base_expr ** exp_expr
+
+        left = _eval_ast_to_sympy(node.left)
+        right = _eval_ast_to_sympy(node.right)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Div):
+            if right == 0:
+                raise ValueError("Không thể chia cho 0")
+            return left / right
+        raise ValueError("Toán tử không được phép")
+
+    if isinstance(node, ast.Call):
+        if not isinstance(node.func, ast.Name) or node.func.id != "sqrt":
+            raise ValueError("Chỉ cho phép hàm sqrt")
+        if node.keywords or len(node.args) != 1:
+            raise ValueError("Hàm sqrt chỉ nhận đúng 1 đối số")
+        inner = _eval_ast_to_sympy(node.args[0])
+        return sp.sqrt(inner)
+
+    raise ValueError("Cấu trúc biểu thức không được phép")
+
+
 def _parse_math_expr(expr_str: str) -> sp.Expr:
-    """Safely convert strings like 'a*sqrt(2)', '2a', 'a√3/2', '3' into SymPy expression in terms of _A."""
-    if not expr_str:
+    """Safely parse strings like 'a*sqrt(2)', '2a', 'a√3/2', '3' into a SymPy expression via strict AST allowlist."""
+    if not expr_str or not expr_str.strip():
         return _A * sp.sqrt(2)
-    s = expr_str.strip().replace("√", "sqrt")
+    raw = expr_str.strip()
+    if len(raw) > _MAX_EXPR_LEN or "_" in raw:
+        raise ValueError("Biểu thức toán học không hợp lệ")
+    s = raw.replace("√", "sqrt")
     s = re.sub(r"sqrt\s*(\d+)", r"sqrt(\1)", s)
     s = re.sub(r"(\d)\s*([a-zA-Z(])", r"\1*\2", s)
     s = re.sub(r"([a-zA-Z])\s*(sqrt)", r"\1*\2", s)
     s = s.replace("^", "**")
+    if len(s) > _MAX_EXPR_LEN * 2 or "_" in s:
+        raise ValueError("Biểu thức toán học không hợp lệ")
+
     try:
-        parsed = sp.sympify(s, locals={"a": _A, "sqrt": sp.sqrt, "pi": sp.pi})
-        # If numeric only, multiply by _A if small educational constant wasn't explicit?
-        # Keep pure numeric if user typed numeric like "4", or scale with _A if "a" present
-        if parsed.free_symbols:
-            return sp.simplify(parsed)
-        return sp.simplify(parsed * _A) if parsed != 0 else sp.Integer(1) * _A
-    except Exception:
-        return _A * sp.sqrt(2)
+        tree = ast.parse(s, mode="eval")
+    except SyntaxError as exc:
+        raise ValueError("Cú pháp biểu thức toán học không hợp lệ") from exc
+
+    node_count = sum(1 for _ in ast.walk(tree))
+    if node_count > _MAX_AST_NODES:
+        raise ValueError("Biểu thức toán học quá phức tạp")
+
+    parsed = _eval_ast_to_sympy(tree)
+    if parsed.free_symbols:
+        return sp.simplify(parsed)
+    return sp.simplify(parsed * _A) if parsed != 0 else sp.Integer(1) * _A
 
 
 def _to_numeric_coords(pt3: sp.Point3D, unit_scale: float = 3.2) -> List[float]:
@@ -416,15 +510,17 @@ def gemini_extract_spec(problem_text: str) -> Optional[GeometryExtractionSpec]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or genai is None or types is None:
         return None
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
     try:
-        client = genai.Client(api_key=api_key)
+        http_options = types.HttpOptions(timeout=15000) if hasattr(types, "HttpOptions") else None
+        client = genai.Client(api_key=api_key, http_options=http_options) if http_options is not None else genai.Client(api_key=api_key)
         prompt = (
             "Phân tích đề bài hình học không gian THPT Việt Nam sau thành JSON đúng schema.\n"
             "Quy ước: giữ biểu thức tham số theo biến `a` (ví dụ `a*sqrt(2)`, `a/2`).\n"
             f"Đề bài: {problem_text}"
         )
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model=model_name,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -435,6 +531,7 @@ def gemini_extract_spec(problem_text: str) -> Optional[GeometryExtractionSpec]:
         data = json.loads(response.text)
         return GeometryExtractionSpec.model_validate(data)
     except Exception:
+        logger.warning("Gemini geometry extraction failed; falling back to regex parser", exc_info=True)
         return None
 
 

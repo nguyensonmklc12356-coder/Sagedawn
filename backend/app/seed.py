@@ -477,11 +477,14 @@ def _seed_core_curriculum(db: Session, force: bool = False) -> None:
 
 
 def _seed_super_admins(db: Session) -> None:
+    admin_emails = sorted(get_admin_emails())
+    if not admin_emails:
+        return
     now = datetime.utcnow()
-    for admin_email in sorted(get_admin_emails()):
+    for admin_email in admin_emails:
         existing = db.query(User).filter(func.lower(User.email) == admin_email).first()
         if existing is None:
-            display_name = "Nguyễn Sơn (Admin)" if admin_email == "nguyensonmklc12356@gmail.com" else admin_email.split("@")[0]
+            display_name = admin_email.split("@")[0]
             db.add(
                 User(
                     id=f"usr-admin-{uuid.uuid4().hex[:8]}",
@@ -491,15 +494,12 @@ def _seed_super_admins(db: Session) -> None:
                     auth_provider="google",
                     is_active=True,
                     onboarding_completed=True,
+                    token_version=0,
                     created_at=now,
                     last_login_at=now,
                 )
             )
-        else:
-            existing.role = "admin"
-            existing.is_active = True
-            existing.banned_at = None
-            existing.ban_reason = None
+        # Never force-unban or silently overwrite existing accounts' moderation status
     db.commit()
 
 

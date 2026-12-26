@@ -218,6 +218,7 @@ class User(Base):
     banned_at = Column(DateTime, nullable=True)
     ban_reason = Column(Text, nullable=True)
     onboarding_completed = Column(Boolean, nullable=False, default=False, server_default=sa_false())
+    token_version = Column(Integer, nullable=False, default=0, server_default="0")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     last_login_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
@@ -425,3 +426,45 @@ class CommunityCollection(Base):
 
     resource = relationship("CommunityResource", back_populates="collections")
     user = relationship("User")
+
+
+class RefreshToken(Base):
+    __tablename__ = "refresh_tokens"
+
+    id = Column(String(64), primary_key=True)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    family_id = Column(String(64), index=True, nullable=False)
+    user_id = Column(
+        String(64),
+        ForeignKey("users.id", name="fk_refresh_tokens_user_id_users", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    expires_at = Column(DateTime, nullable=False)
+    revoked_at = Column(DateTime, nullable=True)
+    replaced_by_id = Column(String(64), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    user = relationship("User")
+
+
+class OAuthReplayToken(Base):
+    __tablename__ = "oauth_replay_tokens"
+
+    token_key = Column(String(128), primary_key=True)
+    kind = Column(String(32), nullable=False)  # state_nonce | exchange_jti
+    expires_at = Column(DateTime, index=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id = Column(String(64), primary_key=True)
+    actor_user_id = Column(String(64), index=True, nullable=True)
+    action = Column(String(64), nullable=False)
+    target_type = Column(String(64), nullable=False)
+    target_id = Column(String(128), nullable=True)
+    summary = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+

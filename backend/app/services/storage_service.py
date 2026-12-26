@@ -14,10 +14,12 @@ from fastapi import HTTPException
 
 from ..database import BASE_DIR
 from ..schemas import StoredFileOut
+from ..security import get_app_env_value, is_localhost_url
 
 logger = logging.getLogger("sagedawn.storage")
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
+MAX_PROFILE_MEDIA_BYTES = 5 * 1024 * 1024  # 5 MB
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".md", ".txt"}
 SUBDIR_RE = re.compile(r"^[a-z0-9_-]+$")
 
@@ -31,6 +33,11 @@ EXT_MIME_FALLBACK: Dict[str, str] = {
     ".txt": "text/plain",
 }
 
+_TEXT_DANGEROUS_SNIFF_RE = re.compile(
+    r"<\s*(?:script|!doctype\s+html|html|svg|iframe|object|embed)\b|javascript\s*:",
+    re.IGNORECASE,
+)
+
 
 def get_upload_dir() -> Path:
     raw = os.getenv("UPLOAD_DIR", (BASE_DIR / "uploads").as_posix())
@@ -41,6 +48,37 @@ def get_upload_dir() -> Path:
     return path
 
 
+def _validate_magic_bytes(data: bytes, ext: str) -> None:
+    """Validate file content matches declared extension; prevents MIME/extension spoofing."""
+    if ext == ".pdf":
+        if not data.startswith(b"%PDF-"):
+            raise HTTPException(status_code=400, detail="Nội dung tệp không phải PDF hợp lệ.")
+    elif ext == ".png":
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise HTTPException(status_code=400, detail="Nội dung tệp không phải ảnh PNG hợp lệ.")
+    elif ext in (".jpg", ".jpeg"):
+        if not data.startswith(b"\xff\xd8\xff"):
+            raise HTTPException(status_code=400, detail="Nội dung tệp không phải ảnh JPEG hợp lệ.")
+    elif ext == ".webp":
+        if len(data) < 12 or not (data.startswith(b"RIFF") and data[8:12] == b"WEBP"):
+            raise HTTPException(status_code=400, detail="Nội dung tệp không phải ảnh WEBP hợp lệ.")
+    elif ext in (".md", ".txt"):
+        if b"\x00" in data:
+            raise HTTPException(status_code=400, detail="Tệp văn bản không được chứa dữ liệu nhị phân.")
+        try:
+            decoded = data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise HTTPException(status_code=400, detail="Tệp văn bản phải sử dụng mã hóa UTF-8.")
+        sample = decoded[:4096]
+        if _TEXT_DANGEROUS_SNIFF_RE.search(sample):
+            raise HTTPException(
+                status_code=400,
+                detail="Tệp văn bản chứa nội dung HTML/script không được phép.",
+            )
+    else:
+        raise HTTPException(status_code=400, detail="Định dạng tệp không được hỗ trợ.")
+
+
 def _get_s3_config() -> Tuple[str, str, str, str, str, str, str]:
     provider = (os.getenv("STORAGE_PROVIDER", "local") or "local").strip().lower()
     endpoint = os.getenv("S3_ENDPOINT_URL", "").strip().rstrip("/")
@@ -49,6 +87,14 @@ def _get_s3_config() -> Tuple[str, str, str, str, str, str, str]:
     access_key = os.getenv("S3_ACCESS_KEY_ID", "").strip()
     secret_key = os.getenv("S3_SECRET_ACCESS_KEY", "").strip()
     public_base = os.getenv("S3_PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if provider in ("s3", "r2") and endpoint:
+        parsed = urlparse(endpoint)
+        is_dev = get_app_env_value() in ("development", "test", "local")
+        if parsed.scheme.lower() != "https" and not (is_dev and is_localhost_url(endpoint)):
+            raise HTTPException(
+                status_code=500,
+                detail="Cấu hình S3_ENDPOINT_URL bắt buộc sử dụng HTTPS.",
+            )
     return provider, endpoint, bucket, region, access_key, secret_key, public_base
 
 
@@ -130,6 +176,7 @@ def save_uploaded_bytes(
     filename: str,
     mime_type: Optional[str] = None,
     subdir: str = "community",
+    max_bytes: int = MAX_UPLOAD_BYTES,
 ) -> StoredFileOut:
     cleaned_subdir = (subdir or "").strip()
     if not SUBDIR_RE.match(cleaned_subdir):
@@ -138,10 +185,12 @@ def save_uploaded_bytes(
             detail="Tên thư mục lưu trữ không hợp lệ (chỉ chấp nhận a-z, 0-9, _ và -)",
         )
 
-    if len(data) > MAX_UPLOAD_BYTES:
+    effective_max = min(max_bytes, MAX_UPLOAD_BYTES)
+    if len(data) > effective_max:
+        mb = max(1, effective_max // (1024 * 1024))
         raise HTTPException(
             status_code=413,
-            detail="Tệp vượt quá giới hạn tối đa 15 MB",
+            detail=f"Tệp vượt quá giới hạn tối đa {mb} MB",
         )
 
     if len(data) == 0:
@@ -158,9 +207,11 @@ def save_uploaded_bytes(
             detail="Định dạng tệp không hợp lệ. Chỉ hỗ trợ PDF, PNG, JPG, JPEG, WEBP, MD, TXT.",
         )
 
-    resolved_mime = (mime_type or "").strip() or EXT_MIME_FALLBACK.get(
-        ext, "application/octet-stream"
-    )
+    _validate_magic_bytes(data, ext)
+
+    # Always derive MIME from allowlisted extension; NEVER trust client Content-Type.
+    _ = mime_type
+    resolved_mime = EXT_MIME_FALLBACK[ext]
     key = f"{cleaned_subdir}/{uuid.uuid4().hex[:12]}{ext}"
 
     provider, endpoint, bucket, region, access_key, secret_key, public_base = (
@@ -210,7 +261,6 @@ def save_uploaded_bytes(
             storage_provider=provider,
         )
 
-    # Local fallback under UPLOAD_DIR
     upload_root = get_upload_dir().resolve()
     dest = (upload_root / key).resolve()
     if not dest.is_relative_to(upload_root):
@@ -234,6 +284,9 @@ def delete_stored_file(file_url: Optional[str]) -> None:
 
     cleaned = file_url.strip()
     if cleaned.startswith("/uploads/"):
+        # Never allow deleting bundled physics diagram assets
+        if cleaned.startswith("/uploads/phys_diag/") or ".." in cleaned or "\\" in cleaned:
+            return
         rel = cleaned[len("/uploads/") :].lstrip("/")
         if not rel:
             return
@@ -259,7 +312,7 @@ def delete_stored_file(file_url: Optional[str]) -> None:
         key = cleaned[len(public_base) + 1 :]
     elif cleaned.startswith(f"{endpoint}/{bucket}/"):
         key = cleaned[len(f"{endpoint}/{bucket}/") :]
-    if not key:
+    if not key or ".." in key or "\\" in key or key.startswith("/"):
         return
 
     target_url = f"{endpoint}/{bucket}/{key}"
