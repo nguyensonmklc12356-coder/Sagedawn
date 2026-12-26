@@ -693,47 +693,69 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
             )}
           </div>
 
-          {sourceFileUrl ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-                <span className="truncate font-semibold">{sourceFileName || "Tệp gốc"}</span>
-                <a
-                  href={resolveMediaUrl(sourceFileUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 font-bold hover:underline shrink-0"
-                >
-                  Mở tab mới
-                </a>
-              </div>
+          {sourceFileUrl ? (() => {
+            const safeSourceUrl = resolveMediaUrl(sourceFileUrl);
+            if (!safeSourceUrl) {
+              return (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800">
+                  Đường dẫn tệp gốc không hợp lệ hoặc không an toàn.
+                </div>
+              );
+            }
+            const isPdfPath = /\.pdf$/i.test(safeSourceUrl.split(/[?#]/)[0]);
+            return (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                  <span className="truncate font-semibold">{sourceFileName || "Tệp gốc"}</span>
+                  <a
+                    href={safeSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 font-bold hover:underline shrink-0"
+                  >
+                    Mở tab mới
+                  </a>
+                </div>
 
-              {isImageSource ? (
-                <div className="overflow-auto max-h-[600px] rounded-2xl border border-slate-200 bg-slate-100 p-2">
-                  <img
-                    src={resolveMediaUrl(sourceFileUrl)}
-                    alt={sourceFileName || "Ảnh đề thi gốc"}
-                    style={{ transform: `scale(${imageZoom})`, transformOrigin: "top left" }}
-                    className="max-w-full rounded-lg transition-transform"
+                {isImageSource ? (
+                  <div className="overflow-auto max-h-[600px] rounded-2xl border border-slate-200 bg-slate-100 p-2">
+                    <img
+                      src={safeSourceUrl}
+                      alt={sourceFileName || "Ảnh đề thi gốc"}
+                      style={{ transform: `scale(${imageZoom})`, transformOrigin: "top left" }}
+                      className="max-w-full rounded-lg transition-transform"
+                    />
+                  </div>
+                ) : isPdfSource && isPdfPath ? (
+                  <iframe
+                    src={safeSourceUrl}
+                    referrerPolicy="no-referrer"
+                    title={sourceFileName || "PDF đề thi gốc"}
+                    className="w-full h-[560px] rounded-2xl border border-slate-200 bg-white"
                   />
-                </div>
-              ) : isPdfSource ? (
-                <iframe
-                  src={resolveMediaUrl(sourceFileUrl)}
-                  title={sourceFileName || "PDF đề thi gốc"}
-                  className="w-full h-[560px] rounded-2xl border border-slate-200 bg-white"
-                />
-              ) : (
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
-                  <p>Tệp đính kèm đã được lưu sẵn sàng cho người học tải về.</p>
-                  {rawText && (
-                    <pre className="whitespace-pre-wrap font-mono text-[11px] bg-white p-3 rounded-xl border border-slate-200 max-h-96 overflow-y-auto">
-                      {rawText}
-                    </pre>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : rawText.trim() ? (
+                ) : (
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
+                    <p>
+                      Tệp đính kèm không được hiển thị trực tiếp để đảm bảo an toàn.{" "}
+                      <a
+                        href={safeSourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-indigo-600 font-bold hover:underline"
+                      >
+                        Tải / mở tệp gốc
+                      </a>
+                    </p>
+                    {rawText && (
+                      <pre className="whitespace-pre-wrap font-mono text-[11px] bg-white p-3 rounded-xl border border-slate-200 max-h-96 overflow-y-auto">
+                        {rawText}
+                      </pre>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })() : rawText.trim() ? (
             <pre className="whitespace-pre-wrap font-mono text-[11px] bg-slate-50 p-3.5 rounded-2xl border border-slate-200 max-h-[560px] overflow-y-auto text-slate-700">
               {rawText}
             </pre>

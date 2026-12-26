@@ -1,6 +1,7 @@
+import math
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class SubjectSummary(BaseModel):
@@ -96,7 +97,7 @@ class SavedSimulationCreateIn(BaseModel):
     sim_type: str = Field(..., min_length=2, max_length=64)
     title: str = Field(..., min_length=2, max_length=255)
     author_role: Literal["teacher", "student"] = "student"
-    description: str = ""
+    description: str = Field(default="", max_length=2000)
     params_json: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -126,9 +127,9 @@ class LessonCreateIn(BaseModel):
     book_series: Literal["KNTT", "CTST", "CD", "ALL"] = "ALL"
     chapter: str = Field(..., min_length=2, max_length=200)
     title: str = Field(..., min_length=3, max_length=255)
-    summary: str = ""
-    sim_type: str = "none"
-    theory_markdown: str = ""
+    summary: str = Field(default="", max_length=2000)
+    sim_type: str = Field(default="none", max_length=64)
+    theory_markdown: str = Field(default="", max_length=200_000)
 
 
 class QuizSubmitIn(BaseModel):
@@ -254,10 +255,14 @@ class UserOut(BaseModel):
 
 class AuthTokenResponse(BaseModel):
     access_token: str
-    refresh_token: str
     token_type: str = "bearer"
     expires_in: int
     user: UserOut
+    csrf_token: Optional[str] = None
+
+
+class LogoutIn(BaseModel):
+    all_devices: bool = False
 
 
 class AuthConfigOut(BaseModel):
@@ -274,14 +279,14 @@ class GoogleTokenIn(BaseModel):
 
 
 class DevLoginIn(BaseModel):
-    email: str = Field(default="student@sagedawn.local", min_length=3, max_length=255)
+    email: str = Field(default="student@sagedawn.local", min_length=5, max_length=255)
     full_name: str = Field(default="Học sinh Sagedawn", min_length=1, max_length=255)
     role: Literal["student", "teacher"] = "student"
     grade: Optional[Literal[10, 11, 12]] = None
 
 
 class RefreshTokenIn(BaseModel):
-    refresh_token: str = Field(..., min_length=10)
+    refresh_token: Optional[str] = None
 
 
 class UserProfilePatchIn(BaseModel):
@@ -372,8 +377,8 @@ class ExamAttemptStartOut(BaseModel):
 
 class ExamDraftSaveIn(BaseModel):
     answers: Dict[str, Any] = Field(default_factory=dict)
-    flagged_ids: List[str] = Field(default_factory=list)
-    time_spent_seconds: int = Field(default=0, ge=0)
+    flagged_ids: List[str] = Field(default_factory=list, max_length=200)
+    time_spent_seconds: int = Field(default=0, ge=0, le=86400)
 
 
 class ExamDraftSaveOut(BaseModel):
@@ -412,8 +417,8 @@ class ExamBreakdownItem(BaseModel):
 
 class ExamSubmitIn(BaseModel):
     answers: Optional[Dict[str, Any]] = None
-    flagged_ids: Optional[List[str]] = None
-    time_spent_seconds: Optional[int] = Field(default=None, ge=0)
+    flagged_ids: Optional[List[str]] = Field(default=None, max_length=200)
+    time_spent_seconds: Optional[int] = Field(default=None, ge=0, le=86400)
 
 
 class ExamSubmitOut(BaseModel):
@@ -513,31 +518,38 @@ class StoredFileOut(BaseModel):
 
 
 class CommunityQuestionDraft(BaseModel):
-    temp_id: str
-    sort_order: int = 1
+    temp_id: str = Field(..., max_length=64)
+    sort_order: int = Field(default=1, ge=0, le=500)
     question_type: Literal["multiple_choice", "true_false", "short_answer"] = "multiple_choice"
     part_number: Literal[1, 2, 3] = 1
-    chapter: str = ""
+    chapter: str = Field(default="", max_length=200)
     difficulty: Literal["easy", "medium", "hard"] = "medium"
-    prompt_markdown: str
+    prompt_markdown: str = Field(..., max_length=10_000)
     options: Optional[Any] = None
     correct_answer: Dict[str, Any]
-    points: float = 0.25
-    explanation_markdown: str = ""
-    lab_lesson_id: Optional[str] = None
-    lab_sim_type: Optional[str] = None
+    points: float = Field(default=0.25, ge=0.0, le=10.0)
+    explanation_markdown: str = Field(default="", max_length=10_000)
+    lab_lesson_id: Optional[str] = Field(default=None, max_length=64)
+    lab_sim_type: Optional[str] = Field(default=None, max_length=64)
     lab_preset_json: Optional[Dict[str, Any]] = None
+
+    @field_validator("points")
+    @classmethod
+    def _validate_finite_points(cls, v: float) -> float:
+        if not math.isfinite(v):
+            raise ValueError("Điểm câu hỏi phải là số hữu hạn")
+        return v
 
 
 class CommunityExamDraft(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
-    description: str = ""
+    description: str = Field(default="", max_length=5_000)
     subject_id: Literal["math", "physics", "chemistry"] = "math"
     grade: Literal[10, 11, 12] = 12
     book_series: Literal["KNTT", "CTST", "CD", "ALL"] = "ALL"
     exam_type: Literal["15m", "midterm", "final", "thptqg"] = "thptqg"
     duration_minutes: int = Field(default=50, ge=5, le=240)
-    questions: List[CommunityQuestionDraft] = Field(default_factory=list)
+    questions: List[CommunityQuestionDraft] = Field(default_factory=list, max_length=150)
 
 
 class ExamExtractOut(BaseModel):
@@ -609,27 +621,27 @@ class CommunityListResponse(BaseModel):
 
 class CommunityPublishIn(BaseModel):
     title: str = Field(..., min_length=2, max_length=255)
-    description: str = ""
+    description: str = Field(default="", max_length=5_000)
     resource_kind: Literal["exam", "question_set", "document", "lab_preset"]
     subject_id: Literal["math", "physics", "chemistry"]
     grade: Literal[10, 11, 12]
     book_series: Literal["KNTT", "CTST", "CD", "ALL"] = "ALL"
-    chapter: str = ""
+    chapter: str = Field(default="", max_length=200)
     difficulty: Literal["easy", "medium", "hard"] = "medium"
-    tags: List[str] = Field(default_factory=list)
-    content_markdown: str = ""
-    attachment_url: Optional[str] = None
-    attachment_name: Optional[str] = None
-    attachment_mime: Optional[str] = None
-    remixed_from_id: Optional[str] = None
-    remixed_from_exam_id: Optional[str] = None
-    linked_simulation_id: Optional[str] = None
+    tags: List[str] = Field(default_factory=list, max_length=30)
+    content_markdown: str = Field(default="", max_length=200_000)
+    attachment_url: Optional[str] = Field(default=None, max_length=512)
+    attachment_name: Optional[str] = Field(default=None, max_length=255)
+    attachment_mime: Optional[str] = Field(default=None, max_length=128)
+    remixed_from_id: Optional[str] = Field(default=None, max_length=64)
+    remixed_from_exam_id: Optional[str] = Field(default=None, max_length=64)
+    linked_simulation_id: Optional[str] = Field(default=None, max_length=64)
     exam_draft: Optional[CommunityExamDraft] = None
 
 
 class CommunityRateIn(BaseModel):
     stars: int = Field(..., ge=1, le=5)
-    review_text: str = ""
+    review_text: str = Field(default="", max_length=4_000)
 
 
 class CommunityCommentIn(BaseModel):
@@ -846,10 +858,10 @@ class AdminLessonUpdateIn(BaseModel):
     book_series: Optional[Literal["KNTT", "CTST", "CD", "ALL"]] = None
     chapter: Optional[str] = Field(default=None, min_length=1, max_length=200)
     title: Optional[str] = Field(default=None, min_length=2, max_length=255)
-    summary: Optional[str] = None
+    summary: Optional[str] = Field(default=None, max_length=2000)
     sim_type: Optional[str] = Field(default=None, max_length=64)
     has_lab: Optional[bool] = None
-    theory_markdown: Optional[str] = None
+    theory_markdown: Optional[str] = Field(default=None, max_length=200_000)
     sort_order: Optional[int] = None
 
 
@@ -872,7 +884,7 @@ class AdminExamItemOut(BaseModel):
 
 class AdminExamUpdateIn(BaseModel):
     title: Optional[str] = Field(default=None, min_length=2, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(default=None, max_length=5000)
     subject_id: Optional[Literal["math", "physics", "chemistry"]] = None
     grade: Optional[Literal[10, 11, 12]] = None
     exam_type: Optional[Literal["15m", "midterm", "final", "thptqg"]] = None
@@ -903,7 +915,7 @@ class AdminCommunityResourceItemOut(BaseModel):
 
 class AdminCommunityResourceUpdateIn(BaseModel):
     title: Optional[str] = Field(default=None, min_length=2, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(default=None, max_length=5000)
     subject_id: Optional[Literal["math", "physics", "chemistry"]] = None
     grade: Optional[Literal[10, 11, 12]] = None
     difficulty: Optional[Literal["easy", "medium", "hard"]] = None

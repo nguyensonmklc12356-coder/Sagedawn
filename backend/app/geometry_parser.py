@@ -1,9 +1,11 @@
+import ast
 import json
+import logging
 import math
 import os
 import re
 import unicodedata
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from typing import Dict, List, Literal, Optional, Tuple
 
 import sympy as sp
 from pydantic import BaseModel, Field
@@ -16,6 +18,8 @@ from .schemas import (
     GeometrySectionOut,
     GeometryVertexOut,
 )
+
+logger = logging.getLogger("sagedawn.geometry")
 
 try:
     from google import genai
@@ -73,6 +77,15 @@ class GeometryExtractionSpec(BaseModel):
 # Helpers for SymPy Expressions & Normalization
 # ---------------------------------------------------------------------------
 _A = sp.Symbol("a", positive=True)
+_MAX_EXPR_LEN = 64
+_MAX_AST_NODES = 40
+_MAX_CONST_ABS = 1_000_000.0
+_MAX_RESULT_ABS = 1e12
+_MAX_POW_BASE_ABS = 1_000.0
+_MAX_POW_EXP_ABS = 4.0
+_MAX_POW_COUNT = 2
+_MAX_SYM_OPS = 16
+_FORBIDDEN_SYMPY_ATOMS = (sp.zoo, sp.oo, -sp.oo, sp.nan, sp.I)
 
 
 def _strip_accents(text: str) -> str:
@@ -80,24 +93,154 @@ def _strip_accents(text: str) -> str:
     return "".join(c for c in nfkd if not unicodedata.combining(c)).replace("đ", "d").replace("Đ", "D")
 
 
+def _contains_pow(node: ast.AST) -> bool:
+    return any(isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow) for sub in ast.walk(node))
+
+
+def _assert_real_finite_bounded(expr: sp.Expr, *, max_abs: float = _MAX_RESULT_ABS) -> float:
+    if expr.has(*_FORBIDDEN_SYMPY_ATOMS):
+        raise ValueError("Biểu thức cho kết quả không hợp lệ (vô cực hoặc số phức)")
+    sample_val = sp.N(expr.subs(_A, 1))
+    if sample_val.has(*_FORBIDDEN_SYMPY_ATOMS):
+        raise ValueError("Biểu thức cho kết quả không hợp lệ (vô cực hoặc số phức)")
+    re_part, im_part = sample_val.as_real_imag()
+    try:
+        re_f = float(re_part)
+        im_f = float(im_part)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Biểu thức không đánh giá được về số thực") from exc
+    if not math.isfinite(re_f) or not math.isfinite(im_f) or abs(im_f) > 1e-12:
+        raise ValueError("Biểu thức tạo kết quả phức hoặc không hữu hạn")
+    if abs(re_f) > max_abs:
+        raise ValueError("Giá trị biểu thức vượt quá giới hạn an toàn")
+    return re_f
+
+
+def _eval_ast_to_sympy(node: ast.AST) -> sp.Expr:
+    if isinstance(node, ast.Expression):
+        return _eval_ast_to_sympy(node.body)
+
+    if isinstance(node, ast.Constant):
+        val = node.value
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise ValueError("Chỉ chấp nhận hằng số thực")
+        fval = float(val)
+        if not math.isfinite(fval) or abs(fval) > _MAX_CONST_ABS:
+            raise ValueError("Giá trị số vượt quá giới hạn an toàn")
+        if isinstance(val, int):
+            return sp.Integer(val)
+        return sp.Rational(str(val))
+
+    if isinstance(node, ast.Name):
+        if node.id == "a":
+            return _A
+        if node.id == "pi":
+            return sp.pi
+        raise ValueError(f"Biến không được phép: {node.id}")
+
+    if isinstance(node, ast.UnaryOp):
+        if isinstance(node.op, ast.UAdd):
+            return _eval_ast_to_sympy(node.operand)
+        if isinstance(node.op, ast.USub):
+            return -_eval_ast_to_sympy(node.operand)
+        raise ValueError("Toán tử một ngôi không được phép")
+
+    if isinstance(node, ast.BinOp):
+        if isinstance(node.op, ast.Pow):
+            if _contains_pow(node.left) or _contains_pow(node.right):
+                raise ValueError("Không cho phép lũy thừa lồng nhau")
+            exp_expr = _eval_ast_to_sympy(node.right)
+            if exp_expr.free_symbols:
+                raise ValueError("Số mũ phải là hằng số")
+            exp_num = _assert_real_finite_bounded(exp_expr, max_abs=_MAX_POW_EXP_ABS)
+            base_expr = _eval_ast_to_sympy(node.left)
+            base_num = _assert_real_finite_bounded(base_expr, max_abs=_MAX_POW_BASE_ABS)
+            if base_num == 0.0 and exp_num < 0:
+                raise ValueError("Không thể lũy thừa 0 với số mũ âm")
+            if base_num < 0 and not float(exp_num).is_integer():
+                raise ValueError("Không hỗ trợ lũy thừa số âm với số mũ không nguyên")
+            if isinstance(node.left, ast.BinOp) and isinstance(node.left.op, (ast.Add, ast.Sub)) and abs(exp_num) > 2:
+                raise ValueError("Lũy thừa tổng vượt quá bậc an toàn")
+            result = base_expr ** exp_expr
+            _assert_real_finite_bounded(result)
+            return result
+
+        left = _eval_ast_to_sympy(node.left)
+        right = _eval_ast_to_sympy(node.right)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            result = left * right
+            _assert_real_finite_bounded(result)
+            return result
+        if isinstance(node.op, ast.Div):
+            if right == 0 or _assert_real_finite_bounded(right) == 0.0:
+                raise ValueError("Không thể chia cho 0")
+            result = left / right
+            _assert_real_finite_bounded(result)
+            return result
+        raise ValueError("Toán tử không được phép")
+
+    if isinstance(node, ast.Call):
+        if not isinstance(node.func, ast.Name) or node.func.id != "sqrt":
+            raise ValueError("Chỉ cho phép hàm sqrt")
+        if node.keywords or len(node.args) != 1:
+            raise ValueError("Hàm sqrt chỉ nhận đúng 1 đối số")
+        inner = _eval_ast_to_sympy(node.args[0])
+        inner_num = _assert_real_finite_bounded(inner)
+        if inner_num < 0:
+            raise ValueError("Không hỗ trợ căn bậc hai của số âm")
+        result = sp.sqrt(inner)
+        _assert_real_finite_bounded(result)
+        return result
+
+    raise ValueError("Cấu trúc biểu thức không được phép")
+
+
 def _parse_math_expr(expr_str: str) -> sp.Expr:
-    """Safely convert strings like 'a*sqrt(2)', '2a', 'a√3/2', '3' into SymPy expression in terms of _A."""
-    if not expr_str:
+    """Safely parse strings like 'a*sqrt(2)', '2a', 'a√3/2', '3' into a SymPy expression via strict AST allowlist."""
+    if not expr_str or not expr_str.strip():
         return _A * sp.sqrt(2)
-    s = expr_str.strip().replace("√", "sqrt")
+    raw = expr_str.strip()
+    if len(raw) > _MAX_EXPR_LEN or "_" in raw:
+        raise ValueError("Biểu thức toán học không hợp lệ")
+    s = raw.replace("√", "sqrt")
     s = re.sub(r"sqrt\s*(\d+)", r"sqrt(\1)", s)
     s = re.sub(r"(\d)\s*([a-zA-Z(])", r"\1*\2", s)
     s = re.sub(r"([a-zA-Z])\s*(sqrt)", r"\1*\2", s)
     s = s.replace("^", "**")
+    if len(s) > _MAX_EXPR_LEN * 2 or "_" in s:
+        raise ValueError("Biểu thức toán học không hợp lệ")
+
     try:
-        parsed = sp.sympify(s, locals={"a": _A, "sqrt": sp.sqrt, "pi": sp.pi})
-        # If numeric only, multiply by _A if small educational constant wasn't explicit?
-        # Keep pure numeric if user typed numeric like "4", or scale with _A if "a" present
-        if parsed.free_symbols:
-            return sp.simplify(parsed)
-        return sp.simplify(parsed * _A) if parsed != 0 else sp.Integer(1) * _A
-    except Exception:
-        return _A * sp.sqrt(2)
+        tree = ast.parse(s, mode="eval")
+    except SyntaxError as exc:
+        raise ValueError("Cú pháp biểu thức toán học không hợp lệ") from exc
+
+    node_count = 0
+    pow_count = 0
+    for sub in ast.walk(tree):
+        node_count += 1
+        if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow):
+            pow_count += 1
+    if node_count > _MAX_AST_NODES or pow_count > _MAX_POW_COUNT:
+        raise ValueError("Biểu thức toán học quá phức tạp")
+
+    parsed = _eval_ast_to_sympy(tree)
+    _assert_real_finite_bounded(parsed)
+    if sp.count_ops(parsed) > _MAX_SYM_OPS:
+        raise ValueError("Biểu thức toán học quá phức tạp")
+    if parsed.is_polynomial(_A) and sp.Poly(parsed, _A).degree() > 2:
+        raise ValueError("Bậc đa thức vượt quá giới hạn an toàn")
+
+    if parsed.free_symbols:
+        simplified = sp.simplify(parsed)
+    else:
+        simplified = sp.simplify(parsed * _A) if parsed != 0 else sp.Integer(1) * _A
+    _assert_real_finite_bounded(simplified)
+    return simplified
 
 
 def _to_numeric_coords(pt3: sp.Point3D, unit_scale: float = 3.2) -> List[float]:
@@ -105,6 +248,8 @@ def _to_numeric_coords(pt3: sp.Point3D, unit_scale: float = 3.2) -> List[float]:
     sx = float(sp.N(pt3.x.subs(_A, unit_scale)))
     sy = float(sp.N(pt3.z.subs(_A, unit_scale)))  # SymPy z -> Three.js y (up)
     sz = float(sp.N(pt3.y.subs(_A, unit_scale)))  # SymPy y -> Three.js z (depth)
+    if not (math.isfinite(sx) and math.isfinite(sy) and math.isfinite(sz)):
+        raise ValueError("Tọa độ 3D không hữu hạn")
     return [round(sx, 4), round(sy, 4), round(sz, 4)]
 
 
@@ -416,15 +561,17 @@ def gemini_extract_spec(problem_text: str) -> Optional[GeometryExtractionSpec]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or genai is None or types is None:
         return None
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
     try:
-        client = genai.Client(api_key=api_key)
+        http_options = types.HttpOptions(timeout=15000) if hasattr(types, "HttpOptions") else None
+        client = genai.Client(api_key=api_key, http_options=http_options) if http_options is not None else genai.Client(api_key=api_key)
         prompt = (
             "Phân tích đề bài hình học không gian THPT Việt Nam sau thành JSON đúng schema.\n"
             "Quy ước: giữ biểu thức tham số theo biến `a` (ví dụ `a*sqrt(2)`, `a/2`).\n"
             f"Đề bài: {problem_text}"
         )
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model=model_name,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -435,6 +582,7 @@ def gemini_extract_spec(problem_text: str) -> Optional[GeometryExtractionSpec]:
         data = json.loads(response.text)
         return GeometryExtractionSpec.model_validate(data)
     except Exception:
+        logger.warning("Gemini geometry extraction failed; falling back to regex parser", exc_info=True)
         return None
 
 
@@ -673,7 +821,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
                         if not any(l == lbl for l, _ in intersections):
                             intersections.append((lbl, ex_pt))
                         return
-                for lbl, ex_pt in intersections:
+                for _lbl, ex_pt in intersections:
                     if float(sp.N(pt_cand.distance(ex_pt).subs(_A, 1))) < 1e-5:
                         return
                 new_lbl = next_labels.pop(0) if next_labels else f"X{len(intersections)+1}"
@@ -730,7 +878,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
                 if not sp.Point3D.are_collinear(*pl_pts):
                     plane = sp.Plane(*pl_pts)
                     dist_sym = sp.simplify(plane.distance(p0))
-                    dist_num = float(sp.N(dist_sym.subs(_A, 1)))
+                    dist_num = _assert_real_finite_bounded(dist_sym)
                     pl_lbl = f"({''.join(target.plane_points)})"
                     metrics_out.append(
                         GeometryMetricOut(
@@ -752,7 +900,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
         elif len(bv) == 4:
             area_sym = sp.Triangle(pts[bv[0]], pts[bv[1]], pts[bv[2]]).area + sp.Triangle(pts[bv[0]], pts[bv[2]], pts[bv[3]]).area
         vol_sym = sp.simplify(sp.Rational(1, 3) * area_sym * h_val)
-        vol_num = float(sp.N(vol_sym.subs(_A, 1)))
+        vol_num = _assert_real_finite_bounded(vol_sym)
         metrics_out.append(GeometryMetricOut(label="Thể tích V", symbolic=sp.latex(vol_sym), numeric=round(vol_num, 4)))
         steps_latex.append(f"Thể tích khối chóp: $V = \\frac{{1}}{{3}} S_{{\\text{{đáy}}}} \\cdot h = {sp.latex(vol_sym)}$.")
     else:
@@ -762,7 +910,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
             else sp.Triangle(pts[bv[0]], pts[bv[1]], pts[bv[2]]).area + sp.Triangle(pts[bv[0]], pts[bv[2]], pts[bv[3]]).area
         )
         vol_sym = sp.simplify(area_sym * h_val)
-        vol_num = float(sp.N(vol_sym.subs(_A, 1)))
+        vol_num = _assert_real_finite_bounded(vol_sym)
         metrics_out.append(GeometryMetricOut(label="Thể tích V", symbolic=sp.latex(vol_sym), numeric=round(vol_num, 4)))
         steps_latex.append(f"Thể tích khối lăng trụ: $V = S_{{\\text{{đáy}}}} \\cdot h = {sp.latex(vol_sym)}$.")
 

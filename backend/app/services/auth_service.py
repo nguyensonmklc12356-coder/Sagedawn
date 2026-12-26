@@ -1,18 +1,20 @@
 import hashlib
+import hmac
 import logging
 import os
-import threading
+import secrets
 import time
 import uuid
-from datetime import datetime
-from typing import Any, Dict, Optional
+from datetime import timedelta
+from typing import Any, Dict, Optional, Tuple
 
 import httpx
 import jwt
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, Response, status
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -21,27 +23,51 @@ from ..models import (
     CommunityResource,
     ExamAttempt,
     LessonResource,
+    OAuthReplayToken,
     QuizAttempt,
+    RefreshToken,
     SavedSimulation,
     User,
     UserLessonProgress,
 )
 from ..schemas import AuthTokenResponse, ClaimGuestDataOut, UserOut, UserProfilePatchIn
+from ..utils.time import utc_now
+from ..security import (
+    extract_cookie_values,
+    get_app_env_value,
+    get_cors_origins,
+    is_valid_email,
+    normalize_origin,
+    validate_safe_http_url,
+    validate_safe_profile_url,
+    validate_uuid_session_id,
+)
 
 logger = logging.getLogger("sagedawn.auth")
 
 DEFAULT_JWT_SECRET = "dev-insecure-secret-change-in-production"
 _warned_default_secret = False
 
-DEFAULT_SUPER_ADMIN_EMAILS = ("nguyensonmklc12356@gmail.com",)
+ALLOWED_JWT_ALGORITHMS = frozenset({"HS256"})
+JWT_ISSUER = "sagedawn-api"
+JWT_AUDIENCE = "sagedawn-web"
+
+REFRESH_COOKIE_NAME = "sagedawn_refresh"
+CSRF_COOKIE_NAME = "sd_csrf"
+OAUTH_STATE_COOKIE_NAME = "sagedawn_oauth_state"
+
+DEV_ALLOWED_ENVS = frozenset({"development", "test", "local"})
+PROD_LIKE_ENVS = frozenset({"production", "prod", "staging"})
+_OAUTH_REPLAY_TTL_SECONDS = 600
 
 
 def get_admin_emails() -> set[str]:
-    emails = {e.strip().lower() for e in DEFAULT_SUPER_ADMIN_EMAILS if e.strip()}
+    """Read bootstrap admin emails strictly from ADMIN_EMAILS env var (no hardcoded personal email)."""
+    emails: set[str] = set()
     raw = os.getenv("ADMIN_EMAILS", "")
     for item in raw.split(","):
         cleaned = item.strip().lower()
-        if cleaned:
+        if cleaned and is_valid_email(cleaned):
             emails.add(cleaned)
     return emails
 
@@ -51,53 +77,64 @@ def is_super_admin_email(email: Optional[str]) -> bool:
         return False
     return email.strip().lower() in get_admin_emails()
 
-_OAUTH_CACHE_LOCK = threading.Lock()
-_CONSUMED_OAUTH_NONCES: Dict[str, float] = {}
-_CONSUMED_OAUTH_EXCHANGE_JTIS: Dict[str, float] = {}
-_OAUTH_CACHE_TTL_SECONDS = 600.0
-_OAUTH_CACHE_MAX_ENTRIES = 10000
-
 
 def get_app_env() -> str:
-    raw = os.getenv("APP_ENV")
-    if raw is None or not raw.strip():
-        raw = os.getenv("ENVIRONMENT", "development")
-    return raw.strip().lower() or "development"
+    return get_app_env_value()
 
 
 def get_jwt_secret() -> str:
     global _warned_default_secret
-    secret = os.getenv("JWT_SECRET_KEY", "").strip() or DEFAULT_JWT_SECRET
-    if secret == DEFAULT_JWT_SECRET:
-        if get_app_env() == "production":
+    raw_secret = os.getenv("JWT_SECRET_KEY", "").strip()
+    env = get_app_env()
+    if env in PROD_LIKE_ENVS:
+        if not raw_secret or raw_secret == DEFAULT_JWT_SECRET or len(raw_secret) < 32:
             raise RuntimeError(
-                "JWT_SECRET_KEY must be set to a strong non-default secret when APP_ENV=production."
+                f"JWT_SECRET_KEY must be set to a strong non-default secret (>= 32 characters) when APP_ENV={env}."
             )
-        if not _warned_default_secret:
-            logger.warning(
-                "Using default dev JWT_SECRET_KEY. Set JWT_SECRET_KEY in environment before deploying to production."
-            )
-            _warned_default_secret = True
+        return raw_secret
+
+    secret = raw_secret or DEFAULT_JWT_SECRET
+    if secret == DEFAULT_JWT_SECRET and not _warned_default_secret:
+        logger.warning(
+            "Using default dev JWT_SECRET_KEY. Set JWT_SECRET_KEY in environment before deploying to production."
+        )
+        _warned_default_secret = True
     return secret
 
 
+def get_jwt_algorithm() -> str:
+    alg = (os.getenv("JWT_ALGORITHM", "HS256") or "HS256").strip().upper()
+    if alg not in ALLOWED_JWT_ALGORITHMS:
+        raise RuntimeError(f"Unsupported JWT_ALGORITHM '{alg}'. Allowed: {sorted(ALLOWED_JWT_ALGORITHMS)}")
+    return alg
+
+
 def validate_production_security() -> None:
-    if get_app_env() == "production":
+    get_jwt_algorithm()
+    env = get_app_env()
+    if env in PROD_LIKE_ENVS:
         get_jwt_secret()
+        get_cors_origins()
+        try:
+            validate_safe_http_url(get_frontend_url(), https_only=False)
+        except HTTPException as exc:
+            raise RuntimeError(
+                f"FRONTEND_URL must be a valid http(s) origin URL when APP_ENV={env}: {exc.detail}"
+            ) from None
+        if get_cookie_samesite() == "none" and not get_cookie_secure():
+            raise RuntimeError(
+                f"COOKIE_SAMESITE=none requires COOKIE_SECURE=true when APP_ENV={env}."
+            )
         raw_dev = (os.getenv("DEV_AUTH_ENABLED") or "").strip().lower()
         if raw_dev in ("true", "1", "yes", "on"):
-            logger.warning("DEV_AUTH_ENABLED is forced to false in APP_ENV=production")
-
-
-def get_jwt_algorithm() -> str:
-    return os.getenv("JWT_ALGORITHM", "HS256").strip() or "HS256"
+            logger.warning("DEV_AUTH_ENABLED is forced to false in APP_ENV=%s", env)
 
 
 def get_access_token_expire_minutes() -> int:
     try:
-        return max(1, int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")))
+        return max(1, int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15")))
     except ValueError:
-        return 30
+        return 15
 
 
 def get_refresh_token_expire_days() -> int:
@@ -126,17 +163,156 @@ def get_google_redirect_uri() -> str:
     )
 
 
+def get_cookie_samesite() -> str:
+    val = (os.getenv("COOKIE_SAMESITE", "lax") or "lax").strip().lower()
+    if val not in ("lax", "strict", "none"):
+        return "lax"
+    return val
+
+
+def get_cookie_secure() -> bool:
+    raw = os.getenv("COOKIE_SECURE")
+    if raw is None or not raw.strip():
+        return get_app_env() in PROD_LIKE_ENVS or get_cookie_samesite() == "none"
+    return raw.strip().lower() in ("true", "1", "yes", "on")
+
+
+def get_cookie_domain() -> Optional[str]:
+    val = os.getenv("COOKIE_DOMAIN", "").strip()
+    return val or None
+
+
 def is_google_oauth_enabled() -> bool:
     return bool(get_google_client_id() and get_google_client_secret())
 
 
 def is_dev_auth_enabled() -> bool:
-    if get_app_env() == "production":
+    """Fail-closed: True ONLY in explicit dev/test/local env AND when DEV_AUTH_ENABLED == 'true'."""
+    if get_app_env() not in DEV_ALLOWED_ENVS:
         return False
-    raw = os.getenv("DEV_AUTH_ENABLED")
-    if raw is None or not raw.strip():
-        return True
-    return raw.strip().lower() in ("true", "1", "yes", "on")
+    raw = (os.getenv("DEV_AUTH_ENABLED") or "").strip().lower()
+    return raw == "true"
+
+
+# ---------------------------------------------------------------------------
+# Cookies & CSRF
+# ---------------------------------------------------------------------------
+def _cookie_common_kwargs() -> Dict[str, Any]:
+    kwargs: Dict[str, Any] = {
+        "samesite": get_cookie_samesite(),
+        "secure": get_cookie_secure(),
+    }
+    domain = get_cookie_domain()
+    if domain:
+        kwargs["domain"] = domain
+    return kwargs
+
+
+def set_auth_cookies(response: Response, raw_refresh_token: str, csrf_token: str) -> None:
+    max_age = get_refresh_token_expire_days() * 86400
+    common = _cookie_common_kwargs()
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=raw_refresh_token,
+        max_age=max_age,
+        httponly=True,
+        path="/api/auth",
+        **common,
+    )
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=csrf_token,
+        max_age=max_age,
+        httponly=False,
+        path="/",
+        **common,
+    )
+
+
+def clear_auth_cookies(response: Response) -> None:
+    common = _cookie_common_kwargs()
+    response.delete_cookie(key=REFRESH_COOKIE_NAME, path="/api/auth", httponly=True, **common)
+    response.delete_cookie(key=CSRF_COOKIE_NAME, path="/", httponly=False, **common)
+
+
+def set_oauth_state_cookie(response: Response, nonce: str) -> None:
+    common = _cookie_common_kwargs()
+    # Use samesite='lax' on OAuth redirect callback cookie so cross-site top-level GET returns it
+    common["samesite"] = "lax"
+    response.set_cookie(
+        key=OAUTH_STATE_COOKIE_NAME,
+        value=nonce,
+        max_age=300,
+        httponly=True,
+        path="/api/auth",
+        **common,
+    )
+
+
+def clear_oauth_state_cookie(response: Response) -> None:
+    common = _cookie_common_kwargs()
+    common["samesite"] = "lax"
+    response.delete_cookie(key=OAUTH_STATE_COOKIE_NAME, path="/api/auth", httponly=True, **common)
+
+
+def enforce_csrf_and_origin(request: Request) -> None:
+    """Validate Origin/Referer against CORS_ORIGINS whenever present, and enforce CSRF double-submit when refresh cookie is sent."""
+    allowed_origins = set(get_cors_origins())
+    origin_hdr = request.headers.get("origin")
+    referer_hdr = request.headers.get("referer")
+
+    if origin_hdr:
+        norm_origin = normalize_origin(origin_hdr)
+        if not norm_origin or norm_origin not in allowed_origins:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Nguồn gốc yêu cầu (Origin) không được phép.",
+            )
+    elif referer_hdr:
+        norm_ref = normalize_origin(referer_hdr)
+        if not norm_ref or norm_ref not in allowed_origins:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Nguồn gốc yêu cầu (Referer) không được phép.",
+            )
+
+    refresh_values = extract_cookie_values(request, REFRESH_COOKIE_NAME)
+    csrf_values = extract_cookie_values(request, CSRF_COOKIE_NAME)
+    if len(refresh_values) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Phát hiện cookie phiên trùng lặp không hợp lệ.",
+        )
+    has_refresh_cookie = bool(refresh_values and refresh_values[0])
+    if has_refresh_cookie:
+        if len(csrf_values) != 1:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Thiếu hoặc trùng lặp mã bảo vệ CSRF.",
+            )
+        csrf_cookie = csrf_values[0].strip()
+        csrf_header = (request.headers.get("x-csrf-token") or "").strip()
+        if (
+            not csrf_cookie
+            or not csrf_header
+            or not hmac.compare_digest(csrf_header.encode("utf-8"), csrf_cookie.encode("utf-8"))
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Thiếu hoặc sai mã bảo vệ CSRF.",
+            )
+    elif len(csrf_values) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Phát hiện cookie CSRF trùng lặp không hợp lệ.",
+        )
+
+
+# ---------------------------------------------------------------------------
+# JWT Creation & Validation (Strict HS256 Allowlist + iss/aud/jti/ver)
+# ---------------------------------------------------------------------------
+def _hash_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
 def create_access_token(user: User) -> str:
@@ -147,18 +323,10 @@ def create_access_token(user: User) -> str:
         "email": user.email,
         "role": user.role,
         "type": "access",
-        "iat": now,
-        "exp": now + ttl,
-    }
-    return jwt.encode(payload, get_jwt_secret(), algorithm=get_jwt_algorithm())
-
-
-def create_refresh_token(user: User) -> str:
-    now = int(time.time())
-    ttl = get_refresh_token_expire_days() * 86400
-    payload = {
-        "sub": user.id,
-        "type": "refresh",
+        "jti": uuid.uuid4().hex,
+        "iss": JWT_ISSUER,
+        "aud": JWT_AUDIENCE,
+        "ver": int(getattr(user, "token_version", 0) or 0),
         "iat": now,
         "exp": now + ttl,
     }
@@ -169,7 +337,10 @@ def create_oauth_state_token() -> str:
     now = int(time.time())
     payload = {
         "type": "oauth_state",
-        "nonce": uuid.uuid4().hex,
+        "nonce": secrets.token_urlsafe(24),
+        "jti": uuid.uuid4().hex,
+        "iss": JWT_ISSUER,
+        "aud": JWT_AUDIENCE,
         "iat": now,
         "exp": now + 300,
     }
@@ -182,78 +353,270 @@ def create_oauth_exchange_code(user: User) -> str:
         "sub": user.id,
         "type": "oauth_exchange",
         "jti": uuid.uuid4().hex,
+        "iss": JWT_ISSUER,
+        "aud": JWT_AUDIENCE,
         "iat": now,
         "exp": now + 120,
     }
     return jwt.encode(payload, get_jwt_secret(), algorithm=get_jwt_algorithm())
 
 
-def _consume_replay_key(cache: Dict[str, float], key: str, error_detail: str) -> None:
-    now = time.time()
-    with _OAUTH_CACHE_LOCK:
-        expired = [k for k, exp_ts in cache.items() if exp_ts <= now]
-        for k in expired:
-            cache.pop(k, None)
-        if key in cache:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=error_detail,
-            )
-        while len(cache) >= _OAUTH_CACHE_MAX_ENTRIES:
-            oldest_key = next(iter(cache))
-            cache.pop(oldest_key, None)
-        cache[key] = now + _OAUTH_CACHE_TTL_SECONDS
-
-
-def consume_oauth_nonce(nonce: Optional[str]) -> None:
-    cleaned = (nonce or "").strip()
-    if not cleaned:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="OAuth state thiếu nonce hợp lệ",
-        )
-    _consume_replay_key(
-        _CONSUMED_OAUTH_NONCES,
-        cleaned,
-        "OAuth state đã được sử dụng hoặc hết hạn",
-    )
-
-
-def consume_oauth_exchange_jti(jti: Optional[str], raw_token: str = "") -> None:
-    cleaned = (jti or "").strip()
-    if not cleaned and raw_token:
-        cleaned = f"tok:{hashlib.sha256(raw_token.encode('utf-8')).hexdigest()}"
-    if not cleaned:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Mã trao đổi OAuth thiếu jti hợp lệ",
-        )
-    _consume_replay_key(
-        _CONSUMED_OAUTH_EXCHANGE_JTIS,
-        cleaned,
-        "Mã trao đổi OAuth đã được sử dụng",
-    )
-
-
 def decode_token(token: str, expected_type: str) -> Dict[str, Any]:
+    required_claims = ["exp", "iat", "iss", "aud"]
+    if expected_type in ("access", "oauth_exchange"):
+        required_claims.append("sub")
     try:
-        payload = jwt.decode(token, get_jwt_secret(), algorithms=[get_jwt_algorithm()])
+        payload = jwt.decode(
+            token,
+            get_jwt_secret(),
+            algorithms=list(ALLOWED_JWT_ALGORITHMS),
+            issuer=JWT_ISSUER,
+            audience=JWT_AUDIENCE,
+            options={"require": required_claims},
+        )
     except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token đã hết hạn")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token đã hết hạn") from None
     except jwt.PyJWTError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token không hợp lệ")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token không hợp lệ") from None
 
     if payload.get("type") != expected_type:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Loại token không hợp lệ")
     return payload
 
 
-def user_to_out(user: User) -> UserOut:
-    role = (
-        "admin"
-        if is_super_admin_email(user.email)
-        else (user.role if user.role in ("student", "teacher", "admin") else "student")
+# ---------------------------------------------------------------------------
+# DB-backed OAuth Replay Protection
+# ---------------------------------------------------------------------------
+def _consume_oauth_replay_key(db: Session, token_key: str, kind: str, error_detail: str) -> None:
+    now = utc_now()
+    # Prune expired rows cleanly
+    db.query(OAuthReplayToken).filter(OAuthReplayToken.expires_at <= now).delete(synchronize_session=False)
+    db.commit()
+
+    record = OAuthReplayToken(
+        token_key=token_key,
+        kind=kind,
+        expires_at=now + timedelta(seconds=_OAUTH_REPLAY_TTL_SECONDS),
+        created_at=now,
     )
+    db.add(record)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error_detail) from None
+
+
+def consume_oauth_nonce(db: Session, nonce: Optional[str]) -> None:
+    cleaned = (nonce or "").strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="OAuth state thiếu nonce hợp lệ",
+        )
+    digest = _hash_token(f"nonce:{cleaned}")
+    _consume_oauth_replay_key(
+        db,
+        f"state:{digest}",
+        "state_nonce",
+        "OAuth state đã được sử dụng hoặc hết hạn",
+    )
+
+
+def consume_oauth_exchange_jti(db: Session, jti: Optional[str], raw_token: str = "") -> None:
+    cleaned = (jti or "").strip()
+    if not cleaned and raw_token:
+        cleaned = _hash_token(raw_token)
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Mã trao đổi OAuth thiếu jti hợp lệ",
+        )
+    digest = _hash_token(f"jti:{cleaned}")
+    _consume_oauth_replay_key(
+        db,
+        f"jti:{digest}",
+        "exchange_jti",
+        "Mã trao đổi OAuth đã được sử dụng",
+    )
+
+
+# ---------------------------------------------------------------------------
+# DB-backed Opaque Refresh Token Lifecycle (Rotation + Reuse Detection)
+# ---------------------------------------------------------------------------
+def issue_refresh_session(
+    db: Session,
+    user: User,
+    *,
+    family_id: Optional[str] = None,
+) -> Tuple[str, str]:
+    now = utc_now()
+    raw_refresh = secrets.token_urlsafe(48)
+    csrf_token = secrets.token_urlsafe(32)
+    row = RefreshToken(
+        id=f"rt-{uuid.uuid4().hex[:16]}",
+        token_hash=_hash_token(raw_refresh),
+        family_id=family_id or f"fam-{uuid.uuid4().hex[:16]}",
+        user_id=user.id,
+        expires_at=now + timedelta(days=get_refresh_token_expire_days()),
+        revoked_at=None,
+        replaced_by_id=None,
+        created_at=now,
+    )
+    db.add(row)
+    db.commit()
+    return raw_refresh, csrf_token
+
+
+def rotate_refresh_session(db: Session, raw_refresh: str) -> Tuple[User, str, str]:
+    token_hash = _hash_token(raw_refresh)
+    row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token không hợp lệ hoặc đã hết hạn",
+        )
+
+    now = utc_now()
+    if row.revoked_at is not None:
+        # Reuse of a rotated/revoked token -> revoke entire token family immediately!
+        db.query(RefreshToken).filter(
+            RefreshToken.family_id == row.family_id,
+            RefreshToken.revoked_at.is_(None),
+        ).update({"revoked_at": now}, synchronize_session=False)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Phiên đăng nhập đã bị thu hồi do phát hiện sử dụng lại token",
+        )
+
+    if row.expires_at <= now:
+        row.revoked_at = now
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token đã hết hạn",
+        )
+
+    user = db.query(User).filter(User.id == row.user_id).first()
+    if user is None:
+        db.query(RefreshToken).filter(
+            RefreshToken.family_id == row.family_id,
+            RefreshToken.revoked_at.is_(None),
+        ).update({"revoked_at": now}, synchronize_session=False)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Tài khoản không tồn tại",
+        )
+
+    if not user.is_active:
+        revoke_all_user_sessions(db, user, bump_token_version=False)
+        raise _banned_exception(user)
+
+    new_raw = secrets.token_urlsafe(48)
+    new_csrf = secrets.token_urlsafe(32)
+    new_id = f"rt-{uuid.uuid4().hex[:16]}"
+    new_row = RefreshToken(
+        id=new_id,
+        token_hash=_hash_token(new_raw),
+        family_id=row.family_id,
+        user_id=user.id,
+        expires_at=now + timedelta(days=get_refresh_token_expire_days()),
+        revoked_at=None,
+        replaced_by_id=None,
+        created_at=now,
+    )
+
+    # Atomic conditional update prevents concurrent double-rotation
+    updated = (
+        db.query(RefreshToken)
+        .filter(RefreshToken.id == row.id, RefreshToken.revoked_at.is_(None))
+        .update({"revoked_at": now, "replaced_by_id": new_id}, synchronize_session=False)
+    )
+    if updated != 1:
+        db.rollback()
+        db.query(RefreshToken).filter(
+            RefreshToken.family_id == row.family_id,
+            RefreshToken.revoked_at.is_(None),
+        ).update({"revoked_at": now}, synchronize_session=False)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Phiên đăng nhập đã được làm mới ở nơi khác hoặc bị thu hồi",
+        )
+
+    db.add(new_row)
+    db.commit()
+    db.refresh(user)
+    return user, new_raw, new_csrf
+
+
+def revoke_refresh_token_family(db: Session, raw_refresh: Optional[str]) -> None:
+    if not raw_refresh:
+        return
+    token_hash = _hash_token(raw_refresh)
+    row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+    if row is None:
+        return
+    now = utc_now()
+    db.query(RefreshToken).filter(
+        RefreshToken.family_id == row.family_id,
+        RefreshToken.revoked_at.is_(None),
+    ).update({"revoked_at": now}, synchronize_session=False)
+    db.commit()
+
+
+def revoke_all_user_sessions(
+    db: Session,
+    user: User,
+    *,
+    bump_token_version: bool = True,
+    commit: bool = True,
+) -> None:
+    now = utc_now()
+    if bump_token_version:
+        user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
+    db.query(RefreshToken).filter(
+        RefreshToken.user_id == user.id,
+        RefreshToken.revoked_at.is_(None),
+    ).update({"revoked_at": now}, synchronize_session=False)
+    if commit:
+        db.commit()
+
+
+def resolve_user_from_refresh_cookie(db: Session, raw_refresh: Optional[str]) -> Optional[User]:
+    """Return the user owning an active (unrevoked, unexpired) refresh cookie without rotating it."""
+    if not raw_refresh:
+        return None
+    token_hash = _hash_token(raw_refresh)
+    row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+    if row is None or row.revoked_at is not None:
+        return None
+    if row.expires_at <= utc_now():
+        return None
+    return db.query(User).filter(User.id == row.user_id).first()
+
+
+def _banned_exception(user: User) -> HTTPException:
+    reason = getattr(user, "ban_reason", None)
+    detail = (
+        f"Tài khoản đã bị khóa bởi quản trị viên. Lý do: {reason}"
+        if reason
+        else "Tài khoản đã bị khóa (Ban) bởi quản trị viên."
+    )
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=detail,
+        headers={"X-Error-Code": "account_banned"},
+    )
+
+
+# ---------------------------------------------------------------------------
+# User Serialization, Upsert & Profile Update
+# ---------------------------------------------------------------------------
+def user_to_out(user: User) -> UserOut:
+    role = user.role if user.role in ("student", "teacher", "admin") else "student"
     provider = user.auth_provider if user.auth_provider in ("google", "dev") else "google"
     return UserOut(
         id=user.id,
@@ -275,13 +638,23 @@ def user_to_out(user: User) -> UserOut:
     )
 
 
-def build_auth_token_response(user: User) -> AuthTokenResponse:
+def build_auth_token_response(
+    db: Session,
+    user: User,
+    response: Response,
+    *,
+    raw_refresh: Optional[str] = None,
+    csrf_token: Optional[str] = None,
+) -> AuthTokenResponse:
+    if raw_refresh is None or csrf_token is None:
+        raw_refresh, csrf_token = issue_refresh_session(db, user)
+    set_auth_cookies(response, raw_refresh, csrf_token)
     return AuthTokenResponse(
         access_token=create_access_token(user),
-        refresh_token=create_refresh_token(user),
         token_type="bearer",
         expires_in=get_access_token_expire_minutes() * 60,
         user=user_to_out(user),
+        csrf_token=csrf_token,
     )
 
 
@@ -293,23 +666,29 @@ def upsert_user(
     auth_provider: str,
     google_sub: Optional[str] = None,
     avatar_url: Optional[str] = None,
-    role: Optional[str] = None,
     grade: Optional[int] = None,
     update_explicit_fields: bool = False,
     onboarding_completed: Optional[bool] = None,
 ) -> User:
     norm_email = email.strip().lower()
-    user: Optional[User] = None
+    if not is_valid_email(norm_email):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Địa chỉ email không hợp lệ",
+        )
 
+    user: Optional[User] = None
     if google_sub:
         user = db.query(User).filter(User.google_sub == google_sub).first()
     if user is None:
         user = db.query(User).filter(func.lower(User.email) == norm_email).first()
 
-    is_super = is_super_admin_email(norm_email)
-    now = datetime.utcnow()
+    is_bootstrap_admin = auth_provider == "google" and is_super_admin_email(norm_email)
+    now = utc_now()
+
     if user is None:
-        resolved_role = "admin" if is_super else (role if role in ("student", "teacher", "admin") else "student")
+        # Dev login NEVER grants admin or teacher roles from client input / ADMIN_EMAILS.
+        resolved_role = "admin" if is_bootstrap_admin else "student"
         user = User(
             id=f"usr-{uuid.uuid4().hex[:12]}",
             email=norm_email,
@@ -320,20 +699,24 @@ def upsert_user(
             grade=grade,
             auth_provider=auth_provider,
             is_active=True,
-            onboarding_completed=True if is_super else (bool(onboarding_completed) if onboarding_completed is not None else False),
+            onboarding_completed=(
+                True
+                if is_bootstrap_admin
+                else (bool(onboarding_completed) if onboarding_completed is not None else False)
+            ),
+            token_version=0,
             created_at=now,
             last_login_at=now,
         )
         db.add(user)
     else:
-        if not is_super and not user.is_active:
-            reason = getattr(user, "ban_reason", None)
-            detail = (
-                f"Tài khoản đã bị khóa bởi quản trị viên. Lý do: {reason}"
-                if reason
-                else "Tài khoản đã bị khóa (Ban) bởi quản trị viên."
+        if not user.is_active:
+            raise _banned_exception(user)
+        if auth_provider == "dev" and user.role == "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không thể dùng Dev Login cho tài khoản Quản trị viên.",
             )
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
         user.last_login_at = now
         if google_sub and not user.google_sub:
             user.google_sub = google_sub
@@ -346,15 +729,8 @@ def upsert_user(
         elif update_explicit_fields:
             if full_name:
                 user.full_name = full_name.strip()
-            if role in ("student", "teacher") and not is_super and user.role != "admin":
-                user.role = role
             if grade in (10, 11, 12):
                 user.grade = grade
-        if is_super:
-            user.role = "admin"
-            user.is_active = True
-            user.banned_at = None
-            user.ban_reason = None
         if onboarding_completed is True and not user.onboarding_completed:
             user.onboarding_completed = True
 
@@ -369,11 +745,18 @@ def update_user_profile(
     payload: UserProfilePatchIn,
 ) -> UserOut:
     fields = payload.model_fields_set
+    if "role" in fields and payload.role is not None:
+        if payload.role != current_user.role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không được phép tự thay đổi vai trò tài khoản.",
+            )
+
     if "full_name" in fields and payload.full_name is not None:
         cleaned_name = payload.full_name.strip()
         if not cleaned_name:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Họ tên không được để trống",
             )
         current_user.full_name = cleaned_name
@@ -383,17 +766,10 @@ def update_user_profile(
         current_user.school = payload.school.strip() if payload.school else None
     if "province" in fields:
         current_user.province = payload.province.strip() if payload.province else None
-    if (
-        "role" in fields
-        and payload.role in ("student", "teacher")
-        and current_user.role != "admin"
-        and not is_super_admin_email(current_user.email)
-    ):
-        current_user.role = payload.role
     if "avatar_url" in fields:
-        current_user.avatar_url = payload.avatar_url.strip() if payload.avatar_url else None
+        current_user.avatar_url = validate_safe_profile_url(payload.avatar_url)
     if "banner_url" in fields:
-        current_user.banner_url = payload.banner_url.strip() if payload.banner_url else None
+        current_user.banner_url = validate_safe_profile_url(payload.banner_url)
     if "bio" in fields:
         current_user.bio = payload.bio.strip() if payload.bio else None
     if "onboarding_completed" in fields and payload.onboarding_completed is not None:
@@ -404,16 +780,18 @@ def update_user_profile(
     return user_to_out(current_user)
 
 
+# ---------------------------------------------------------------------------
+# Guest Data Claiming
+# ---------------------------------------------------------------------------
 def claim_guest_data(
     db: Session,
     user_id: str,
     client_session_id: Optional[str],
 ) -> ClaimGuestDataOut:
-    cid = (client_session_id or "").strip()[:64]
+    cid = validate_uuid_session_id(client_session_id, allow_empty=True)
     if not cid:
         return ClaimGuestDataOut()
 
-    # 1. user_lesson_progress (merge conflicts cleanly)
     guest_progress = (
         db.query(UserLessonProgress)
         .filter(
@@ -452,7 +830,6 @@ def claim_guest_data(
                 existing_user_progress[gp.lesson_id] = gp
             claimed_lesson_progress += 1
 
-    # 2. quiz_attempts
     guest_quizzes = (
         db.query(QuizAttempt)
         .filter(
@@ -466,7 +843,6 @@ def claim_guest_data(
         qa.client_session_id = None
     claimed_quiz_attempts = len(guest_quizzes)
 
-    # 3. lesson_resources (never touch is_system=True)
     guest_resources = (
         db.query(LessonResource)
         .filter(
@@ -481,7 +857,6 @@ def claim_guest_data(
         lr.client_session_id = None
     claimed_lesson_resources = len(guest_resources)
 
-    # 4. saved_simulations (never touch is_system=True)
     guest_sims = (
         db.query(SavedSimulation)
         .filter(
@@ -496,7 +871,6 @@ def claim_guest_data(
         sim.client_session_id = None
     claimed_saved_simulations = len(guest_sims)
 
-    # 5. exam_attempts
     guest_exams = (
         db.query(ExamAttempt)
         .filter(
@@ -510,7 +884,6 @@ def claim_guest_data(
         att.client_session_id = None
     claimed_exam_attempts = len(guest_exams)
 
-    # 6. community_collections (deduplicate against existing user bookmarks)
     guest_collections = (
         db.query(CommunityCollection)
         .filter(
@@ -569,6 +942,17 @@ def claim_guest_attempts(db: Session, user_id: str, client_session_id: Optional[
     return claim_guest_data(db, user_id, client_session_id).claimed_exam_attempts
 
 
+# ---------------------------------------------------------------------------
+# Google OAuth Verification (Strict email_verified)
+# ---------------------------------------------------------------------------
+def _is_email_verified(value: Any) -> bool:
+    if value is True:
+        return True
+    if isinstance(value, str) and value.strip().lower() == "true":
+        return True
+    return False
+
+
 def verify_google_id_token(token_str: str) -> Dict[str, Any]:
     client_id = get_google_client_id()
     if not client_id:
@@ -582,16 +966,22 @@ def verify_google_id_token(token_str: str) -> Dict[str, Any]:
             google_requests.Request(),
             audience=client_id,
         )
-    except Exception as exc:
+    except Exception:
+        logger.warning("Google ID token verification failed", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Google ID token không hợp lệ: {exc}",
-        )
+            detail="Google ID token không hợp lệ hoặc đã hết hạn",
+        ) from None
 
     if not id_info.get("email"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Không lấy được email từ Google token",
+        )
+    if not _is_email_verified(id_info.get("email_verified")):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email Google chưa được xác minh",
         )
     return id_info
 
@@ -648,18 +1038,23 @@ def exchange_google_code(code: str) -> Dict[str, Any]:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Tài khoản Google không cung cấp email",
             )
+        if not _is_email_verified(info.get("email_verified")):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Email Google chưa được xác minh",
+            )
         return info
 
 
+# ---------------------------------------------------------------------------
+# Request Dependencies
+# ---------------------------------------------------------------------------
 def get_client_session_id(
     x_client_session: Optional[str] = Header(default=None, alias="X-Client-Session"),
     x_client_session_id: Optional[str] = Header(default=None, alias="X-Client-Session-Id"),
 ) -> Optional[str]:
     raw = x_client_session if (x_client_session and x_client_session.strip()) else x_client_session_id
-    if not raw:
-        return None
-    cleaned = raw.strip()
-    return cleaned[:64] if cleaned else None
+    return validate_uuid_session_id(raw, allow_empty=True)
 
 
 def _extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
@@ -670,6 +1065,13 @@ def _extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
         return None
     tok = parts[1].strip()
     return tok or None
+
+
+def _is_valid_token_version(payload: Dict[str, Any], user: User) -> bool:
+    token_ver = payload.get("ver")
+    if not isinstance(token_ver, int) or isinstance(token_ver, bool):
+        return False
+    return token_ver == int(getattr(user, "token_version", 0) or 0)
 
 
 def get_current_user(
@@ -690,19 +1092,17 @@ def get_current_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tài khoản không tồn tại")
-    if not user.is_active and not is_super_admin_email(user.email):
-        reason = getattr(user, "ban_reason", None)
-        detail = (
-            f"Tài khoản đã bị khóa bởi quản trị viên. Lý do: {reason}"
-            if reason
-            else "Tài khoản đã bị khóa (Ban) bởi quản trị viên."
-        )
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
+
+    if not _is_valid_token_version(payload, user):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Phiên đăng nhập đã hết hiệu lực")
+
+    if not user.is_active:
+        raise _banned_exception(user)
     return user
 
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
-    if current_user.role != "admin" and not is_super_admin_email(current_user.email):
+    if current_user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Chỉ tài khoản Quản trị viên (Admin) mới có quyền thực hiện thao tác này.",
@@ -724,4 +1124,30 @@ def get_optional_user(
     user_id = payload.get("sub")
     if not user_id:
         return None
-    return db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
+    user = (
+        db.query(User)
+        .filter(User.id == user_id, User.is_active.is_(True))
+        .first()
+    )
+    if not user:
+        return None
+    if not _is_valid_token_version(payload, user):
+        return None
+    return user
+
+
+def resolve_claim_session_id(
+    header_cid: Optional[str],
+    body_cid: Optional[str],
+) -> Optional[str]:
+    """Enforce header match on guest claim endpoints; prevent arbitrary body session hijacking."""
+    norm_header = validate_uuid_session_id(header_cid, allow_empty=True)
+    raw_body = (body_cid or "").strip()
+    if raw_body:
+        norm_body = validate_uuid_session_id(raw_body, allow_empty=False)
+        if not norm_header or not hmac.compare_digest(norm_header, norm_body or ""):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="client_session_id phải khớp với header X-Client-Session.",
+            )
+    return norm_header

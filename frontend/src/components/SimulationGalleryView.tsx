@@ -32,6 +32,8 @@ interface LabCardItem {
   subjectId: SubjectId;
   dimBadge: "3D" | "2D + 3D" | "2D";
   coverImg: string;
+  coverWidth: number;
+  coverHeight: number;
   highlights: string[];
   preset?: Record<string, unknown>;
   sampleLessonId?: string;
@@ -46,7 +48,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "geometry_3d",
     subjectId: "math",
     dimBadge: "3D",
-    coverImg: "/card-math-3d.png",
+    coverImg: "/card-math-3d.webp",
+    coverWidth: 896,
+    coverHeight: 601,
     highlights: ["Three.js 3D", "SymPy Parser", "Thiết diện & Góc"],
     sampleLessonId: "math-11-geometry-3d",
     icon: <Box className="w-4 h-4" />,
@@ -58,7 +62,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "cubic_func",
     subjectId: "math",
     dimBadge: "2D",
-    coverImg: "/card-math-glow.png",
+    coverImg: "/card-math-glow.webp",
+    coverWidth: 768,
+    coverHeight: 768,
     highlights: ["Đạo hàm f'(x)", "Cực trị", "Kéo tiếp tuyến"],
     icon: <Compass className="w-4 h-4" />,
   },
@@ -69,7 +75,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "spring_pendulum",
     subjectId: "physics",
     dimBadge: "2D + 3D",
-    coverImg: "/card-physics-lab.png",
+    coverImg: "/card-physics-lab.webp",
+    coverWidth: 896,
+    coverHeight: 601,
     highlights: ["Đường tròn pha", "Đồ thị x-v-a", "Cộng hưởng"],
     preset: { apparatus: "horizontal", viewFocus: "model2d", k: 50, m: 0.4, amplitude: 0.1 },
     sampleLessonId: "phys-11-kntt-bai-01",
@@ -82,7 +90,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "spring_pendulum",
     subjectId: "physics",
     dimBadge: "2D + 3D",
-    coverImg: "/lab-pendulum-thumb.png",
+    coverImg: "/lab-pendulum-thumb.webp",
+    coverWidth: 896,
+    coverHeight: 500,
     highlights: ["Chu kỳ T", "Trọng trường g", "Đồ thị pha"],
     preset: { apparatus: "pendulum", viewFocus: "model2d", pendulumLen: 1.2, pendulumAngleDeg: 12 },
     icon: <Activity className="w-4 h-4" />,
@@ -94,7 +104,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "wave_interference",
     subjectId: "physics",
     dimBadge: "2D + 3D",
-    coverImg: "/card-physics-glow.png",
+    coverImg: "/card-physics-glow.webp",
+    coverWidth: 768,
+    coverHeight: 768,
     highlights: ["2 nguồn sóng", "Cực đại/tiểu", "Sóng dừng"],
     preset: { mode: "water", srcSepCm: 10, waterLambdaCm: 2.4, oppositePhase: false },
     icon: <Waves className="w-4 h-4" />,
@@ -106,7 +118,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "wave_interference",
     subjectId: "physics",
     dimBadge: "2D + 3D",
-    coverImg: "/banner-daylight-physics.png",
+    coverImg: "/banner-daylight-physics.webp",
+    coverWidth: 1376,
+    coverHeight: 637,
     highlights: ["Khoảng vân i", "Phổ ánh sáng", "Vân sáng/tối"],
     preset: { mode: "young", slitAMm: 1.0, screenDM: 2.0, lightNm: 600, screenXMm: 1.2 },
     icon: <Sparkles className="w-4 h-4" />,
@@ -118,7 +132,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "em_wave",
     subjectId: "physics",
     dimBadge: "2D + 3D",
-    coverImg: "/banner-physics-hero.png",
+    coverImg: "/banner-physics-hero.webp",
+    coverWidth: 1376,
+    coverHeight: 584,
     highlights: ["Vector E ⊥ B", "Thang 7 dải sóng", "Xoay 360°"],
     icon: <Radio className="w-4 h-4" />,
   },
@@ -129,7 +145,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "sound_speed",
     subjectId: "physics",
     dimBadge: "2D",
-    coverImg: "/thumb-pendulum-glass.png",
+    coverImg: "/thumb-pendulum-glass.webp",
+    coverWidth: 896,
+    coverHeight: 500,
     highlights: ["Cột khí cộng hưởng", "Phát âm thanh", "Tính v = λf"],
     icon: <Volume2 className="w-4 h-4" />,
   },
@@ -140,7 +158,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "sound_frequency",
     subjectId: "physics",
     dimBadge: "2D",
-    coverImg: "/card-physics-lab.png",
+    coverImg: "/card-physics-lab.webp",
+    coverWidth: 896,
+    coverHeight: 601,
     highlights: ["Oscilloscope", "Đo chu kỳ T", "Âm thoa"],
     icon: <Activity className="w-4 h-4" />,
   },
@@ -151,7 +171,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "electric_field",
     subjectId: "physics",
     dimBadge: "2D + 3D",
-    coverImg: "/card-physics-glow.png",
+    coverImg: "/card-physics-glow.webp",
+    coverWidth: 768,
+    coverHeight: 768,
     highlights: ["Coulomb", "Đường sức 3D", "Tụ điện C"],
     icon: <Zap className="w-4 h-4" />,
   },
@@ -162,7 +184,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "dc_circuit",
     subjectId: "physics",
     dimBadge: "2D + 3D",
-    coverImg: "/card-physics-lab.png",
+    coverImg: "/card-physics-lab.webp",
+    coverWidth: 896,
+    coverHeight: 601,
     highlights: ["Đo E, r Pin", "Electron vi mô", "Khóa K & Ampe kế"],
     icon: <Zap className="w-4 h-4" />,
   },
@@ -173,7 +197,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "projectile_drag",
     subjectId: "physics",
     dimBadge: "2D",
-    coverImg: "/banner-daylight-physics.png",
+    coverImg: "/banner-daylight-physics.webp",
+    coverWidth: 1376,
+    coverHeight: 637,
     highlights: ["Lực cản không khí", "3 hành tinh", "Tầm xa L"],
     icon: <Compass className="w-4 h-4" />,
   },
@@ -184,7 +210,9 @@ const LAB_CATALOG: LabCardItem[] = [
     simType: "acid_base_titration",
     subjectId: "chemistry",
     dimBadge: "2D",
-    coverImg: "/card-chem-lab.png",
+    coverImg: "/card-chem-lab.webp",
+    coverWidth: 896,
+    coverHeight: 601,
     highlights: ["Buret nhỏ giọt", "Đồ thị pH", "Chỉ thị màu"],
     icon: <FlaskConical className="w-4 h-4" />,
   },
@@ -353,7 +381,10 @@ export const SimulationGalleryView: React.FC<SimulationGalleryViewProps> = ({
                 <img
                   src={lab.coverImg}
                   alt={lab.title}
-                  loading="eager"
+                  width={lab.coverWidth}
+                  height={lab.coverHeight}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />

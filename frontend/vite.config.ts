@@ -10,7 +10,9 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       VitePWA({
-        registerType: "autoUpdate",
+        // Use "prompt" so VitePWA does not force clientsClaim:true and hijack open tabs mid-session.
+        // Paired with the vite:preloadError reload guard in src/main.tsx for safe post-deploy recovery.
+        registerType: "prompt",
         manifestFilename: "manifest.json",
         manifest: {
           name: "Sagedawn — Học tập & Mô phỏng 2D/3D THPT",
@@ -39,43 +41,119 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          skipWaiting: true,
-          clientsClaim: true,
+          skipWaiting: false,
+          clientsClaim: false,
           cleanupOutdatedCaches: true,
-          globPatterns: ["**/*.{js,css,html,svg,woff,woff2}", "icons/*.png"],
+          // Keep initial precache lean; diagrams/*.svg are cached lazily at runtime.
+          globPatterns: ["**/*.{js,css,html,woff,woff2}", "icons/*.png"],
+          globIgnores: ["diagrams/**"],
           navigateFallback: "/index.html",
           navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/llms\.txt$/],
           runtimeCaching: [
             {
+              // Only cache unauthenticated same-origin public subject catalog metadata
+              // (never personalized /api/subjects responses or /api/lessons/{id}).
               urlPattern: ({ url, request }) =>
                 request.method === "GET" &&
-                (url.pathname.startsWith("/api/subjects") ||
-                  url.pathname.startsWith("/api/lessons")),
+                url.origin === self.location.origin &&
+                !request.headers.get("authorization") &&
+                !request.headers.get("x-client-session") &&
+                !request.headers.get("x-client-session-id") &&
+                !request.headers.get("cookie") &&
+                url.pathname === "/api/subjects",
               handler: "NetworkFirst",
               options: {
                 cacheName: "sagedawn-theory-api",
                 networkTimeoutSeconds: 4,
                 expiration: {
-                  maxEntries: 120,
-                  maxAgeSeconds: 30 * 24 * 60 * 60,
+                  maxEntries: 30,
+                  maxAgeSeconds: 24 * 60 * 60,
                 },
                 cacheableResponse: {
-                  statuses: [0, 200],
+                  statuses: [200],
                 },
+                plugins: [
+                  {
+                    cacheWillUpdate: async ({ request, response }) => {
+                      if (!response || response.status !== 200) return null;
+                      if (
+                        request.headers.get("authorization") ||
+                        request.headers.get("x-client-session") ||
+                        request.headers.get("x-client-session-id") ||
+                        request.headers.get("cookie")
+                      ) {
+                        return null;
+                      }
+                      const cacheControl = (
+                        response.headers.get("cache-control") || ""
+                      ).toLowerCase();
+                      if (
+                        cacheControl.includes("no-store") ||
+                        cacheControl.includes("private")
+                      ) {
+                        return null;
+                      }
+                      return response;
+                    },
+                  },
+                ],
               },
             },
             {
               urlPattern: ({ url, request }) =>
-                request.method === "GET" && url.pathname.endsWith(".png"),
+                request.method === "GET" &&
+                url.pathname.startsWith("/diagrams/") &&
+                url.pathname.toLowerCase().endsWith(".svg"),
+              handler: "CacheFirst",
+              options: {
+                cacheName: "sagedawn-diagrams",
+                expiration: {
+                  maxEntries: 150,
+                  maxAgeSeconds: 30 * 24 * 60 * 60,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
+              urlPattern: ({ url, request }) => {
+                if (request.method !== "GET") return false;
+                let candidate = url.pathname;
+                for (let pass = 0; pass < 8; pass += 1) {
+                  let decoded: string;
+                  try {
+                    decoded = decodeURIComponent(candidate);
+                  } catch {
+                    return false;
+                  }
+                  if (decoded === candidate) break;
+                  candidate = decoded;
+                  if (pass === 7) return false;
+                }
+                const normalized = candidate.toLowerCase().replace(/^\/+/, "/");
+                const rawLower = url.pathname.toLowerCase().replace(/^\/+/, "/");
+                if (
+                  normalized.startsWith("/api/") ||
+                  normalized === "/api" ||
+                  normalized.startsWith("/uploads/") ||
+                  normalized === "/uploads" ||
+                  rawLower.startsWith("/api/") ||
+                  rawLower.startsWith("/uploads/")
+                ) {
+                  return false;
+                }
+                return /\.(png|webp|avif|jpe?g|svg)$/i.test(normalized);
+              },
               handler: "CacheFirst",
               options: {
                 cacheName: "sagedawn-images",
                 expiration: {
-                  maxEntries: 60,
+                  maxEntries: 120,
                   maxAgeSeconds: 30 * 24 * 60 * 60,
                 },
                 cacheableResponse: {
-                  statuses: [0, 200],
+                  statuses: [200],
                 },
               },
             },

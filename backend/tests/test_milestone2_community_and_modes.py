@@ -123,14 +123,15 @@ def test_lesson_3format_quiz_submit_and_float_best_score(client: TestClient, db_
         sa["id"]: {"text": sa_accepted},  # exact -> 1.0
     }
 
-    sub_resp = client.post(f"/api/lessons/{target['id']}/quiz-submit", json={"answers": answers})
+    guest_h = {"X-Client-Session": str(uuid.uuid4())}
+    sub_resp = client.post(f"/api/lessons/{target['id']}/quiz-submit", headers=guest_h, json={"answers": answers})
     assert sub_resp.status_code == 200
     sub = sub_resp.json()
     assert math.isclose(sub["score"], 2.25, abs_tol=1e-4)
     assert sub["total"] >= 3.0
 
     # best_score on LessonListItem must be float (not truncated to int)
-    refreshed = next(l for l in client.get("/api/lessons").json() if l["id"] == target["id"])
+    refreshed = next(l for l in client.get("/api/lessons", headers=guest_h).json() if l["id"] == target["id"])
     assert refreshed["best_score"] is not None
     assert refreshed["best_score"] >= 2.25
 
@@ -203,7 +204,7 @@ def test_storage_service_validation_local_and_s3_mock(tmp_path, monkeypatch):
         inst.put.return_value = put_resp
         inst.delete.return_value = del_resp
 
-        r2_out = storage_service.save_uploaded_bytes(b"imgdata", "scan.png", "image/png")
+        r2_out = storage_service.save_uploaded_bytes(b"\x89PNG\r\n\x1a\nimgdata", "scan.png", "image/png")
         assert r2_out.storage_provider == "r2"
         assert r2_out.file_url.startswith("https://cdn.sagedawn.vn/community/")
         put_headers = inst.put.call_args.kwargs["headers"]
@@ -435,7 +436,7 @@ def test_community_marketplace_full_lifecycle_and_permissions(client: TestClient
         assert patch_cmt.json()["status"] == "resolved"
 
         # 7. Guest save + claim on login (deduplicated)
-        guest_cid = f"guest-col-{uuid.uuid4().hex[:8]}"
+        guest_cid = str(uuid.uuid4())
         save_guest = client.post(
             f"/api/community/resources/{res_id}/save",
             headers={"X-Client-Session": guest_cid},

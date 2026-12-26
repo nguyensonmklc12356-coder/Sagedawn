@@ -39,6 +39,8 @@ const SUBJECT_META: Record<
     badgeBg: string;
     barColor: string;
     thumbImg: string;
+    thumbWidth: number;
+    thumbHeight: number;
     accentRing: string;
   }
 > = {
@@ -47,7 +49,9 @@ const SUBJECT_META: Record<
     icon: <Atom className="w-6 h-6 text-indigo-600" />,
     badgeBg: "bg-indigo-50 border-indigo-200 text-indigo-700",
     barColor: "bg-gradient-to-r from-[#4F46E5] to-[#38BDF8]",
-    thumbImg: "/card-physics-glow.png",
+    thumbImg: "/card-physics-glow.webp",
+    thumbWidth: 768,
+    thumbHeight: 768,
     accentRing: "ring-2 ring-indigo-500 border-indigo-400",
   },
   math: {
@@ -55,7 +59,9 @@ const SUBJECT_META: Record<
     icon: <Calculator className="w-6 h-6 text-blue-600" />,
     badgeBg: "bg-blue-50 border-blue-200 text-blue-700",
     barColor: "bg-gradient-to-r from-[#2563EB] to-[#38BDF8]",
-    thumbImg: "/card-math-glow.png",
+    thumbImg: "/card-math-glow.webp",
+    thumbWidth: 768,
+    thumbHeight: 768,
     accentRing: "ring-2 ring-blue-500 border-blue-400",
   },
   chemistry: {
@@ -63,7 +69,9 @@ const SUBJECT_META: Record<
     icon: <FlaskConical className="w-6 h-6 text-emerald-600" />,
     badgeBg: "bg-emerald-50 border-emerald-200 text-emerald-700",
     barColor: "bg-gradient-to-r from-[#059669] to-[#38BDF8]",
-    thumbImg: "/card-chem-glow.png",
+    thumbImg: "/card-chem-glow.webp",
+    thumbWidth: 404,
+    thumbHeight: 526,
     accentRing: "ring-2 ring-emerald-500 border-emerald-400",
   },
 };
@@ -223,6 +231,10 @@ export const SubjectView: React.FC<SubjectViewProps> = ({
                     <img
                       src={meta.thumbImg}
                       alt={sub.name}
+                      width={meta.thumbWidth}
+                      height={meta.thumbHeight}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0B1437]/45 via-transparent to-transparent pointer-events-none" />

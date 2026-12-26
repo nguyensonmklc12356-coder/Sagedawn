@@ -71,10 +71,21 @@ def db_session(client: TestClient):
         db.close()
 
 
+@pytest.fixture(autouse=True)
+def _isolate_rate_limits_and_cookies(request):
+    from app.security import reset_rate_limits
+
+    reset_rate_limits()
+    yield
+    if "client" in request.fixturenames:
+        request.getfixturevalue("client").cookies.clear()
+    reset_rate_limits()
+
+
 @pytest.fixture()
 def guest_headers() -> Dict[str, str]:
-    """Unique guest X-Client-Session header per test."""
-    return {"X-Client-Session": f"guest-{uuid.uuid4()}"}
+    """Unique guest X-Client-Session UUID header per test."""
+    return {"X-Client-Session": str(uuid.uuid4())}
 
 
 def dev_login_user(
