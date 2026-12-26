@@ -25,6 +25,7 @@ import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { DashboardOut, LeaderboardEntryOut } from "../types";
 import { safeMediaUrl } from "../utils/safeUrl";
+import { resolvePresetAssetUrl } from "../utils/assetUrls";
 
 interface ProfileViewProps {
   dashboard: DashboardOut | null;
@@ -34,22 +35,30 @@ interface ProfileViewProps {
   onOpenAchievements: () => void;
 }
 
-const PRESET_BANNERS = [
-  { label: "Sagedawn Lab Ngập Nắng", url: "/hero-daylight-home.png" },
-  { label: "Vũ trụ Sagedawn", url: "/sagedawn-hero-bg.png" },
-  { label: "Vật lí Hiện đại", url: "/banner-daylight-physics.png" },
-  { label: "Toán học 3D", url: "/banner-daylight-math.png" },
-  { label: "Hóa học Trực quan", url: "/banner-daylight-chem.png" },
-  { label: "Sóng & Quang học", url: "/banner-physics-hero.png" },
+interface PresetMediaOption {
+  label: string;
+  url: string;
+  thumbUrl: string;
+  thumbWidth: number;
+  thumbHeight: number;
+}
+
+const PRESET_BANNERS: PresetMediaOption[] = [
+  { label: "Sagedawn Lab Ngập Nắng", url: "/hero-daylight-home.webp", thumbUrl: "/hero-daylight-home-thumb.webp", thumbWidth: 320, thumbHeight: 129 },
+  { label: "Vũ trụ Sagedawn", url: "/sagedawn-hero-bg.webp", thumbUrl: "/sagedawn-hero-bg-thumb.webp", thumbWidth: 320, thumbHeight: 179 },
+  { label: "Vật lí Hiện đại", url: "/banner-daylight-physics.webp", thumbUrl: "/banner-daylight-physics-thumb.webp", thumbWidth: 320, thumbHeight: 148 },
+  { label: "Toán học 3D", url: "/banner-daylight-math.webp", thumbUrl: "/banner-daylight-math-thumb.webp", thumbWidth: 320, thumbHeight: 130 },
+  { label: "Hóa học Trực quan", url: "/banner-daylight-chem.webp", thumbUrl: "/banner-daylight-chem-thumb.webp", thumbWidth: 320, thumbHeight: 132 },
+  { label: "Sóng & Quang học", url: "/banner-physics-hero.webp", thumbUrl: "/banner-physics-hero-thumb.webp", thumbWidth: 320, thumbHeight: 136 },
 ];
 
-const PRESET_AVATARS = [
-  { label: "Sóc Sagedawn", url: "/icons/icon-512.png" },
-  { label: "Vật lí Lượng tử", url: "/card-physics-glow.png" },
-  { label: "Toán Hình học 3D", url: "/card-math-3d.png" },
-  { label: "Hóa học Pha lê", url: "/card-chem-glow.png" },
-  { label: "Phòng Lab Vật lí", url: "/card-physics-lab.png" },
-  { label: "Con lắc Thủy tinh", url: "/thumb-pendulum-glass.png" },
+const PRESET_AVATARS: PresetMediaOption[] = [
+  { label: "Sóc Sagedawn", url: "/icons/icon-512.png", thumbUrl: "/icons/icon-512.png", thumbWidth: 512, thumbHeight: 512 },
+  { label: "Vật lí Lượng tử", url: "/card-physics-glow.webp", thumbUrl: "/card-physics-glow-thumb.webp", thumbWidth: 320, thumbHeight: 320 },
+  { label: "Toán Hình học 3D", url: "/card-math-3d.webp", thumbUrl: "/card-math-3d-thumb.webp", thumbWidth: 320, thumbHeight: 215 },
+  { label: "Hóa học Pha lê", url: "/card-chem-glow.webp", thumbUrl: "/card-chem-glow-thumb.webp", thumbWidth: 320, thumbHeight: 417 },
+  { label: "Phòng Lab Vật lí", url: "/card-physics-lab.webp", thumbUrl: "/card-physics-lab-thumb.webp", thumbWidth: 320, thumbHeight: 215 },
+  { label: "Con lắc Thủy tinh", url: "/thumb-pendulum-glass.webp", thumbUrl: "/thumb-pendulum-glass-thumb.webp", thumbWidth: 320, thumbHeight: 179 },
 ];
 
 function getInitials(name: string): string {
@@ -191,9 +200,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const bannerSrc = user?.banner_url
-    ? resolveMediaUrl(user.banner_url)
-    : "/hero-daylight-home.png";
-  const avatarSrc = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
+    ? resolvePresetAssetUrl(resolveMediaUrl(user.banner_url))
+    : "/hero-daylight-home.webp";
+  const avatarSrc = user?.avatar_url
+    ? resolvePresetAssetUrl(resolveMediaUrl(user.avatar_url))
+    : "";
 
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
@@ -227,6 +238,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <img
             src={bannerSrc}
             alt="Ảnh bìa hồ sơ"
+            decoding="async"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent" />
@@ -258,6 +270,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     src={avatarSrc}
                     alt={user?.full_name || "Avatar"}
                     referrerPolicy="no-referrer"
+                    decoding="async"
                     className="w-full h-full rounded-full object-cover bg-white ring-4 ring-white shadow-xl"
                   />
                 ) : (
@@ -637,8 +650,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     className="group rounded-xl overflow-hidden border border-slate-200 hover:border-indigo-500 text-left transition-all"
                   >
                     <img
-                      src={preset.url}
+                      src={preset.thumbUrl}
                       alt={preset.label}
+                      width={preset.thumbWidth}
+                      height={preset.thumbHeight}
+                      loading="lazy"
+                      decoding="async"
                       className={`w-full object-cover group-hover:scale-105 transition-transform ${
                         pickerKind === "avatar" ? "h-20" : "h-16"
                       }`}

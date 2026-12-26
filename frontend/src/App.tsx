@@ -53,6 +53,7 @@ import {
   parsePresetFromSearch,
   safeDecodeURIComponent,
 } from "./utils/safeRoute";
+import { resolvePresetAssetUrl } from "./utils/assetUrls";
 
 const AddLessonModal = lazy(() =>
   import("./components/AddLessonModal").then((m) => ({ default: m.AddLessonModal }))
@@ -968,8 +969,11 @@ function AppShell() {
         >
           <div className="w-full overflow-hidden">
             <img
-              src="/sidebar-top-logo-exact.png"
+              src="/sidebar-top-logo-exact.webp"
               alt="Sagedawn Logo 3D"
+              width={448}
+              height={168}
+              decoding="async"
               style={{
                 WebkitMaskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
                 maskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
@@ -1021,8 +1025,11 @@ function AppShell() {
             className="relative h-full max-w-full aspect-[896/1336]"
           >
             <img
-              src="/sidebar-bottom-exact.png"
+              src="/sidebar-bottom-exact.webp"
               alt="Học tốt hơn mỗi ngày cùng Sagedawn"
+              width={448}
+              height={668}
+              decoding="async"
               style={{
                 WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 10%)",
                 maskImage: "linear-gradient(to bottom, transparent 0%, black 10%)",
@@ -1202,8 +1209,11 @@ function AppShell() {
             >
               {user?.avatar_url ? (
                 <img
-                  src={resolveMediaUrl(user.avatar_url)}
+                  src={resolvePresetAssetUrl(resolveMediaUrl(user.avatar_url))}
                   alt={user.full_name}
+                  width={36}
+                  height={36}
+                  decoding="async"
                   className="w-full h-full rounded-full object-cover"
                 />
               ) : (
@@ -1418,8 +1428,11 @@ function AppShell() {
             >
               {user?.avatar_url ? (
                 <img
-                  src={resolveMediaUrl(user.avatar_url)}
+                  src={resolvePresetAssetUrl(resolveMediaUrl(user.avatar_url))}
                   alt={user.full_name}
+                  width={28}
+                  height={28}
+                  decoding="async"
                   className="w-7 h-7 rounded-full object-cover shrink-0 border border-indigo-200"
                 />
               ) : (
