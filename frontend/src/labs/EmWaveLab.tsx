@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Box, Layers, Pause, Play, Radio, RotateCcw } from "lucide-react";
+import { AlertTriangle, Box, Layers, Pause, Play, Radio, RotateCcw } from "lucide-react";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
 import { MobileLabShell } from "./MobileLabShell";
 import { LegendItem, SimulationLegend } from "./SimulationLegend";
+import {
+  attachWebGLContextListeners,
+  clearSceneObjects,
+  disposeThreeScene,
+} from "./threeCleanup";
 
 interface EmWaveLabProps {
   initialConfig: Record<string, unknown>;
@@ -183,6 +188,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
   const [simSpeed, setSimSpeed] = useState<number>(Number(initialConfig.speed ?? 1.0));
   const [playing, setPlaying] = useState<boolean>(true);
   const [probeXNorm, setProbeXNorm] = useState<number>(0.35);
+  const [webglError, setWebglError] = useState<"unavailable" | "lost" | null>(null);
 
   const stageWrapRef = useRef<HTMLDivElement | null>(null);
   const threeHostRef = useRef<HTMLDivElement | null>(null);
@@ -244,7 +250,10 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
 
   // 3D Three.js Stage (E ⊥ B ⊥ v in phase)
   useEffect(() => {
-    if (viewDim !== "3d") return;
+    if (viewDim !== "3d") {
+      setWebglError(null);
+      return;
+    }
     const host = threeHostRef.current;
     if (!host) return;
 
@@ -259,7 +268,16 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
     camera.position.set(4.8, 3.6, 8.6);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    } catch {
+      cameraRef.current = null;
+      controlsRef.current = null;
+      setWebglError("unavailable");
+      return;
+    }
+    setWebglError(null);
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     host.innerHTML = "";
@@ -275,6 +293,8 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
     controls.minDistance = 4;
     controls.maxDistance = 20;
     controlsRef.current = controls;
+
+    clearSceneObjects(scene);
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.85));
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
@@ -393,15 +413,20 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
     scene.add(probeE);
     scene.add(probeB);
 
-    const resizeObs = new ResizeObserver(() => {
+    const handleResize = () => {
       if (!host) return;
       const w = Math.max(320, host.clientWidth);
       const h = Math.max(280, host.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-    });
-    resizeObs.observe(host);
+    };
+    const resizeObs = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
+    if (resizeObs) {
+      resizeObs.observe(host);
+    } else {
+      window.addEventListener("resize", handleResize);
+    }
 
     const _dirUp = new THREE.Vector3(0, 1, 0);
     const _dirDown = new THREE.Vector3(0, -1, 0);
@@ -410,8 +435,21 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
 
     let animId = 0;
     let isInView = true;
+    let isContextLost = false;
     let lastNow = performance.now();
+
+    const stopLoop = () => {
+      if (animId !== 0) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+
     const animate = (now: number) => {
+      if (isContextLost) {
+        animId = 0;
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
       const s = stateRef.current;
@@ -484,7 +522,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
 
       controls.update();
       renderer.render(scene, camera);
-      if (isInView && !document.hidden) {
+      if (!isContextLost && isInView && !document.hidden) {
         animId = requestAnimationFrame(animate);
       } else {
         animId = 0;
@@ -492,11 +530,24 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
     };
 
     const resume = () => {
-      if (animId === 0 && isInView && !document.hidden) {
+      if (animId === 0 && !isContextLost && isInView && !document.hidden) {
         lastNow = performance.now();
         animId = requestAnimationFrame(animate);
       }
     };
+
+    const detachContextListeners = attachWebGLContextListeners(renderer.domElement, {
+      onLost: () => {
+        isContextLost = true;
+        stopLoop();
+        setWebglError("lost");
+      },
+      onRestored: () => {
+        isContextLost = false;
+        setWebglError(null);
+        resume();
+      },
+    });
 
     const io =
       typeof IntersectionObserver !== "undefined"
@@ -517,13 +568,18 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
 
     animId = requestAnimationFrame(animate);
     return () => {
-      cancelAnimationFrame(animId);
+      stopLoop();
+      detachContextListeners();
       io?.disconnect();
       document.removeEventListener("visibilitychange", onVis);
-      resizeObs.disconnect();
-      controls.dispose();
-      renderer.dispose();
-      host.innerHTML = "";
+      if (resizeObs) {
+        resizeObs.disconnect();
+      } else {
+        window.removeEventListener("resize", handleResize);
+      }
+      cameraRef.current = null;
+      controlsRef.current = null;
+      disposeThreeScene(scene, renderer, controls, { forceContextLoss: true, container: host });
     };
   }, [viewDim]);
 
@@ -839,13 +895,45 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                     v = c (Ox)
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setCameraPreset("side")}
-                  className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-white/20 text-[11px] font-semibold text-white"
-                >
-                  Nhìn ngang
-                </button>
+                {!webglError && (
+                  <button
+                    type="button"
+                    onClick={() => setCameraPreset("side")}
+                    className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-white/20 text-[11px] font-semibold text-white"
+                  >
+                    Nhìn ngang
+                  </button>
+                )}
+                {webglError && (
+                  <div
+                    role="alert"
+                    className="absolute inset-0 z-20 flex items-center justify-center bg-[#07101F]/95 p-4"
+                  >
+                    <div className="max-w-md rounded-2xl border border-amber-400/40 bg-slate-900 p-5 text-center text-slate-100 shadow-xl space-y-2.5">
+                      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/20 text-amber-300">
+                        <AlertTriangle className="h-5 w-5" />
+                      </div>
+                      <div className="font-display text-sm font-bold text-white">
+                        {webglError === "lost"
+                          ? "Bối cảnh đồ họa WebGL 3D tạm thời bị gián đoạn"
+                          : "Không thể khởi tạo chế độ hiển thị 3D (WebGL)"}
+                      </div>
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        {webglError === "lost"
+                          ? "Trình duyệt vừa tạm thu hồi tài nguyên GPU. Mô phỏng sẽ tự động khôi phục khi sẵn sàng hoặc bạn có thể chuyển sang mặt cắt 2D."
+                          : "Thiết bị hoặc trình duyệt hiện không hỗ trợ hoặc đã tắt WebGL. Bạn vẫn có thể quan sát trực quan ở chế độ 2D Mặt cắt."}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setViewDim("2d")}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-500"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        Chuyển sang 2D Mặt cắt
+                      </button>
+                    </div>
+                  </div>
+                )}
               </>
             ) : (
               <canvas ref={canvas2DRef} className="absolute inset-0 w-full h-full block touch-none" />

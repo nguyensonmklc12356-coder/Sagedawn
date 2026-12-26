@@ -1,7 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RotateCcw } from "lucide-react";
+import { AlertTriangle, RotateCcw } from "lucide-react";
+import {
+  attachWebGLContextListeners,
+  clearSceneObjects,
+  disposeObject3D,
+  disposeThreeScene,
+} from "./threeCleanup";
 
 export type Physics3DSceneType = "spring" | "wave" | "electric" | "circuit";
 
@@ -170,6 +176,19 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
   const mountRef = useRef<HTMLDivElement | null>(null);
   const paramsRef = useRef<Physics3DParams>(params);
   paramsRef.current = params;
+  const [webglError, setWebglError] = useState<"unavailable" | "lost" | null>(null);
+
+  const runtimeRef = useRef<{
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    renderer: THREE.WebGLRenderer;
+    controls: OrbitControls;
+    startLoop: () => void;
+    stopLoop: () => void;
+    renderOnce: () => void;
+    setFrameCallback: (cb: ((dt: number) => void) | null) => void;
+    setOnContextRestored: (cb: (() => void) | null) => void;
+  } | null>(null);
 
   const cameraControlsRef = useRef<{
     camera: THREE.PerspectiveCamera;
@@ -181,6 +200,7 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
   const sceneKey = `${params.scene}:${params.springMode ?? ""}:${params.waveMode ?? ""}:${params.elecMode ?? ""
     }:${params.circuitMode ?? ""}`;
 
+  // Mount persistent WebGLRenderer, PerspectiveCamera, OrbitControls, and observers once
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -192,16 +212,23 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
     scene.background = new THREE.Color("#0B1120");
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 120);
-    const defaultPos =
+    const initialPos =
       paramsRef.current.scene === "wave" && paramsRef.current.waveMode === "water"
         ? new THREE.Vector3(0, 8.5, 10.5)
         : paramsRef.current.scene === "wave" && paramsRef.current.waveMode === "young"
           ? new THREE.Vector3(1.5, 5.2, 7.8)
           : new THREE.Vector3(5.6, 4.4, 8.4);
-    const defaultTarget = new THREE.Vector3(0, 0.35, 0);
-    camera.position.copy(defaultPos);
+    const initialTarget = new THREE.Vector3(0, 0.35, 0);
+    camera.position.copy(initialPos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    } catch {
+      setWebglError("unavailable");
+      return;
+    }
+    setWebglError(null);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     container.innerHTML = "";
@@ -213,6 +240,169 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
     controls.enablePan = true;
     controls.enableZoom = true;
     controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    controls.target.copy(initialTarget);
+    controls.update();
+
+    cameraControlsRef.current = {
+      camera,
+      controls,
+      defaultPos: initialPos,
+      defaultTarget: initialTarget,
+    };
+
+    let lastTs: number | null = null;
+    let animId = 0;
+    let isInView = true;
+    let isContextLost = false;
+    let onFrame: ((dt: number) => void) | null = null;
+    let onContextRestoredCb: (() => void) | null = null;
+
+    const stopLoop = () => {
+      if (animId !== 0) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+
+    const renderOnce = () => {
+      if (isContextLost) return;
+      controls.update();
+      renderer.render(scene, camera);
+    };
+
+    const animate = (now: number) => {
+      if (isContextLost) {
+        animId = 0;
+        return;
+      }
+      const dt = lastTs === null ? 0 : Math.max(0, Math.min(0.05, (now - lastTs) / 1000));
+      lastTs = now;
+      onFrame?.(dt);
+      controls.update();
+      renderer.render(scene, camera);
+      if (!isContextLost && isInView && !document.hidden) {
+        animId = requestAnimationFrame(animate);
+      } else {
+        animId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (animId === 0 && !isContextLost && isInView && !document.hidden) {
+        lastTs = null;
+        animId = requestAnimationFrame(animate);
+      }
+    };
+
+    const detachContextListeners = attachWebGLContextListeners(renderer.domElement, {
+      onLost: () => {
+        isContextLost = true;
+        stopLoop();
+        setWebglError("lost");
+      },
+      onRestored: () => {
+        isContextLost = false;
+        setWebglError(null);
+        onContextRestoredCb?.();
+        renderOnce();
+        startLoop();
+      },
+    });
+
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isInView = entries.some((e) => e.isIntersecting);
+              if (isInView) startLoop();
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+    if (io) io.observe(container);
+
+    const handleVis = () => {
+      if (!document.hidden) startLoop();
+    };
+    document.addEventListener("visibilitychange", handleVis);
+
+    const handleWindowResize = () => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w < 10 || h < 10) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              const w = entry.contentRect.width;
+              const h = entry.contentRect.height;
+              if (w < 10 || h < 10) continue;
+              camera.aspect = w / h;
+              camera.updateProjectionMatrix();
+              renderer.setSize(w, h);
+            }
+          })
+        : null;
+    if (ro) {
+      ro.observe(container);
+    } else {
+      window.addEventListener("resize", handleWindowResize);
+    }
+
+    runtimeRef.current = {
+      scene,
+      camera,
+      renderer,
+      controls,
+      startLoop,
+      stopLoop,
+      renderOnce,
+      setFrameCallback: (cb) => {
+        onFrame = cb;
+      },
+      setOnContextRestored: (cb) => {
+        onContextRestoredCb = cb;
+      },
+    };
+
+    return () => {
+      stopLoop();
+      detachContextListeners();
+      io?.disconnect();
+      document.removeEventListener("visibilitychange", handleVis);
+      if (ro) {
+        ro.disconnect();
+      } else {
+        window.removeEventListener("resize", handleWindowResize);
+      }
+      cameraControlsRef.current = null;
+      runtimeRef.current = null;
+      disposeThreeScene(scene, renderer, controls, { forceContextLoss: true, container });
+    };
+  }, []);
+
+  // Build scene contents whenever `sceneKey` changes, reusing the persistent renderer
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+
+    const { scene, camera, controls, startLoop, stopLoop, renderOnce } = runtime;
+    stopLoop();
+    clearSceneObjects(scene);
+
+    const defaultPos =
+      paramsRef.current.scene === "wave" && paramsRef.current.waveMode === "water"
+        ? new THREE.Vector3(0, 8.5, 10.5)
+        : paramsRef.current.scene === "wave" && paramsRef.current.waveMode === "young"
+          ? new THREE.Vector3(1.5, 5.2, 7.8)
+          : new THREE.Vector3(5.6, 4.4, 8.4);
+    const defaultTarget = new THREE.Vector3(0, 0.35, 0);
+    camera.position.copy(defaultPos);
     controls.target.copy(defaultTarget);
     controls.update();
 
@@ -233,9 +423,6 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
     scene.add(dynamicGroup);
 
     let simTime = 0;
-    let lastTs: number | null = null;
-    let animId = 0;
-    let isInView = true;
     let prevYoungTexKey = "";
 
     const cur = paramsRef.current;
@@ -1077,9 +1264,7 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
       }
     }
 
-    const animate = (now: number) => {
-      const dt = lastTs === null ? 0 : Math.max(0, Math.min(0.05, (now - lastTs) / 1000));
-      lastTs = now;
+    const stepFrame = (dt: number) => {
       const p = paramsRef.current;
       const spd = p.speed ?? 1;
       const showVec = p.showVectors !== false;
@@ -1698,17 +1883,11 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
           const sig = `${q1v}:${q2v}:${halfSep.toFixed(2)}`;
           if (sig !== lastFieldSignature) {
             lastFieldSignature = sig;
-            while (fieldLineGroup.children.length > 0) {
-              const ch = fieldLineGroup.children[0] as THREE.Line;
-              ch.geometry.dispose();
-              fieldLineGroup.remove(ch);
-            }
+            disposeObject3D(fieldLineGroup);
+            fieldLineGroup.clear();
             if (fieldTracerGroup) {
-              while (fieldTracerGroup.children.length > 0) {
-                const tr = fieldTracerGroup.children[0] as THREE.Mesh;
-                tr.geometry.dispose();
-                fieldTracerGroup.remove(tr);
-              }
+              disposeObject3D(fieldTracerGroup);
+              fieldTracerGroup.clear();
             }
             const azCount = 8;
             const polarOffsets = [-0.85, -0.35, 0.35, 0.85];
@@ -1942,65 +2121,22 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
         }
       }
 
-      controls.update();
-      renderer.render(scene, camera);
-      if (isInView && !document.hidden) {
-        animId = requestAnimationFrame(animate);
-      } else {
-        animId = 0;
-      }
+      // frame rendered by persistent runtime loop
     };
 
-    const resumeRenderLoop = () => {
-      if (animId === 0 && isInView && !document.hidden) {
-        lastTs = null;
-        animId = requestAnimationFrame(animate);
-      }
-    };
-
-    controls.update();
-    renderer.render(scene, camera);
-    animId = requestAnimationFrame(animate);
-
-    const io =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(
-            (entries) => {
-              isInView = entries.some((e) => e.isIntersecting);
-              if (isInView) resumeRenderLoop();
-            },
-            { threshold: 0.05 }
-          )
-        : null;
-    if (io) io.observe(container);
-
-    const handleVis = () => {
-      if (!document.hidden) resumeRenderLoop();
-    };
-    document.addEventListener("visibilitychange", handleVis);
-
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const w = entry.contentRect.width;
-        const h = entry.contentRect.height;
-        if (w < 10 || h < 10) continue;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-      }
+    runtime.setFrameCallback(stepFrame);
+    runtime.setOnContextRestored(() => {
+      prevYoungTexKey = "";
+      lastFieldSignature = "";
     });
-    ro.observe(container);
+    renderOnce();
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animId);
-      io?.disconnect();
-      document.removeEventListener("visibilitychange", handleVis);
-      ro.disconnect();
-      controls.dispose();
-      renderer.dispose();
-      if (container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement);
-      }
+      stopLoop();
+      runtime.setFrameCallback(null);
+      runtime.setOnContextRestored(null);
+      clearSceneObjects(scene);
     };
   }, [sceneKey]);
 
@@ -2016,23 +2152,48 @@ export const Physics3DViewport: React.FC<{ params: Physics3DParams; hudText?: st
     <div className="relative w-full h-full rounded-xl overflow-hidden bg-[#0B1120] border border-slate-800 touch-none">
       <div ref={mountRef} className="w-full h-full touch-none" />
 
-      <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-        <div className="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 backdrop-blur text-[11px] text-slate-200 shadow-lg">
-          <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white font-bold text-[10px]">3D Three.js</span>
-          <span className="font-medium">Kéo xoay 360° · Cuộn zoom</span>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleResetCamera}
-          className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 shadow-lg"
+      {webglError && (
+        <div
+          role="alert"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-[#0B1120]/95 p-4"
         >
-          <RotateCcw className="w-3.5 h-3.5 text-sky-400" />
-          Đặt lại góc nhìn
-        </button>
-      </div>
+          <div className="max-w-md rounded-2xl border border-amber-400/40 bg-slate-900 p-5 text-center text-slate-100 shadow-xl space-y-2">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/20 text-amber-300">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <div className="font-display text-sm font-bold text-white">
+              {webglError === "lost"
+                ? "Bối cảnh đồ họa WebGL 3D tạm thời bị gián đoạn"
+                : "Không thể khởi tạo chế độ hiển thị 3D (WebGL)"}
+            </div>
+            <p className="text-xs leading-relaxed text-slate-300">
+              {webglError === "lost"
+                ? "Trình duyệt vừa tạm thu hồi tài nguyên GPU. Mô phỏng 3D sẽ tự động khôi phục khi sẵn sàng."
+                : "Thiết bị hoặc trình duyệt hiện không hỗ trợ hoặc đã tắt WebGL. Vui lòng bật tăng tốc phần cứng hoặc chuyển sang chế độ 2D."}
+            </p>
+          </div>
+        </div>
+      )}
 
-      {hudText && (
+      {!webglError && (
+        <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+          <div className="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 backdrop-blur text-[11px] text-slate-200 shadow-lg">
+            <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white font-bold text-[10px]">3D Three.js</span>
+            <span className="font-medium">Kéo xoay 360° · Cuộn zoom</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleResetCamera}
+            className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 shadow-lg"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-sky-400" />
+            Đặt lại góc nhìn
+          </button>
+        </div>
+      )}
+
+      {!webglError && hudText && (
         <div className="pointer-events-none absolute bottom-3 left-3 right-3">
           <div className="inline-block px-3.5 py-2 rounded-xl bg-slate-900/85 border border-slate-700/80 backdrop-blur text-xs text-slate-100 font-mono-num shadow-lg">
             {hudText}

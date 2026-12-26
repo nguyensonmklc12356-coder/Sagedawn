@@ -164,29 +164,59 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
   });
 
   // Web Audio API refs
+  const isMountedRef = useRef(true);
+  const micRequestSeqRef = useRef(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
+  const micSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
   const micDataRef = useRef<Float32Array<ArrayBuffer> | null>(null);
 
   const stopLiveMicrophone = useCallback(() => {
+    micRequestSeqRef.current += 1;
+    if (micSourceRef.current) {
+      try {
+        micSourceRef.current.disconnect();
+      } catch {
+        // ignore disconnect error
+      }
+      micSourceRef.current = null;
+    }
+    if (micAnalyserRef.current) {
+      try {
+        micAnalyserRef.current.disconnect();
+      } catch {
+        // ignore disconnect error
+      }
+      micAnalyserRef.current = null;
+    }
     if (micStreamRef.current) {
       micStreamRef.current.getTracks().forEach((t) => t.stop());
       micStreamRef.current = null;
     }
-    micAnalyserRef.current = null;
     micDataRef.current = null;
-    setUsingMic(false);
+    if (isMountedRef.current) {
+      setUsingMic(false);
+    }
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       stopLiveMicrophone();
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-      if (strikeRafRef.current !== null) window.cancelAnimationFrame(strikeRafRef.current);
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+      if (strikeRafRef.current !== null) {
+        window.cancelAnimationFrame(strikeRafRef.current);
+        strikeRafRef.current = null;
+      }
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
         audioCtxRef.current.close().catch(() => {});
       }
+      audioCtxRef.current = null;
     };
   }, [stopLiveMicrophone]);
 
@@ -359,6 +389,23 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
         overtoneGain.connect(gainNode);
         gainNode.connect(ctx.destination);
 
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gainNode.disconnect();
+          } catch {
+            // ignore disconnect error
+          }
+        };
+        overtone.onended = () => {
+          try {
+            overtone.disconnect();
+            overtoneGain.disconnect();
+          } catch {
+            // ignore disconnect error
+          }
+        };
+
         osc.start(now);
         overtone.start(now);
         osc.stop(now + 2.35);
@@ -409,23 +456,34 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
 
   const handleSelectSource = async (val: string) => {
     if (val === "mic") {
+      stopLiveMicrophone();
+      const reqSeq = ++micRequestSeqRef.current;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!isMountedRef.current || reqSeq !== micRequestSeqRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         micStreamRef.current = stream;
         const AudioCtx =
           window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
           audioCtxRef.current = new AudioCtx();
         }
+        if (audioCtxRef.current.state === "suspended") {
+          audioCtxRef.current.resume().catch(() => {});
+        }
         const source = audioCtxRef.current.createMediaStreamSource(stream);
         const analyser = audioCtxRef.current.createAnalyser();
         analyser.fftSize = 2048;
+        micSourceRef.current = source;
         micAnalyserRef.current = analyser;
         micDataRef.current = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
         source.connect(analyser);
         setUsingMic(true);
         showToast("Đã kết nối Micro thiết bị! Hãy phát âm thanh hoặc huýt sáo.", "🎙️");
       } catch {
+        if (!isMountedRef.current || reqSeq !== micRequestSeqRef.current) return;
         stopLiveMicrophone();
         setForkFreq(440);
         showToast("Không thể truy cập Micro thực tế. Đã chuyển về Âm thoa 440 Hz.", "⚠️");
