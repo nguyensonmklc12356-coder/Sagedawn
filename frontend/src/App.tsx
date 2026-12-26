@@ -14,12 +14,14 @@ import {
   LogIn,
   Menu,
   Pencil,
+  RefreshCw,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
   Store,
   User as UserIcon,
+  WifiOff,
   X,
 } from "lucide-react";
 import {
@@ -32,6 +34,7 @@ import {
 } from "./api/client";
 import { AchievementsModal } from "./components/AchievementsModal";
 import { AuthProfileModal } from "./components/AuthProfileModal";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ExamHubView } from "./components/ExamHubView";
 import { FpsMonitor } from "./components/FpsMonitor";
 import { GlobalSearchBar } from "./components/GlobalSearchBar";
@@ -41,10 +44,15 @@ import { OnboardingModal } from "./components/OnboardingModal";
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
 import { StreakPopover } from "./components/StreakPopover";
 import { SubjectView } from "./components/SubjectView";
-import { PageSkeleton } from "./components/ui/SagedawnUI";
+import { EmptyStateCard, PageSkeleton } from "./components/ui/SagedawnUI";
 import { WelcomeView } from "./components/WelcomeView";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LanguageProvider, useLanguage } from "./context/LanguageContext";
+import {
+  isSafeRouteSegment,
+  parsePresetFromSearch,
+  safeDecodeURIComponent,
+} from "./utils/safeRoute";
 
 const AddLessonModal = lazy(() =>
   import("./components/AddLessonModal").then((m) => ({ default: m.AddLessonModal }))
@@ -142,7 +150,8 @@ type Step =
   | "library"
   | "search"
   | "workspace"
-  | "sandbox";
+  | "sandbox"
+  | "not_found";
 
 const VALID_SIM_TYPES: SimType[] = [
   "geometry_3d",
@@ -158,27 +167,22 @@ const VALID_SIM_TYPES: SimType[] = [
   "acid_base_titration",
 ];
 
-function parsePresetFromSearch(search: string): Record<string, unknown> | null {
-  try {
-    const params = new URLSearchParams(search);
-    const raw = params.get("preset");
-    if (!raw) return null;
-    try {
-      const jsonStr = decodeURIComponent(escape(atob(raw)));
-      const parsed = JSON.parse(jsonStr);
-      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
-    } catch {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
-    }
-  } catch {
-    // ignore malformed preset
-  }
-  return null;
+const VALID_SUBJECT_IDS: SubjectId[] = ["math", "physics", "chemistry"];
+
+function isAbortError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const candidate = err as { name?: unknown; isAborted?: unknown };
+  return candidate.name === "AbortError" || candidate.isAborted === true;
 }
 
 function AppShell() {
-  const { user, loading: authLoading, sessionVersion } = useAuth();
+  const {
+    user,
+    loading: authLoading,
+    sessionVersion,
+    isSessionUnavailable,
+    retrySession,
+  } = useAuth();
   const { t } = useLanguage();
 
   const [step, setStep] = useState<Step>("welcome");
@@ -226,6 +230,20 @@ function AppShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [notFoundPath, setNotFoundPath] = useState("");
+  const [sessionBannerDismissed, setSessionBannerDismissed] = useState(false);
+  const [retryingSession, setRetryingSession] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+
+  const prevSessionVersionRef = useRef(sessionVersion);
+  const dashboardAbortRef = useRef<AbortController | null>(null);
+  const dashboardSeqRef = useRef(0);
+  const subjectsAbortRef = useRef<AbortController | null>(null);
+  const subjectsSeqRef = useRef(0);
+  const lessonsAbortRef = useRef<AbortController | null>(null);
+  const lessonsSeqRef = useRef(0);
+  const openLessonAbortRef = useRef<AbortController | null>(null);
+  const openLessonSeqRef = useRef(0);
   const [showFpsHud, setShowFpsHud] = useState<boolean>(() => {
     try {
       const current = localStorage.getItem("sagedawn_fps_hud");
@@ -253,6 +271,52 @@ function AppShell() {
     }
   }, []);
 
+  const replacePath = useCallback((path: string) => {
+    try {
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== path) {
+        window.history.replaceState(null, "", path);
+      }
+    } catch {
+      // ignore history errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isSessionUnavailable) {
+      setSessionBannerDismissed(false);
+    }
+  }, [isSessionUnavailable]);
+
+  useEffect(() => {
+    setOnboardingDismissed(false);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen && !showNotifications) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (mobileMenuOpen) {
+        e.preventDefault();
+        setMobileMenuOpen(false);
+      } else if (showNotifications) {
+        e.preventDefault();
+        setShowNotifications(false);
+      }
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [mobileMenuOpen, showNotifications]);
+
+  useEffect(() => {
+    return () => {
+      dashboardAbortRef.current?.abort();
+      subjectsAbortRef.current?.abort();
+      lessonsAbortRef.current?.abort();
+      openLessonAbortRef.current?.abort();
+    };
+  }, []);
+
   const toggleFpsHud = useCallback((next?: boolean) => {
     setShowFpsHud((prev) => {
       const val = next !== undefined ? next : !prev;
@@ -277,42 +341,70 @@ function AppShell() {
   }, [toggleFpsHud]);
 
   const loadDashboard = useCallback(async () => {
+    dashboardAbortRef.current?.abort();
+    const controller = new AbortController();
+    dashboardAbortRef.current = controller;
+    const seq = ++dashboardSeqRef.current;
     try {
-      const data = await fetchUserDashboard();
-      setDashboard(data);
-    } catch {
+      const data = await fetchUserDashboard({ signal: controller.signal });
+      if (seq === dashboardSeqRef.current) {
+        setDashboard(data);
+      }
+    } catch (err) {
+      if (isAbortError(err) || seq !== dashboardSeqRef.current) return;
       // keep non-fatal if offline or backend unreachable
     }
   }, []);
 
   const loadSubjects = useCallback(async () => {
+    subjectsAbortRef.current?.abort();
+    const controller = new AbortController();
+    subjectsAbortRef.current = controller;
+    const seq = ++subjectsSeqRef.current;
     setLoadingSubjects(true);
     setErrorMsg(null);
     try {
-      const data = await fetchSubjects(grade, book);
-      setSubjects(data);
+      const data = await fetchSubjects(grade, book, { signal: controller.signal });
+      if (seq === subjectsSeqRef.current) {
+        setSubjects(data);
+      }
     } catch (err) {
+      if (isAbortError(err) || seq !== subjectsSeqRef.current) return;
       setErrorMsg(err instanceof Error ? err.message : "Không thể kết nối Backend API");
     } finally {
-      setLoadingSubjects(false);
+      if (seq === subjectsSeqRef.current) {
+        setLoadingSubjects(false);
+      }
     }
   }, [grade, book]);
 
   const loadLessons = useCallback(async () => {
+    lessonsAbortRef.current?.abort();
+    const controller = new AbortController();
+    lessonsAbortRef.current = controller;
+    const seq = ++lessonsSeqRef.current;
     setLoadingLessons(true);
     setErrorMsg(null);
     try {
-      const data = await fetchLessons({
-        subject: selectedSubject,
-        grade,
-        book,
-        q: searchQuery,
-      });
-      setLessons(data);
+      const data = await fetchLessons(
+        {
+          subject: selectedSubject,
+          grade,
+          book,
+          q: searchQuery,
+        },
+        { signal: controller.signal }
+      );
+      if (seq === lessonsSeqRef.current) {
+        setLessons(data);
+      }
     } catch (err) {
+      if (isAbortError(err) || seq !== lessonsSeqRef.current) return;
       setErrorMsg(err instanceof Error ? err.message : "Không thể tải danh sách bài học");
     } finally {
-      setLoadingLessons(false);
+      if (seq === lessonsSeqRef.current) {
+        setLoadingLessons(false);
+      }
     }
   }, [selectedSubject, grade, book, searchQuery]);
 
@@ -336,9 +428,13 @@ function AppShell() {
   }, [step, loadLessons]);
 
   useEffect(() => {
+    // Skip initial mount to avoid duplicating loadSubjects() + loadDashboard()
+    if (prevSessionVersionRef.current === sessionVersion) return;
+    prevSessionVersionRef.current = sessionVersion;
+
     void loadDashboard();
     void loadSubjects();
-    if (stepRef.current === "lessons") {
+    if (stepRef.current === "lessons" || stepRef.current === "practice_hub") {
       void loadLessons();
     }
     if (stepRef.current === "workspace" && activeLessonRef.current) {
@@ -362,10 +458,22 @@ function AppShell() {
       fromExamAttemptId?: string | null,
       skipPushState = false
     ) => {
+      openLessonAbortRef.current?.abort();
+      const controller = new AbortController();
+      openLessonAbortRef.current = controller;
+      const seq = ++openLessonSeqRef.current;
+
       setErrorMsg(null);
-      const loaderTimer = window.setTimeout(() => setLoadingDetail(true), 140);
+      const loaderTimer = window.setTimeout(() => {
+        if (seq === openLessonSeqRef.current) {
+          setLoadingDetail(true);
+        }
+      }, 140);
       try {
-        const detail = await fetchLessonDetail(lessonId);
+        const detail = await fetchLessonDetail(lessonId, false, {
+          signal: controller.signal,
+        });
+        if (seq !== openLessonSeqRef.current) return;
         try {
           localStorage.setItem(
             "sagedawn_last_lesson",
@@ -400,10 +508,13 @@ function AppShell() {
           }
         });
       } catch (err) {
+        if (isAbortError(err) || seq !== openLessonSeqRef.current) return;
         setErrorMsg(err instanceof Error ? err.message : "Không thể mở chi tiết bài học");
       } finally {
         window.clearTimeout(loaderTimer);
-        setLoadingDetail(false);
+        if (seq === openLessonSeqRef.current) {
+          setLoadingDetail(false);
+        }
       }
     },
     [pushPath, loadDashboard]
@@ -444,6 +555,12 @@ function AppShell() {
     pushPath("/de-thi");
   }, [pushPath, returnToExamAttemptId]);
 
+  const navigateToNotFound = useCallback((rawPath: string) => {
+    const safeDisplay = safeDecodeURIComponent(rawPath) ?? rawPath;
+    setNotFoundPath(safeDisplay.slice(0, 120));
+    setStep("not_found");
+  }, []);
+
   // Deep Linking on initial load & browser back/forward (SPEC.md §2.6)
   const applyLocationRoute = useCallback(
     (pathname: string, search: string) => {
@@ -455,22 +572,62 @@ function AppShell() {
         return;
       }
       if (cleanPath.startsWith("/de-thi/")) {
-        const slug = decodeURIComponent(cleanPath.slice("/de-thi/".length));
-        setExamSlugLink(slug || null);
+        const slug = safeDecodeURIComponent(cleanPath.slice("/de-thi/".length));
+        if (!slug || !isSafeRouteSegment(slug)) {
+          navigateToNotFound(cleanPath);
+          return;
+        }
+        // Preserve query string (e.g., ?mode=instant_practice) for ExamHubView
+        setExamSlugLink(slug);
         setExamRestoreAttemptId(null);
         setStep("exam");
         return;
       }
-      if (cleanPath.startsWith("/bai-hoc/")) {
-        const lid = decodeURIComponent(cleanPath.slice("/bai-hoc/".length));
-        if (lid) {
-          const preset = parsePresetFromSearch(search);
-          void openLesson(lid, preset ? "lab" : "lesson", "all", undefined, preset, null, true);
+      if (cleanPath === "/mon-hoc") {
+        setStep("subjects");
+        return;
+      }
+      if (cleanPath === "/bai-hoc") {
+        try {
+          const params = new URLSearchParams(search);
+          const mon = params.get("mon") as SubjectId | null;
+          if (mon && VALID_SUBJECT_IDS.includes(mon)) {
+            setSelectedSubject(mon);
+          }
+        } catch {
+          // ignore malformed search query
         }
+        setStep("lessons");
+        return;
+      }
+      if (cleanPath.startsWith("/bai-hoc/")) {
+        const lid = safeDecodeURIComponent(cleanPath.slice("/bai-hoc/".length));
+        if (!lid || !isSafeRouteSegment(lid)) {
+          navigateToNotFound(cleanPath);
+          return;
+        }
+        const preset = parsePresetFromSearch(search);
+        void openLesson(lid, preset ? "lab" : "lesson", "all", undefined, preset, null, true);
+        return;
+      }
+      if (cleanPath === "/tim-kiem") {
+        try {
+          const params = new URLSearchParams(search);
+          const q = params.get("q") || "";
+          setNavSearch(q);
+        } catch {
+          setNavSearch("");
+        }
+        setStep("search");
         return;
       }
       if (cleanPath.startsWith("/lab/")) {
-        const rawSim = decodeURIComponent(cleanPath.slice("/lab/".length)) as SimType;
+        const decodedSim = safeDecodeURIComponent(cleanPath.slice("/lab/".length));
+        if (!decodedSim || !isSafeRouteSegment(decodedSim)) {
+          navigateToNotFound(cleanPath);
+          return;
+        }
+        const rawSim = decodedSim as SimType;
         const sim = VALID_SIM_TYPES.includes(rawSim) ? rawSim : "spring_pendulum";
         const preset = parsePresetFromSearch(search);
         setSandboxInitSim(sim);
@@ -524,9 +681,11 @@ function AppShell() {
       }
       if (cleanPath === "/") {
         setStep("welcome");
+        return;
       }
+      navigateToNotFound(cleanPath);
     },
-    [openLesson]
+    [openLesson, navigateToNotFound]
   );
 
   useEffect(() => {
@@ -555,7 +714,7 @@ function AppShell() {
     setStudyMode(targetMode);
     if (forcePicker) {
       setStep("subjects");
-      pushPath("/");
+      pushPath("/mon-hoc");
       return;
     }
     if (targetMode === "practice") {
@@ -569,7 +728,7 @@ function AppShell() {
       return;
     }
     setStep("lessons");
-    pushPath("/");
+    pushPath(`/bai-hoc?mon=${encodeURIComponent(selectedSubject)}`);
   };
 
   const handleQuickPractice = () => {
@@ -580,6 +739,8 @@ function AppShell() {
     setNavSearch(query);
     setMobileMenuOpen(false);
     setStep("search");
+    const trimmed = query.trim();
+    pushPath(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : "/tim-kiem");
   };
 
   const openExamHub = () => {
@@ -896,11 +1057,21 @@ function AppShell() {
 
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("Thanh điều hướng", "Navigation drawer")}
+          className="fixed inset-0 z-50 lg:hidden flex"
+        >
           <div className="w-64 h-full pt-[max(0.75rem,env(safe-area-inset-top))] bg-gradient-to-b from-[#112365] via-[#132476] to-[#1D2898] shadow-2xl overflow-y-auto">
             {sidebarContent}
           </div>
-          <div className="flex-1 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+          <button
+            type="button"
+            aria-label={t("Đóng thanh điều hướng", "Close navigation drawer")}
+            className="flex-1 bg-black/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+            onClick={() => setMobileMenuOpen(false)}
+          />
         </div>
       )}
 
@@ -975,6 +1146,8 @@ function AppShell() {
                     ? t("Quản trị (Admin)", "Admin Panel")
                     : step === "workspace"
                     ? activeLesson?.title || t("Bài học", "Lesson")
+                    : step === "not_found"
+                    ? t("Không tìm thấy trang", "Page Not Found")
                     : "Sagedawn"}
                 </span>
               </button>
@@ -1092,18 +1265,6 @@ function AppShell() {
             }`}
         >
           <div className="flex items-center gap-1.5 sm:gap-3 flex-1 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Mở thanh điều hướng"
-              className={`lg:hidden p-2 rounded-xl border shrink-0 ${isOverlayTopbar
-                ? "bg-white/85 backdrop-blur-md border-white text-[#0F2152] shadow-sm"
-                : "bg-slate-100 border-slate-200 text-slate-800"
-                }`}
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-
             <GlobalSearchBar
               value={navSearch}
               onChange={(val) => {
@@ -1274,8 +1435,49 @@ function AppShell() {
           </div>
         </header>
 
-        {errorMsg && (
+        {isSessionUnavailable && !sessionBannerDismissed && (
           <div className={`max-w-6xl mx-auto w-full px-4 sm:px-7 ${isOverlayTopbar ? "pt-16" : "mt-4"}`}>
+            <div
+              role="status"
+              aria-live="polite"
+              className="p-3.5 rounded-2xl bg-amber-50/95 backdrop-blur-md border border-amber-200 text-amber-900 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3 shadow-xs"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+                <span className="font-medium">
+                  {t(
+                    "Máy chủ xác thực tạm thời không phản hồi. Bạn vẫn có thể duyệt nội dung và thử kết nối lại bất cứ lúc nào.",
+                    "Authentication server is temporarily unreachable. You can continue browsing and retry anytime."
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={retryingSession}
+                  onClick={() => {
+                    setRetryingSession(true);
+                    void retrySession().finally(() => setRetryingSession(false));
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold disabled:opacity-60 transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${retryingSession ? "animate-spin" : ""}`} />
+                  {retryingSession ? t("Đang thử...", "Retrying...") : t("Thử lại", "Retry")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSessionBannerDismissed(true)}
+                  className="px-2 py-1 text-xs font-bold text-amber-800 hover:text-amber-950 underline"
+                >
+                  {t("Ẩn", "Dismiss")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className={`max-w-6xl mx-auto w-full px-4 sm:px-7 ${isOverlayTopbar && !(isSessionUnavailable && !sessionBannerDismissed) ? "pt-16" : "mt-4"}`}>
             <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
               <span>{errorMsg}</span>
               <button
@@ -1298,6 +1500,10 @@ function AppShell() {
         )}
 
         <main className="flex-1 min-w-0 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+          <ErrorBoundary
+            name="route"
+            resetKey={`${step}-${activeLesson?.id ?? ""}-${examSlugLink ?? ""}-${sandboxInitSim ?? ""}-${notFoundPath}`}
+          >
           {step === "welcome" && (
             <WelcomeView
               grade={grade}
@@ -1310,6 +1516,7 @@ function AppShell() {
                 setSelectedSubject(subId);
                 setStudyMode("theory");
                 setStep("lessons");
+                pushPath(`/bai-hoc?mon=${encodeURIComponent(subId)}`);
               }}
               onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
               onOpenPractice={() => navigateToStudyMode("practice", true)}
@@ -1336,8 +1543,19 @@ function AppShell() {
                 if (!slug) {
                   pushPath("/de-thi");
                 } else {
-                  const targetPath = `/de-thi/${encodeURIComponent(slug)}`;
-                  if (window.location.pathname !== targetPath) {
+                  const targetPathname = `/de-thi/${encodeURIComponent(slug)}`;
+                  let preservedSearch = "";
+                  try {
+                    const params = new URLSearchParams(window.location.search);
+                    const modeParam = params.get("mode");
+                    if (modeParam && window.location.pathname.startsWith("/de-thi/")) {
+                      preservedSearch = `?mode=${encodeURIComponent(modeParam)}`;
+                    }
+                  } catch {
+                    preservedSearch = "";
+                  }
+                  const targetPath = `${targetPathname}${preservedSearch}`;
+                  if (`${window.location.pathname}${window.location.search}` !== targetPath) {
                     pushPath(targetPath);
                   }
                 }
@@ -1358,8 +1576,10 @@ function AppShell() {
               onGradeChange={setGrade}
               onBookChange={setBook}
               onEnterStudy={(overrideSubject) => {
+                const targetSub = overrideSubject || selectedSubject;
                 if (overrideSubject) setSelectedSubject(overrideSubject);
                 setStep("lessons");
+                pushPath(`/bai-hoc?mon=${encodeURIComponent(targetSub)}`);
               }}
               onOpenSandbox={() => {
                 setSandboxInitSim(undefined);
@@ -1381,7 +1601,10 @@ function AppShell() {
               subjectId={selectedSubject}
               studyMode={studyMode}
               onStudyModeChange={setStudyMode}
-              onSubjectChange={setSelectedSubject}
+              onSubjectChange={(sub) => {
+                setSelectedSubject(sub);
+                replacePath(`/bai-hoc?mon=${encodeURIComponent(sub)}`);
+              }}
               lessons={lessons}
               loading={loadingLessons}
               grade={grade}
@@ -1393,9 +1616,9 @@ function AppShell() {
               onSelectLesson={(id, mode, difficulty, practiceTab) =>
                 void openLesson(id, mode, difficulty, practiceTab)
               }
-              onOpenAddModal={() => {
-                if (user?.role === "admin") setShowAddModal(true);
-              }}
+              onOpenAddModal={
+                user?.role === "admin" ? () => setShowAddModal(true) : undefined
+              }
               onOpenAchievements={openAchievementsPage}
               onOpenSandbox={() => {
                 setSandboxInitSim(undefined);
@@ -1405,8 +1628,54 @@ function AppShell() {
                 setStep("sandbox");
                 pushPath("/lab/spring_pendulum");
               }}
-              onBack={() => setStep("subjects")}
+              onBack={() => {
+                setStep("subjects");
+                pushPath("/mon-hoc");
+              }}
             />
+          )}
+
+          {step === "not_found" && (
+            <div className="max-w-2xl mx-auto w-full px-4 sm:px-7 py-14 sm:py-20">
+              <EmptyStateCard
+                icon={<span className="font-mono-num text-sm font-extrabold">404</span>}
+                title={t("Không tìm thấy trang bạn yêu cầu", "Page not found")}
+                description={
+                  notFoundPath
+                    ? t(
+                        `Đường dẫn "${notFoundPath}" không tồn tại hoặc không hợp lệ. Vui lòng quay lại Trang chủ để tiếp tục học tập.`,
+                        `The path "${notFoundPath}" does not exist or is invalid. Return home to continue learning.`
+                      )
+                    : t(
+                        "Đường dẫn bạn truy cập không tồn tại hoặc đã thay đổi.",
+                        "The page you requested does not exist or has moved."
+                      )
+                }
+                action={
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep("welcome");
+                        pushPath("/");
+                      }}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] hover:brightness-105 text-white text-xs sm:text-sm font-bold shadow-md transition-all"
+                    >
+                      <Home className="w-4 h-4" />
+                      {t("Về Trang chủ", "Back to Home")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToStudyMode("theory", true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold shadow-xs transition-colors"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      {t("Xem Lý thuyết", "Browse Theory")}
+                    </button>
+                  </div>
+                }
+              />
+            </div>
           )}
 
           <Suspense fallback={<PageSkeleton />}>
@@ -1434,13 +1703,9 @@ function AppShell() {
               <SplitExamBuilderView
                 initialRemix={builderRemixDraft}
                 onBack={openCommunityHub}
-                onPublished={(created) => {
+                onPublished={() => {
                   setBuilderRemixDraft(null);
-                  if (created.linked_exam_slug) {
-                    openCommunityHub();
-                  } else {
-                    openCommunityHub();
-                  }
+                  openCommunityHub();
                 }}
                 onOpenAuth={() => setShowAuthModal(true)}
               />
@@ -1500,7 +1765,7 @@ function AppShell() {
                   if (targetGrade) setGrade(targetGrade);
                   setStudyMode("theory");
                   setStep("lessons");
-                  pushPath("/");
+                  pushPath(`/bai-hoc?mon=${encodeURIComponent(subjId)}`);
                 }}
                 onOpenExamHub={openExamHub}
               />
@@ -1583,7 +1848,11 @@ function AppShell() {
             {step === "search" && (
               <SearchResultsView
                 initialQuery={navSearch}
-                onQueryChange={setNavSearch}
+                onQueryChange={(nextQuery) => {
+                  setNavSearch(nextQuery);
+                  const trimmed = nextQuery.trim();
+                  replacePath(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : "/tim-kiem");
+                }}
                 onSelectLesson={(id, mode) => void openLesson(id, mode)}
                 onBack={() => {
                   setStep("welcome");
@@ -1604,9 +1873,13 @@ function AppShell() {
                 onBack={() => {
                   if (returnToExamAttemptId) {
                     handleReturnToExamResult();
+                  } else if (previousStep === "search") {
+                    setStep("search");
+                    const trimmed = navSearch.trim();
+                    pushPath(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : "/tim-kiem");
                   } else {
-                    setStep(previousStep === "search" ? "search" : "lessons");
-                    pushPath("/");
+                    setStep("lessons");
+                    pushPath(`/bai-hoc?mon=${encodeURIComponent(selectedSubject)}`);
                   }
                 }}
                 onLessonUpdated={(updated) => {
@@ -1630,14 +1903,20 @@ function AppShell() {
                 onBack={() => {
                   if (returnToExamAttemptId) {
                     handleReturnToExamResult();
+                  } else if (activeLesson) {
+                    setStudyMode("simulation");
+                    setStep("workspace");
+                    pushPath(`/bai-hoc/${encodeURIComponent(activeLesson.id)}`);
                   } else {
                     setStudyMode("simulation");
-                    setStep(activeLesson ? "workspace" : "lessons");
+                    setStep("lessons");
+                    pushPath(`/bai-hoc?mon=${encodeURIComponent(selectedSubject)}`);
                   }
                 }}
               />
             )}
           </Suspense>
+          </ErrorBoundary>
         </main>
 
         <MobileBottomNav
@@ -1678,6 +1957,7 @@ function AppShell() {
           setSelectedSubject(subId);
           if (subGrade) setGrade(subGrade);
           setStep("lessons");
+          pushPath(`/bai-hoc?mon=${encodeURIComponent(subId)}`);
         }}
         onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
       />
@@ -1710,14 +1990,15 @@ function AppShell() {
           setSelectedSubject(subId);
           setStudyMode("theory");
           setStep("lessons");
+          pushPath(`/bai-hoc?mon=${encodeURIComponent(subId)}`);
         }}
         onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
       />
 
       <OnboardingModal
-        isOpen={Boolean(user && !user.onboarding_completed && !showAuthModal)}
+        isOpen={Boolean(user && !user.onboarding_completed && !showAuthModal && !onboardingDismissed)}
         defaultGrade={grade}
-        onClose={() => {}}
+        onClose={() => setOnboardingDismissed(true)}
         onGradeSync={(g) => setGrade(g)}
       />
 

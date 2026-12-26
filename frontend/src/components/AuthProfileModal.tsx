@@ -22,6 +22,7 @@ import {
 import { fetchUserDashboard, resolveMediaUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { DashboardOut, GradeFilter, SimType, SubjectId } from "../types";
+import { ModalFrame } from "./ModalFrame";
 
 interface AuthProfileModalProps {
   isOpen: boolean;
@@ -222,41 +223,39 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
   const overview = dashboard?.overview;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalFrame
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="auth-profile-modal-title"
+      backdropClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      panelClassName={`w-full ${
+        user ? "max-w-xl" : "max-w-md"
+      } max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0`}
     >
-      <div
-        className={`w-full ${
-          user ? "max-w-xl" : "max-w-md"
-        } max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0`}
-      >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {avatarSrc ? (
-              <img
-                src={avatarSrc}
-                alt={user?.full_name || "Avatar"}
-                referrerPolicy="no-referrer"
-                className="w-11 h-11 rounded-2xl object-cover border border-indigo-200 shrink-0"
-              />
-            ) : (
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-md shrink-0">
-                {initials}
-              </div>
-            )}
-            <div className="min-w-0">
-              <h3 className="font-display font-extrabold text-lg text-slate-900 truncate">
-                {user ? "Hồ sơ học tập" : "Đăng nhập Sagedawn"}
-              </h3>
-              <p className="text-xs text-slate-500 truncate">
-                {user ? user.email : "Lưu tiến độ học & lịch sử luyện đề THPTQG"}
-              </p>
+      {/* Modal Header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {avatarSrc ? (
+            <img
+              src={avatarSrc}
+              alt={user?.full_name || "Avatar"}
+              referrerPolicy="no-referrer"
+              className="w-11 h-11 rounded-2xl object-cover border border-indigo-200 shrink-0"
+            />
+          ) : (
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-md shrink-0">
+              {initials}
             </div>
+          )}
+          <div className="min-w-0">
+            <h3 id="auth-profile-modal-title" className="font-display font-extrabold text-lg text-slate-900 truncate">
+              {user ? "Hồ sơ học tập" : "Đăng nhập Sagedawn"}
+            </h3>
+            <p className="text-xs text-slate-500 truncate">
+              {user ? user.email : "Lưu tiến độ học & lịch sử luyện đề THPTQG"}
+            </p>
           </div>
+        </div>
 
           <button
             type="button"
@@ -805,7 +804,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
             )}
           </div>
         )}
-      </div>
-    </div>
+    </ModalFrame>
   );
 };

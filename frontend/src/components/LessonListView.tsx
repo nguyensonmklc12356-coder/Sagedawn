@@ -57,7 +57,7 @@ interface LessonListViewProps {
     difficulty?: StudyDifficulty,
     practiceTab?: PracticeTabMode
   ) => void;
-  onOpenAddModal: () => void;
+  onOpenAddModal?: () => void;
   onOpenSandbox?: () => void;
   onOpenAchievements?: () => void;
   onBack: () => void;
@@ -497,15 +497,17 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onOpenAddModal}
-            title="Thêm bài học mới"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#635BFF] to-[#4F46E5] hover:brightness-105 text-white text-xs font-bold shadow-[0_6px_16px_rgba(99,91,255,0.38)] transition-all shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm bài</span>
-          </button>
+          {onOpenAddModal && (
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              title="Thêm bài học mới"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#635BFF] to-[#4F46E5] hover:brightness-105 text-white text-xs font-bold shadow-[0_6px_16px_rgba(99,91,255,0.38)] transition-all shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Thêm bài</span>
+            </button>
+          )}
         </div>
       </div>
 

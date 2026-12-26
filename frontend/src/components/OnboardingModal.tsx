@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { GraduationCap, MapPin, School, Sparkles, UserCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { GradeFilter } from "../types";
+import { ModalFrame } from "./ModalFrame";
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -149,24 +150,28 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div
-      data-testid="onboarding-modal"
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+    <ModalFrame
+      isOpen={Boolean(isOpen && user)}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      ariaLabelledBy="onboarding-modal-title"
+      backdropTestId="onboarding-modal"
+      backdropClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      panelClassName="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0"
     >
-      <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0">
-        <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-md shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="font-display font-extrabold text-lg text-slate-900 leading-tight">
-              Chào mừng {user.full_name} đến với Sagedawn!
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Chọn nhanh thông tin học tập để cá nhân hóa lộ trình Toán – Lý – Hóa GDPT 2018.
-            </p>
-          </div>
+      <div className="flex items-start gap-3">
+        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-md shrink-0">
+          <Sparkles className="w-5 h-5" />
         </div>
+        <div className="min-w-0">
+          <h3 id="onboarding-modal-title" className="font-display font-extrabold text-lg text-slate-900 leading-tight">
+            Chào mừng {user.full_name} đến với Sagedawn!
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            Chọn nhanh thông tin học tập để cá nhân hóa lộ trình Toán – Lý – Hóa GDPT 2018.
+          </p>
+        </div>
+      </div>
 
         {err && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
@@ -266,7 +271,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalFrame>
   );
 };

@@ -25,6 +25,9 @@ import {
   UserOut,
   UserUpdatePayload,
 } from "../types";
+import { clearApiRuntimeCache } from "../utils/safeRoute";
+
+export { clearApiRuntimeCache };
 
 interface AuthContextValue {
   user: UserOut | null;
@@ -71,6 +74,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isSessionUnavailable, setIsSessionUnavailable] = useState(false);
   const [sessionVersion, setSessionVersion] = useState(0);
   const authConfigLoadedRef = useRef(false);
+  const prevUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const nextUserId = user?.id ?? null;
+    if (prevUserIdRef.current !== null && prevUserIdRef.current !== nextUserId) {
+      void clearApiRuntimeCache();
+    }
+    prevUserIdRef.current = nextUserId;
+  }, [user?.id]);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
   const bumpSessionVersion = useCallback(() => {
@@ -167,6 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAuthError(error.message);
       }
       invalidateLessonCache();
+      void clearApiRuntimeCache();
       bumpSessionVersion();
     });
     return () => setOnUnauthorizedHandler(null);
@@ -179,6 +192,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsSessionUnavailable(false);
         setAuthError(null);
         invalidateLessonCache();
+        void clearApiRuntimeCache();
         bumpSessionVersion();
       } else if (event.type === "auth_updated") {
         setIsSessionUnavailable(false);
@@ -186,6 +200,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (event.user) {
           setUser(event.user);
           invalidateLessonCache();
+          void clearApiRuntimeCache();
           bumpSessionVersion();
         } else {
           void refreshUser();
@@ -231,6 +246,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsSessionUnavailable(false);
             setAuthError(null);
             invalidateLessonCache();
+            void clearApiRuntimeCache();
             bumpSessionVersion();
             return;
           } catch (err) {
@@ -309,6 +325,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(res.user);
       setIsSessionUnavailable(false);
       invalidateLessonCache();
+      void clearApiRuntimeCache();
       bumpSessionVersion();
       return res.user;
     },
@@ -326,6 +343,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(res.user);
       setIsSessionUnavailable(false);
       invalidateLessonCache();
+      void clearApiRuntimeCache();
       bumpSessionVersion();
       return res.user;
     },
@@ -373,6 +391,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await logoutAuth();
     setUser(null);
     invalidateLessonCache();
+    void clearApiRuntimeCache();
     bumpSessionVersion();
   }, [bumpSessionVersion]);
 

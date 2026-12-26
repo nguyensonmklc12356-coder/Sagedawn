@@ -3,6 +3,7 @@ import { ShieldAlert, X } from "lucide-react";
 import { createLesson } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { BookSeries, LessonListItem, SimType, SubjectId } from "../types";
+import { ModalFrame } from "./ModalFrame";
 
 interface AddLessonModalProps {
   defaultSubject: SubjectId;
@@ -29,26 +30,30 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
 
   if (!user || user.role !== "admin") {
     return (
-      <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-xl p-6 space-y-4 text-center">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <h3 className="font-display text-lg font-bold text-slate-900">
-            Chỉ dành cho Quản trị viên
-          </h3>
-          <p className="text-sm text-slate-600">
-            Bạn cần quyền Quản trị viên để thêm bài học mới vào hệ thống.
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700"
-          >
-            Đóng
-          </button>
+      <ModalFrame
+        isOpen={true}
+        onClose={onClose}
+        ariaLabelledBy="add-lesson-denied-title"
+        backdropClassName="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+        panelClassName="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-xl p-6 space-y-4 text-center"
+      >
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+          <ShieldAlert className="w-6 h-6" />
         </div>
-      </div>
+        <h3 id="add-lesson-denied-title" className="font-display text-lg font-bold text-slate-900">
+          Chỉ dành cho Quản trị viên
+        </h3>
+        <p className="text-sm text-slate-600">
+          Bạn cần quyền Quản trị viên để thêm bài học mới vào hệ thống.
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700"
+        >
+          Đóng
+        </button>
+      </ModalFrame>
     );
   }
 
@@ -84,19 +89,25 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h3 className="font-display text-lg font-bold text-slate-900">Thêm bài học mới</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <ModalFrame
+      isOpen={true}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      ariaLabelledBy="add-lesson-modal-title"
+      backdropClassName="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+      panelClassName="bg-white border border-slate-200 rounded-2xl w-full max-w-xl shadow-xl overflow-hidden"
+    >
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h3 id="add-lesson-modal-title" className="font-display text-lg font-bold text-slate-900">Thêm bài học mới</h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Đóng"
+          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
           {error && (
@@ -227,8 +238,7 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalFrame>
   );
 };
 

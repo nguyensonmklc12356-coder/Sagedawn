@@ -152,12 +152,12 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({ compact = fa
           <HardDriveDownload className="w-4 h-4 text-indigo-600 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-bold text-slate-900">
-              {t("Ứng dụng PWA & Học Offline (91 bài + KaTeX)", "PWA App & Offline Cache (91 Lessons + KaTeX)")}
+              {t("Ứng dụng PWA & Học Offline (kho bài học + KaTeX)", "PWA App & Offline Cache (Lesson Library + KaTeX)")}
             </div>
             <div className="text-[11px] text-slate-600">
               {cachedReady
-                ? t("Đã lưu 91 bài lý thuyết & công thức KaTeX vào bộ nhớ ngoại tuyến.", "91 lessons & KaTeX formulas cached for offline study.")
-                : t("Lưu trước toàn bộ 91 bài lý thuyết để ôn tập không cần Internet.", "Pre-download all 91 lessons for offline study.")}
+                ? t("Đã lưu kho bài lý thuyết & công thức KaTeX vào bộ nhớ ngoại tuyến.", "Lesson library & KaTeX formulas cached for offline study.")
+                : t("Lưu trước toàn bộ kho bài lý thuyết để ôn tập không cần Internet.", "Pre-download the lesson library for offline study.")}
             </div>
           </div>
         </div>
@@ -199,8 +199,8 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({ compact = fa
           {caching
             ? "Đang đồng bộ..."
             : cachedReady
-              ? "Cập nhật lại 91 bài offline"
-              : "Tải offline 91 bài lý thuyết"}
+              ? "Cập nhật kho bài học offline"
+              : "Tải offline kho bài học"}
         </button>
 
         {deferredPrompt && !isInstalled && (
