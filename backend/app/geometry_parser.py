@@ -80,8 +80,12 @@ _A = sp.Symbol("a", positive=True)
 _MAX_EXPR_LEN = 64
 _MAX_AST_NODES = 40
 _MAX_CONST_ABS = 1_000_000.0
+_MAX_RESULT_ABS = 1e12
 _MAX_POW_BASE_ABS = 1_000.0
 _MAX_POW_EXP_ABS = 4.0
+_MAX_POW_COUNT = 2
+_MAX_SYM_OPS = 16
+_FORBIDDEN_SYMPY_ATOMS = (sp.zoo, sp.oo, -sp.oo, sp.nan, sp.I)
 
 
 def _strip_accents(text: str) -> str:
@@ -91,6 +95,25 @@ def _strip_accents(text: str) -> str:
 
 def _contains_pow(node: ast.AST) -> bool:
     return any(isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow) for sub in ast.walk(node))
+
+
+def _assert_real_finite_bounded(expr: sp.Expr, *, max_abs: float = _MAX_RESULT_ABS) -> float:
+    if expr.has(*_FORBIDDEN_SYMPY_ATOMS):
+        raise ValueError("Biểu thức cho kết quả không hợp lệ (vô cực hoặc số phức)")
+    sample_val = sp.N(expr.subs(_A, 1))
+    if sample_val.has(*_FORBIDDEN_SYMPY_ATOMS):
+        raise ValueError("Biểu thức cho kết quả không hợp lệ (vô cực hoặc số phức)")
+    re_part, im_part = sample_val.as_real_imag()
+    try:
+        re_f = float(re_part)
+        im_f = float(im_part)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Biểu thức không đánh giá được về số thực") from exc
+    if not math.isfinite(re_f) or not math.isfinite(im_f) or abs(im_f) > 1e-12:
+        raise ValueError("Biểu thức tạo kết quả phức hoặc không hữu hạn")
+    if abs(re_f) > max_abs:
+        raise ValueError("Giá trị biểu thức vượt quá giới hạn an toàn")
+    return re_f
 
 
 def _eval_ast_to_sympy(node: ast.AST) -> sp.Expr:
@@ -129,15 +152,18 @@ def _eval_ast_to_sympy(node: ast.AST) -> sp.Expr:
             exp_expr = _eval_ast_to_sympy(node.right)
             if exp_expr.free_symbols:
                 raise ValueError("Số mũ phải là hằng số")
-            exp_num = float(sp.N(exp_expr))
-            if not math.isfinite(exp_num) or abs(exp_num) > _MAX_POW_EXP_ABS:
-                raise ValueError("Số mũ vượt quá giới hạn an toàn")
+            exp_num = _assert_real_finite_bounded(exp_expr, max_abs=_MAX_POW_EXP_ABS)
             base_expr = _eval_ast_to_sympy(node.left)
-            if not base_expr.free_symbols:
-                base_num = float(sp.N(base_expr))
-                if not math.isfinite(base_num) or abs(base_num) > _MAX_POW_BASE_ABS:
-                    raise ValueError("Cơ số lũy thừa vượt quá giới hạn an toàn")
-            return base_expr ** exp_expr
+            base_num = _assert_real_finite_bounded(base_expr, max_abs=_MAX_POW_BASE_ABS)
+            if base_num == 0.0 and exp_num < 0:
+                raise ValueError("Không thể lũy thừa 0 với số mũ âm")
+            if base_num < 0 and not float(exp_num).is_integer():
+                raise ValueError("Không hỗ trợ lũy thừa số âm với số mũ không nguyên")
+            if isinstance(node.left, ast.BinOp) and isinstance(node.left.op, (ast.Add, ast.Sub)) and abs(exp_num) > 2:
+                raise ValueError("Lũy thừa tổng vượt quá bậc an toàn")
+            result = base_expr ** exp_expr
+            _assert_real_finite_bounded(result)
+            return result
 
         left = _eval_ast_to_sympy(node.left)
         right = _eval_ast_to_sympy(node.right)
@@ -146,11 +172,15 @@ def _eval_ast_to_sympy(node: ast.AST) -> sp.Expr:
         if isinstance(node.op, ast.Sub):
             return left - right
         if isinstance(node.op, ast.Mult):
-            return left * right
+            result = left * right
+            _assert_real_finite_bounded(result)
+            return result
         if isinstance(node.op, ast.Div):
-            if right == 0:
+            if right == 0 or _assert_real_finite_bounded(right) == 0.0:
                 raise ValueError("Không thể chia cho 0")
-            return left / right
+            result = left / right
+            _assert_real_finite_bounded(result)
+            return result
         raise ValueError("Toán tử không được phép")
 
     if isinstance(node, ast.Call):
@@ -159,7 +189,12 @@ def _eval_ast_to_sympy(node: ast.AST) -> sp.Expr:
         if node.keywords or len(node.args) != 1:
             raise ValueError("Hàm sqrt chỉ nhận đúng 1 đối số")
         inner = _eval_ast_to_sympy(node.args[0])
-        return sp.sqrt(inner)
+        inner_num = _assert_real_finite_bounded(inner)
+        if inner_num < 0:
+            raise ValueError("Không hỗ trợ căn bậc hai của số âm")
+        result = sp.sqrt(inner)
+        _assert_real_finite_bounded(result)
+        return result
 
     raise ValueError("Cấu trúc biểu thức không được phép")
 
@@ -184,14 +219,28 @@ def _parse_math_expr(expr_str: str) -> sp.Expr:
     except SyntaxError as exc:
         raise ValueError("Cú pháp biểu thức toán học không hợp lệ") from exc
 
-    node_count = sum(1 for _ in ast.walk(tree))
-    if node_count > _MAX_AST_NODES:
+    node_count = 0
+    pow_count = 0
+    for sub in ast.walk(tree):
+        node_count += 1
+        if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow):
+            pow_count += 1
+    if node_count > _MAX_AST_NODES or pow_count > _MAX_POW_COUNT:
         raise ValueError("Biểu thức toán học quá phức tạp")
 
     parsed = _eval_ast_to_sympy(tree)
+    _assert_real_finite_bounded(parsed)
+    if sp.count_ops(parsed) > _MAX_SYM_OPS:
+        raise ValueError("Biểu thức toán học quá phức tạp")
+    if parsed.is_polynomial(_A) and sp.Poly(parsed, _A).degree() > 2:
+        raise ValueError("Bậc đa thức vượt quá giới hạn an toàn")
+
     if parsed.free_symbols:
-        return sp.simplify(parsed)
-    return sp.simplify(parsed * _A) if parsed != 0 else sp.Integer(1) * _A
+        simplified = sp.simplify(parsed)
+    else:
+        simplified = sp.simplify(parsed * _A) if parsed != 0 else sp.Integer(1) * _A
+    _assert_real_finite_bounded(simplified)
+    return simplified
 
 
 def _to_numeric_coords(pt3: sp.Point3D, unit_scale: float = 3.2) -> List[float]:
@@ -199,6 +248,8 @@ def _to_numeric_coords(pt3: sp.Point3D, unit_scale: float = 3.2) -> List[float]:
     sx = float(sp.N(pt3.x.subs(_A, unit_scale)))
     sy = float(sp.N(pt3.z.subs(_A, unit_scale)))  # SymPy z -> Three.js y (up)
     sz = float(sp.N(pt3.y.subs(_A, unit_scale)))  # SymPy y -> Three.js z (depth)
+    if not (math.isfinite(sx) and math.isfinite(sy) and math.isfinite(sz)):
+        raise ValueError("Tọa độ 3D không hữu hạn")
     return [round(sx, 4), round(sy, 4), round(sz, 4)]
 
 
@@ -827,7 +878,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
                 if not sp.Point3D.are_collinear(*pl_pts):
                     plane = sp.Plane(*pl_pts)
                     dist_sym = sp.simplify(plane.distance(p0))
-                    dist_num = float(sp.N(dist_sym.subs(_A, 1)))
+                    dist_num = _assert_real_finite_bounded(dist_sym)
                     pl_lbl = f"({''.join(target.plane_points)})"
                     metrics_out.append(
                         GeometryMetricOut(
@@ -849,7 +900,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
         elif len(bv) == 4:
             area_sym = sp.Triangle(pts[bv[0]], pts[bv[1]], pts[bv[2]]).area + sp.Triangle(pts[bv[0]], pts[bv[2]], pts[bv[3]]).area
         vol_sym = sp.simplify(sp.Rational(1, 3) * area_sym * h_val)
-        vol_num = float(sp.N(vol_sym.subs(_A, 1)))
+        vol_num = _assert_real_finite_bounded(vol_sym)
         metrics_out.append(GeometryMetricOut(label="Thể tích V", symbolic=sp.latex(vol_sym), numeric=round(vol_num, 4)))
         steps_latex.append(f"Thể tích khối chóp: $V = \\frac{{1}}{{3}} S_{{\\text{{đáy}}}} \\cdot h = {sp.latex(vol_sym)}$.")
     else:
@@ -859,7 +910,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
             else sp.Triangle(pts[bv[0]], pts[bv[1]], pts[bv[2]]).area + sp.Triangle(pts[bv[0]], pts[bv[2]], pts[bv[3]]).area
         )
         vol_sym = sp.simplify(area_sym * h_val)
-        vol_num = float(sp.N(vol_sym.subs(_A, 1)))
+        vol_num = _assert_real_finite_bounded(vol_sym)
         metrics_out.append(GeometryMetricOut(label="Thể tích V", symbolic=sp.latex(vol_sym), numeric=round(vol_num, 4)))
         steps_latex.append(f"Thể tích khối lăng trụ: $V = S_{{\\text{{đáy}}}} \\cdot h = {sp.latex(vol_sym)}$.")
 

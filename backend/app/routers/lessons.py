@@ -3,13 +3,14 @@ import json
 import math
 import re
 import threading
+import unicodedata
 import uuid
 from collections import OrderedDict
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
-from sqlalchemy import func, or_
+from sqlalchemy import false, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
@@ -91,10 +92,7 @@ def _apply_quiz_attempt_owner_filter(query, user: Optional[User], client_session
             QuizAttempt.user_id.is_(None),
             QuizAttempt.client_session_id == client_session_id,
         )
-    return query.filter(
-        QuizAttempt.user_id.is_(None),
-        QuizAttempt.client_session_id.is_(None),
-    )
+    return query.filter(false())
 
 
 def _apply_resource_visibility(query, user: Optional[User], client_session_id: Optional[str]):
@@ -201,21 +199,54 @@ def _clean_markdown(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
 def _extract_snippet(raw_text: str, tokens: List[str], max_len: int = 125) -> str:
-    clean = _clean_markdown(raw_text)
+    clean = unicodedata.normalize("NFC", _clean_markdown(raw_text))
     if not clean:
         return ""
-    norm_clean = normalize_vn(clean)
+    norm_chars: List[str] = []
+    src_indices: List[int] = []
+    prev_space = True
+    for i, ch in enumerate(clean):
+        if ch.isspace():
+            if not prev_space:
+                norm_chars.append(" ")
+                src_indices.append(i)
+                prev_space = True
+            continue
+        folded = ch.replace("đ", "d").replace("Đ", "D")
+        for sub in unicodedata.normalize("NFD", folded):
+            if unicodedata.category(sub) != "Mn":
+                norm_chars.append(sub.lower())
+                src_indices.append(i)
+                prev_space = False
+    while norm_chars and norm_chars[-1] == " ":
+        norm_chars.pop()
+        src_indices.pop()
+    norm_clean = "".join(norm_chars)
+
     hit_idx = -1
-    for tok in tokens:
-        idx = norm_clean.find(tok)
-        if idx != -1:
-            hit_idx = idx
-            break
+    if len(tokens) > 1:
+        phrase_idx = norm_clean.find(" ".join(tokens))
+        if phrase_idx != -1:
+            hit_idx = phrase_idx
+    if hit_idx == -1:
+        for tok in tokens:
+            idx = norm_clean.find(tok)
+            if idx != -1:
+                hit_idx = idx
+                break
     if hit_idx == -1:
         return clean[:max_len] + ("..." if len(clean) > max_len else "")
-    start = max(0, hit_idx - 35)
+    orig_idx = src_indices[hit_idx]
+    start = max(0, orig_idx - 35)
     end = min(len(clean), start + max_len)
+    while start > 0 and unicodedata.category(clean[start]) == "Mn":
+        start -= 1
+    while end < len(clean) and unicodedata.category(clean[end]) == "Mn":
+        end += 1
     prefix = "..." if start > 0 else ""
     suffix = "..." if end < len(clean) else ""
     return f"{prefix}{clean[start:end].strip()}{suffix}"
@@ -299,16 +330,26 @@ def _theory_matches_phrase(norm_theory: str, norm_q: str, tokens: List[str], pat
         return patterns[0].search(norm_theory) is not None
     if norm_q in norm_theory:
         return True
-    # Avoid ReDoS on long queries: fall back to token conjunction when > 8 tokens
-    if len(tokens) > 8:
+    # Avoid excessive proximity checks on long queries: fall back to token conjunction when > 8 tokens
+    if len(tokens) > 8 or not all(tok.isalnum() for tok in tokens):
         return all(pat.search(norm_theory) is not None for pat in patterns)
-    # Require query tokens to appear near each other (within 3 words) in long theory texts
-    proximity = re.compile(
-        r"(?<![a-z0-9])"
-        + r"\s+(?:[a-z0-9]+\s+){0,3}".join(re.escape(t) for t in tokens)
-        + r"(?![a-z0-9])"
-    )
-    return proximity.search(norm_theory) is not None
+    # Linear-time O(n*k) forward scan (zero backtracking): require tokens in order with <= 3 intervening words
+    words = _WORD_RE.findall(norm_theory)
+    if not words:
+        return False
+    k = len(tokens)
+    max_step = 4  # at most 3 intervening words between consecutive query tokens
+    last_pos = [-1] * k
+    for idx, word in enumerate(words):
+        for j in range(k - 1, 0, -1):
+            prev = last_pos[j - 1]
+            if prev != -1 and idx - prev <= max_step and word == tokens[j]:
+                last_pos[j] = idx
+        if word == tokens[0]:
+            last_pos[0] = idx
+        if last_pos[k - 1] == idx:
+            return True
+    return False
 
 
 def _score_lesson_search(lesson: Lesson, norm_q: str, tokens: List[str]) -> Optional[tuple]:
@@ -364,6 +405,7 @@ def _score_lesson_search(lesson: Lesson, norm_q: str, tokens: List[str]) -> Opti
 
 @router.get("/search", response_model=GlobalSearchResponse)
 def global_search(
+    request: Request,
     q: str = Query(default="", max_length=120),
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
@@ -373,6 +415,7 @@ def global_search(
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limit(request, "search", max_requests=60, window_seconds=60)
     norm_q = normalize_vn(q)
     tokens = [tok for tok in norm_q.split(" ") if tok][:12]
 
@@ -438,7 +481,7 @@ def list_lessons(
     book: Optional[str] = Query(default=None),
     q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=200, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),

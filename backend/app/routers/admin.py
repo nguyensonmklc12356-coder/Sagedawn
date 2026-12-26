@@ -223,7 +223,7 @@ def admin_list_users(
     role: Optional[str] = Query(default=None),
     status_filter: Literal["all", "active", "banned"] = Query(default="all", alias="status"),
     limit: int = Query(default=100, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -390,7 +390,8 @@ def admin_update_user(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Không thể tự hạ quyền Admin của chính mình",
             )
-        if target.role == "admin" and payload.role != "admin":
+        role_rank = {"student": 0, "teacher": 1, "admin": 2}
+        if role_rank.get(payload.role, 0) < role_rank.get(target.role, 0):
             must_revoke = True
         target.role = payload.role
 
@@ -550,7 +551,7 @@ def admin_list_lessons(
     grade: Optional[int] = Query(default=None, ge=10, le=12),
     q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=200, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -698,7 +699,7 @@ def admin_list_exams(
     grade: Optional[int] = Query(default=None, ge=10, le=12),
     q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=100, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -820,7 +821,7 @@ def admin_list_community_resources(
     q: Optional[str] = Query(default=None, max_length=120),
     subject: Optional[str] = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -917,7 +918,7 @@ def admin_list_comments(
     kind: Optional[str] = Query(default=None),
     status_filter: Optional[str] = Query(default=None, alias="status"),
     limit: int = Query(default=200, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):

@@ -58,3 +58,9 @@ services:
         sync: false
       - key: S3_PUBLIC_BASE_URL
         sync: false
+      # Trusted reverse-proxy IP/CIDR for uvicorn --forwarded-allow-ips.
+      # Do NOT use '*' blindly in production (allows X-Forwarded-For spoofing).
+      # Leaving unset defaults to fail-closed 127.0.0.1, which blocks spoofing but
+      # groups all clients behind a PaaS LB into one rate-limit bucket until set.
+      - key: FORWARDED_ALLOW_IPS
+        sync: false

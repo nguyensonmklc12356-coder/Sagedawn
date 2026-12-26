@@ -1,6 +1,7 @@
 import re
 import uuid
 from typing import Dict, List, Literal, Optional, Set, Tuple
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from sqlalchemy import func
@@ -43,6 +44,7 @@ from ..services.auth_service import (
 )
 from ..services.exam_extractor import extract_exam_draft
 from ..services.storage_service import (
+    EXT_MIME_FALLBACK,
     MAX_UPLOAD_BYTES,
     delete_stored_file,
     save_uploaded_bytes,
@@ -52,6 +54,25 @@ from ..utils.time import utc_now
 from .exams import _exam_to_detail
 
 router = APIRouter(prefix="/api", tags=["community"])
+_ALLOWED_ATTACHMENT_MIMES = frozenset(EXT_MIME_FALLBACK.values())
+
+
+def _resolve_safe_attachment_mime(
+    safe_url: Optional[str],
+    raw_mime: Optional[str],
+) -> Optional[str]:
+    """Derive attachment MIME from extension allowlist (local) or safe allowlist (external)."""
+    if not safe_url:
+        return None
+    parsed_path = urlparse(safe_url).path.lower()
+    dot_idx = parsed_path.rfind(".")
+    ext = parsed_path[dot_idx:] if dot_idx != -1 else ""
+    if safe_url.startswith("/uploads/"):
+        return EXT_MIME_FALLBACK.get(ext, "application/octet-stream")
+    if ext in EXT_MIME_FALLBACK:
+        return EXT_MIME_FALLBACK[ext]
+    cleaned = (raw_mime or "").split(";", 1)[0].strip().lower()
+    return cleaned if cleaned in _ALLOWED_ATTACHMENT_MIMES else None
 
 
 def _slugify(text: str) -> str:
@@ -139,7 +160,11 @@ def _resource_to_summary(
         if res.resource_kind in ("exam", "question_set", "document", "lab_preset")
         else "document"
     )
-    linked_exam_slug = res.linked_exam.slug if res.linked_exam is not None else None
+    linked_exam_slug = (
+        res.linked_exam.slug
+        if res.linked_exam is not None and res.linked_exam.is_published
+        else None
+    )
     return CommunityResourceSummaryOut(
         id=res.id,
         slug=res.slug,
@@ -255,7 +280,7 @@ def list_community_resources(
     ),
     q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
@@ -588,7 +613,9 @@ def publish_community_resource(
         content_markdown=payload.content_markdown or "",
         attachment_url=safe_attachment_url,
         attachment_name=payload.attachment_name,
-        attachment_mime=payload.attachment_mime,
+        attachment_mime=_resolve_safe_attachment_mime(
+            safe_attachment_url, payload.attachment_mime
+        ),
         remixed_from_id=src_res.id if src_res is not None else None,
         avg_rating=0.0,
         rating_count=0,

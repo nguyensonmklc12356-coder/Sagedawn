@@ -37,6 +37,8 @@ _TEXT_DANGEROUS_SNIFF_RE = re.compile(
     r"<\s*(?:script|!doctype\s+html|html|svg|iframe|object|embed)\b|javascript\s*:",
     re.IGNORECASE,
 )
+_IMG_TAG_RE = re.compile(r"<\s*img\b[^>]*", re.IGNORECASE)
+_ON_EVENT_ATTR_RE = re.compile(r"[\s/'\"]on[a-z]+\s*=", re.IGNORECASE)
 
 
 def get_upload_dir() -> Path:
@@ -69,8 +71,11 @@ def _validate_magic_bytes(data: bytes, ext: str) -> None:
             decoded = data.decode("utf-8")
         except UnicodeDecodeError:
             raise HTTPException(status_code=400, detail="Tệp văn bản phải sử dụng mã hóa UTF-8.") from None
-        sample = decoded[:4096]
-        if _TEXT_DANGEROUS_SNIFF_RE.search(sample):
+        has_img_handler = any(
+            _ON_EVENT_ATTR_RE.search(match.group(0)) is not None
+            for match in _IMG_TAG_RE.finditer(decoded)
+        )
+        if _TEXT_DANGEROUS_SNIFF_RE.search(decoded) or has_img_handler:
             raise HTTPException(
                 status_code=400,
                 detail="Tệp văn bản chứa nội dung HTML/script không được phép.",
@@ -284,15 +289,18 @@ def delete_stored_file(file_url: Optional[str]) -> None:
 
     cleaned = file_url.strip()
     if cleaned.startswith("/uploads/"):
-        # Never allow deleting bundled physics diagram assets
-        if cleaned.startswith("/uploads/phys_diag/") or ".." in cleaned or "\\" in cleaned:
+        if ".." in cleaned or "\\" in cleaned or "\x00" in cleaned:
             return
         rel = cleaned[len("/uploads/") :].lstrip("/")
         if not rel:
             return
         upload_root = get_upload_dir().resolve()
+        phys_diag_root = (upload_root / "phys_diag").resolve()
         resolved = (upload_root / rel).resolve()
         if not resolved.is_relative_to(upload_root):
+            return
+        # Never allow deleting bundled physics diagram assets (checked after resolve() to block // or /./)
+        if resolved == phys_diag_root or resolved.is_relative_to(phys_diag_root):
             return
         if resolved.is_file():
             try:

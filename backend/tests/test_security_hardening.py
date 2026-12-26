@@ -1058,3 +1058,614 @@ def test_v20_bounded_search_questions_and_flagged_ids(client: TestClient, db_ses
     assert bad_flags.status_code == 422
 
 
+# ---------------------------------------------------------------------------
+# Phase 7 Iteration 2 Regression Tests (High, Medium, Low Findings)
+# ---------------------------------------------------------------------------
+def test_p7_subjects_cache_control_personal_contexts(client: TestClient, db_session):
+    _, stu_h = _create_db_user(db_session, role="student")
+    cid = str(uuid.uuid4())
+
+    # Anonymous without headers/cookies should not be forced private, no-store
+    client.cookies.clear()
+    anon = client.get("/api/subjects")
+    assert anon.status_code == 200
+    assert "no-store" not in anon.headers.get("cache-control", "")
+
+    # Authorization header
+    auth_r = client.get("/api/subjects", headers=stu_h)
+    assert auth_r.status_code == 200
+    assert auth_r.headers.get("cache-control") == "private, no-store"
+
+    # Guest session headers (both variants)
+    for hdr_name in ("X-Client-Session", "X-Client-Session-Id"):
+        guest_r = client.get("/api/subjects", headers={hdr_name: cid})
+        assert guest_r.status_code == 200
+        assert guest_r.headers.get("cache-control") == "private, no-store", hdr_name
+
+    # Auth cookies alone (without Authorization header)
+    for cookie_name in (auth_service.REFRESH_COOKIE_NAME, auth_service.CSRF_COOKIE_NAME):
+        client.cookies.clear()
+        client.cookies.set(cookie_name, "opaque-val")
+        ck_r = client.get("/api/subjects")
+        assert ck_r.status_code == 200
+        assert ck_r.headers.get("cache-control") == "private, no-store", cookie_name
+    client.cookies.clear()
+
+
+def test_p7_search_redos_nfd_snippet_and_rate_limit(client: TestClient, db_session):
+    import unicodedata
+    from app.models import Lesson
+    from app.routers import lessons as lessons_router
+    from app.utils.text import normalize_vn
+
+    # 1. Proximity DP semantics & non-greedy match (b at 1 cannot reach c at 8, b at 4 reaches c at 8)
+    assert lessons_router._theory_matches_phrase("a x1 x2 x3 b", "a b", ["a", "b"], []) is True
+    assert lessons_router._theory_matches_phrase("a x1 x2 x3 x4 b", "a b", ["a", "b"], []) is False
+    assert lessons_router._theory_matches_phrase("a b x1 x2 b x3 x4 x5 c", "a b c", ["a", "b", "c"], []) is True
+    assert lessons_router._theory_matches_phrase("a b x1 x2 x3 b c", "a b c", ["a", "b", "c"], []) is False
+
+    # 2. ReDoS probe against 6KB "a "*3000 + "b" via live HTTP GET /api/search
+    lid = f"p7-redos-{uuid.uuid4().hex[:8]}"
+    redos_lesson = Lesson(
+        id=lid,
+        subject_id="math",
+        grade=12,
+        book_series="KNTT",
+        chapter="Test",
+        title="Synthetic ReDoS Lesson",
+        summary="Summary",
+        has_lab=False,
+        sim_type="none",
+        sim_config={},
+        theory_markdown=("a " * 3000) + "b",
+        sort_order=999,
+        is_completed=False,
+    )
+    db_session.add(redos_lesson)
+    db_session.commit()
+    try:
+        reset_rate_limits()
+        t0 = time.perf_counter()
+        resp = client.get("/api/search", params={"q": "a a a a a a a z", "subject": "math"})
+        elapsed_ms = (time.perf_counter() - t0) * 1000
+        assert resp.status_code == 200
+        assert resp.json()["total"] == 0
+        assert elapsed_ms < 500, f"Expected linear-time search, took {elapsed_ms:.1f}ms"
+    finally:
+        db_session.delete(redos_lesson)
+        db_session.commit()
+        lessons_router.clear_lesson_norm_cache()
+
+    # 3. NFD _extract_snippet index drift fix
+    nfd_prefix = unicodedata.normalize("NFD", "Lý thuyết khảo sát hàm số bậc ba và cực trị đại phương. " * 14)
+    nfd_text = nfd_prefix + unicodedata.normalize("NFD", "Công thức đạo hàm cực trị toàn cục rất quan trọng.")
+    assert len(nfd_text) > 800
+    snip = lessons_router._extract_snippet(nfd_text, ["dao", "ham"])
+    assert "dao ham" in normalize_vn(snip), f"Expected 'dao ham' in snippet, got: {snip!r}"
+
+    # 4. Rate limit on GET /api/search (60/min per IP)
+    reset_rate_limits()
+    statuses = [client.get("/api/search", params={"q": "song"}).status_code for _ in range(61)]
+    assert statuses[:60] == [200] * 60
+    assert statuses[60] == 429
+
+
+def test_p7_rate_limiter_eviction_and_entrypoint_fail_closed(repo_root):
+    from app.security import SlidingWindowRateLimiter
+
+    # 1. Actively blocked victim survives flood of unblocked spoofed keys
+    limiter = SlidingWindowRateLimiter(max_buckets=100)
+    assert limiter.check("victim", max_requests=2, window_seconds=60)[0] is True
+    assert limiter.check("victim", max_requests=2, window_seconds=60)[0] is True
+    assert limiter.check("victim", max_requests=2, window_seconds=60)[0] is False
+
+    for i in range(150):
+        assert limiter.check(f"spoof-{i}", max_requests=10, window_seconds=60)[0] is True
+    assert limiter._total_buckets() <= 100
+    assert limiter.check("victim", max_requests=2, window_seconds=60)[0] is False
+
+    # 2. Per-bucket window_seconds expiry preserves longer-window bucket during sweep
+    limiter2 = SlidingWindowRateLimiter(max_buckets=5)
+    assert limiter2.check("long-win", max_requests=2, window_seconds=60)[0] is True
+    assert limiter2.check("short-win", max_requests=2, window_seconds=1)[0] is True
+    # Simulate clock advancing 2s past short-win expiry (still inside long-win 60s window)
+    base_now = time.monotonic()
+    with patch("app.security.time.monotonic", return_value=base_now + 2.0):
+        limiter2._evict_stale(base_now + 2.0)
+    assert "long-win" in limiter2._unblocked
+    assert "short-win" not in limiter2._unblocked
+
+    # 3. Fail-closed entrypoint.sh default and render.yaml docs
+    entrypoint_text = (repo_root / "backend" / "entrypoint.sh").read_text(encoding="utf-8")
+    assert "${FORWARDED_ALLOW_IPS:-127.0.0.1}" in entrypoint_text
+    assert "${FORWARDED_ALLOW_IPS:-*}" not in entrypoint_text
+    render_text = (repo_root / "render.yaml").read_text(encoding="utf-8")
+    assert "FORWARDED_ALLOW_IPS" in render_text
+
+
+def test_p7_pagination_offset_upper_bound_all_8_endpoints(client: TestClient, db_session):
+    _, adm_h = _create_db_user(db_session, role="admin")
+    endpoints = (
+        ("/api/lessons", {}),
+        ("/api/exams", {}),
+        ("/api/community/resources", {}),
+        ("/api/admin/users", adm_h),
+        ("/api/admin/lessons", adm_h),
+        ("/api/admin/exams", adm_h),
+        ("/api/admin/community/resources", adm_h),
+        ("/api/admin/community/comments", adm_h),
+    )
+    for path, hdrs in endpoints:
+        for bad_offset in (100_001, 10**30):
+            resp = client.get(path, headers=hdrs, params={"offset": str(bad_offset)})
+            assert resp.status_code == 422, f"{path} offset={bad_offset} -> {resp.status_code}: {resp.text}"
+
+
+def test_p7_delete_stored_file_phys_diag_bypass_blocked(test_tmp_dir):
+    diag_dir = test_tmp_dir / "uploads" / "phys_diag"
+    diag_dir.mkdir(parents=True, exist_ok=True)
+    for idx, url in enumerate(
+        (
+            "/uploads/phys_diag/keep0.svg",
+            "/uploads//phys_diag/keep1.svg",
+            "/uploads/./phys_diag/keep2.svg",
+            "/uploads/community/../phys_diag/keep3.svg",
+        )
+    ):
+        target = diag_dir / f"keep{idx}.svg"
+        target.write_text("<svg/>", encoding="utf-8")
+        storage_service.delete_stored_file(url)
+        assert target.exists(), f"phys_diag asset deleted via {url}"
+
+
+def test_p7_csrf_duplicate_cookie_smuggling_rejected(client: TestClient):
+    email = f"dupc-{uuid.uuid4().hex[:8]}@sagedawn.local"
+    login = client.post("/api/auth/dev-login", json={"email": email})
+    assert login.status_code == 200
+    rt = login.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    csrf = login.cookies.get(auth_service.CSRF_COOKIE_NAME)
+    client.cookies.clear()
+
+    # Single Cookie header with duplicate/mismatched sd_csrf
+    smuggled_single = f"{auth_service.REFRESH_COOKIE_NAME}={rt}; {auth_service.CSRF_COOKIE_NAME}=bad; {auth_service.CSRF_COOKIE_NAME}={csrf}"
+    assert (
+        client.post(
+            "/api/auth/refresh",
+            headers={"Cookie": smuggled_single, "X-CSRF-Token": csrf},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/api/auth/logout",
+            headers={"Cookie": smuggled_single, "X-CSRF-Token": csrf},
+        ).status_code
+        == 403
+    )
+
+    # Multiple separate Cookie headers
+    multi_hdrs = [
+        ("Cookie", f"{auth_service.CSRF_COOKIE_NAME}=bad"),
+        ("Cookie", f"{auth_service.CSRF_COOKIE_NAME}={csrf}"),
+        ("Cookie", f"{auth_service.REFRESH_COOKIE_NAME}={rt}"),
+        ("X-CSRF-Token", csrf),
+    ]
+    assert client.post("/api/auth/refresh", headers=multi_hdrs).status_code == 403
+
+    # Duplicate sagedawn_refresh cookies
+    dup_rt_hdrs = [
+        ("Cookie", f"{auth_service.REFRESH_COOKIE_NAME}=fake"),
+        ("Cookie", f"{auth_service.REFRESH_COOKIE_NAME}={rt}"),
+        ("Cookie", f"{auth_service.CSRF_COOKIE_NAME}={csrf}"),
+        ("X-CSRF-Token", csrf),
+    ]
+    assert client.post("/api/auth/refresh", headers=dup_rt_hdrs).status_code == 403
+
+
+def test_p7_logout_all_devices_with_expired_bearer_and_no_session(client: TestClient, db_session):
+    email = f"logoutall-{uuid.uuid4().hex[:8]}@sagedawn.local"
+    # Device 2
+    d2 = client.post("/api/auth/dev-login", json={"email": email})
+    assert d2.status_code == 200
+    rt2 = d2.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    csrf2 = d2.cookies.get(auth_service.CSRF_COOKIE_NAME)
+    user_id = d2.json()["user"]["id"]
+    client.cookies.clear()
+
+    # Device 3
+    d3 = client.post("/api/auth/dev-login", json={"email": email})
+    assert d3.status_code == 200
+    acc3 = d3.json()["access_token"]
+    rt3 = d3.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    csrf3 = d3.cookies.get(auth_service.CSRF_COOKIE_NAME)
+    client.cookies.clear()
+
+    # Forge an expired access token for the user
+    now = int(time.time())
+    expired_acc = jwt.encode(
+        {
+            "sub": user_id,
+            "type": "access",
+            "iss": auth_service.JWT_ISSUER,
+            "aud": auth_service.JWT_AUDIENCE,
+            "ver": 0,
+            "iat": now - 1200,
+            "exp": now - 60,
+        },
+        auth_service.get_jwt_secret(),
+        algorithm="HS256",
+    )
+
+    # logout?all_devices=true with expired Bearer + valid device-2 refresh cookie must revoke device-3 too
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt2)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf2)
+    resp = client.post(
+        "/api/auth/logout",
+        params={"all_devices": "true"},
+        headers={"Authorization": f"Bearer {expired_acc}", "X-CSRF-Token": csrf2},
+    )
+    client.cookies.clear()
+    assert resp.status_code == 200
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {acc3}"}).status_code == 401
+
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt3)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf3)
+    assert client.post("/api/auth/refresh", headers={"X-CSRF-Token": csrf3}).status_code == 401
+    client.cookies.clear()
+
+    # Neither valid Bearer nor valid refresh cookie -> 401
+    assert (
+        client.post(
+            "/api/auth/logout",
+            params={"all_devices": "true"},
+            headers={"Authorization": f"Bearer {expired_acc}"},
+        ).status_code
+        == 401
+    )
+
+
+def test_p7_strict_jwt_required_claims_and_exact_int_ver(client: TestClient, db_session):
+    user, _ = _create_db_user(db_session, role="student")
+    secret = auth_service.get_jwt_secret()
+    now = int(time.time())
+    base = {
+        "sub": user.id,
+        "type": "access",
+        "iss": auth_service.JWT_ISSUER,
+        "aud": auth_service.JWT_AUDIENCE,
+        "ver": 0,
+        "iat": now,
+        "exp": now + 300,
+    }
+
+    for omit in ("exp", "iat", "sub"):
+        claims = {k: v for k, v in base.items() if k != omit}
+        tok = jwt.encode(claims, secret, algorithm="HS256")
+        assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"}).status_code == 401, omit
+
+    for bad_ver in ("0", False, None, 0.0):
+        claims = {**base, "ver": bad_ver}
+        tok = jwt.encode(claims, secret, algorithm="HS256")
+        assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"}).status_code == 401, repr(bad_ver)
+
+    # oauth_state missing exp must fail 401
+    state_no_exp = jwt.encode(
+        {
+            "type": "oauth_state",
+            "nonce": "abc123",
+            "iss": auth_service.JWT_ISSUER,
+            "aud": auth_service.JWT_AUDIENCE,
+            "iat": now,
+        },
+        secret,
+        algorithm="HS256",
+    )
+    client.cookies.clear()
+    client.cookies.set(auth_service.OAUTH_STATE_COOKIE_NAME, "abc123")
+    assert (
+        client.get("/api/auth/google/callback", params={"code": "x", "state": state_no_exp}).status_code
+        == 401
+    )
+    client.cookies.clear()
+
+
+def test_p7_orphan_quiz_attempt_fails_closed(client: TestClient, db_session):
+    from app.models import QuizAttempt
+
+    lesson_id = "phys-10-kntt-1"
+    orphan = QuizAttempt(
+        id=f"qa-orph-{uuid.uuid4().hex[:8]}",
+        lesson_id=lesson_id,
+        user_id=None,
+        client_session_id=None,
+        score=9.25,
+        total=10.0,
+        answers_json={},
+        submitted_at=utc_now(),
+    )
+    db_session.add(orphan)
+    db_session.commit()
+    try:
+        detail = client.get(f"/api/lessons/{lesson_id}")
+        assert detail.status_code == 200
+        assert detail.json()["quiz_attempts"] == []
+
+        lst = client.get("/api/lessons", params={"limit": 500})
+        assert lst.status_code == 200
+        item = next(x for x in lst.json() if x["id"] == lesson_id)
+        assert item["best_score"] is None
+    finally:
+        db_session.delete(orphan)
+        db_session.commit()
+
+
+def test_p7_url_validators_strict_encoding_and_prefixes(client: TestClient, db_session):
+    from fastapi import HTTPException
+    from app import security
+
+    bad_attach = [
+        "/uploads/community/%2e%2e/profiles/victim.png",
+        "/uploads/community/%252e%252e/x.pdf",
+        "/uploads/community/%5cevil",
+        "/uploads/community/file.pdf%0d%0aX:1",
+        "/uploads/community/./a.pdf",
+        "/uploads/community/",
+        "/uploads/lessons/secret.pdf",
+        "https://user:pass@evil.com/a.pdf",
+        "https://sagedawn.edu.vn@evil.com/",
+        "http:evil.com",
+        "https:////evil.com",
+        "https://example.com/a\tb",
+    ]
+    for bad in bad_attach:
+        with pytest.raises(HTTPException) as exc:
+            security.validate_safe_attachment_url(bad)
+        assert exc.value.status_code == 422, bad
+
+    for bad_prof in (
+        "/uploads/lessons/secret.pdf",
+        "/uploads/%2e%2e/secret.png",
+        "/uploads/./profiles/a.png",
+        "/uploads/profiles/",
+    ):
+        with pytest.raises(HTTPException) as exc:
+            security.validate_safe_profile_url(bad_prof)
+        assert exc.value.status_code == 422, bad_prof
+
+    assert security.validate_safe_profile_url("/uploads/profiles/abc123.png") == "/uploads/profiles/abc123.png"
+    assert security.validate_safe_profile_url("https://lh3.googleusercontent.com/a/avatar.png") == "https://lh3.googleusercontent.com/a/avatar.png"
+    assert security.validate_safe_http_url("https://example.com/a?x=1") == "https://example.com/a?x=1"
+    assert security.validate_safe_http_url("http://example.com/doc") == "http://example.com/doc"
+
+    # End-to-end API rejections
+    _, stu_h = _create_db_user(db_session, role="student")
+    assert (
+        client.post(
+            "/api/community/resources",
+            headers=stu_h,
+            json={
+                "title": "Bad Encoded Attachment",
+                "resource_kind": "document",
+                "subject_id": "math",
+                "grade": 12,
+                "attachment_url": "/uploads/community/%2e%2e/profiles/victim.png",
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.patch(
+            "/api/auth/me",
+            headers=stu_h,
+            json={"avatar_url": "/uploads/lessons/secret.pdf"},
+        ).status_code
+        == 422
+    )
+
+
+def test_p7_chunked_oversized_json_returns_413():
+    import asyncio
+    from app.main import app as fastapi_app
+
+    async def _run() -> tuple[int, dict]:
+        # Stream 2.2 MB in 64 KB chunks with NO Content-Length header
+        total = b'{"problem_text":"' + (b"a" * (2 * 1024 * 1024 + 200_000)) + b'"}'
+        chunk_size = 64 * 1024
+        chunks = [total[i : i + chunk_size] for i in range(0, len(total), chunk_size)]
+        idx = 0
+
+        async def receive():
+            nonlocal idx
+            if idx < len(chunks):
+                chunk = chunks[idx]
+                idx += 1
+                return {"type": "http.request", "body": chunk, "more_body": idx < len(chunks)}
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        status_code = 0
+        body_parts: list[bytes] = []
+
+        async def send(message):
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = message["status"]
+            elif message["type"] == "http.response.body":
+                body_parts.append(message.get("body", b""))
+
+        scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": "/api/geometry/parse",
+            "raw_path": b"/api/geometry/parse",
+            "query_string": b"",
+            "headers": [(b"content-type", b"application/json")],
+            "client": ("127.0.0.1", 12345),
+            "server": ("testserver", 80),
+        }
+        await fastapi_app(scope, receive, send)
+        return status_code, json.loads(b"".join(body_parts).decode("utf-8"))
+
+    status_code, body = asyncio.run(_run())
+    assert status_code == 413
+    assert body["code"] == "payload_too_large"
+
+
+def test_p7_low_hardening_fixes(client: TestClient, db_session, repo_root, monkeypatch):
+    from fastapi import HTTPException
+    from app import geometry_parser
+
+    # 1. backend/.dockerignore exists with safe excludes & phys_diag exception
+    dockerignore = repo_root / "backend" / ".dockerignore"
+    assert dockerignore.exists()
+    di_text = dockerignore.read_text(encoding="utf-8")
+    for line in (".venv/", "*.db", ".env*", "uploads/*", "!uploads/phys_diag/"):
+        assert line in di_text
+
+    # 2. geometry_parser rejects zoo/complex/huge/polynomial bombs
+    for bad_expr in (
+        "0**(-1)",
+        "sqrt(-4)",
+        "(-1)**(1/2)",
+        "(999999*a)**4",
+        "(sqrt(2)+sqrt(3))**4",
+        "(a+1)**4*(a+2)**4",
+        "1000**4+1000**4",
+    ):
+        with pytest.raises(ValueError):
+            geometry_parser._parse_math_expr(bad_expr)
+
+    # 3. storage_service scans full .md/.txt and blocks <img on*=>
+    for bad_md in (
+        (b"hello " * 800) + b"<script>alert(1)</script>",
+        b'<img src="x" onerror="alert(1)">',
+        b"<img/onload=alert(1)>",
+    ):
+        with pytest.raises(HTTPException) as exc:
+            storage_service._validate_magic_bytes(bad_md, ".md")
+        assert exc.value.status_code == 400
+
+    # 4. Banned refresh preserves X-Error-Code: account_banned HTTP header
+    adm, adm_h = _create_db_user(db_session, role="admin")
+    victim_login = client.post("/api/auth/dev-login", json={"email": f"banhdr-{uuid.uuid4().hex[:8]}@sagedawn.local"})
+    vid = victim_login.json()["user"]["id"]
+    vrt = victim_login.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    vcsrf = victim_login.cookies.get(auth_service.CSRF_COOKIE_NAME)
+    client.cookies.clear()
+    # Set banned directly while keeping an active refresh row to exercise rotate_refresh_session banned branch
+    v_user = db_session.query(User).filter(User.id == vid).first()
+    v_user.is_active = False
+    v_user.ban_reason = "Rule violation"
+    db_session.commit()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, vrt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, vcsrf)
+    ban_ref = client.post("/api/auth/refresh", headers={"X-CSRF-Token": vcsrf})
+    client.cookies.clear()
+    assert ban_ref.status_code == 403
+    assert ban_ref.headers.get("x-error-code") == "account_banned"
+    assert ban_ref.json()["code"] == "account_banned"
+
+    # 5. Unpublished linked exam slug hidden & attachment_mime derived from allowlist
+    author, author_h = _create_db_user(db_session, role="student")
+    unpub_exam = Exam(
+        id=f"ex-slug-hide-{uuid.uuid4().hex[:8]}",
+        slug=f"secret-slug-{uuid.uuid4().hex[:8]}",
+        title="Hidden Exam",
+        subject_id="math",
+        grade=12,
+        is_published=False,
+        author_id=author.id,
+        source_type="community",
+    )
+    db_session.add(unpub_exam)
+    db_session.flush()
+    pub_res = CommunityResource(
+        id=f"cres-hide-{uuid.uuid4().hex[:8]}",
+        slug=f"cres-hide-{uuid.uuid4().hex[:8]}",
+        title="Links Secret Exam",
+        resource_kind="exam",
+        subject_id="math",
+        grade=12,
+        author_id=author.id,
+        linked_exam_id=unpub_exam.id,
+        is_published=True,
+    )
+    db_session.add(pub_res)
+    db_session.commit()
+    det_res = client.get(f"/api/community/resources/{pub_res.id}")
+    assert det_res.status_code == 200
+    assert det_res.json()["linked_exam_slug"] is None
+    list_res = client.get("/api/community/resources", params={"limit": 100})
+    found_item = next(x for x in list_res.json()["items"] if x["id"] == pub_res.id)
+    assert found_item["linked_exam_slug"] is None
+
+    spoof_mime_pub = client.post(
+        "/api/community/resources",
+        headers=author_h,
+        json={
+            "title": "Spoofed MIME Doc",
+            "resource_kind": "document",
+            "subject_id": "math",
+            "grade": 12,
+            "attachment_url": "/uploads/community/legit123.pdf",
+            "attachment_mime": "text/html",
+        },
+    )
+    assert spoof_mime_pub.status_code == 201
+    assert spoof_mime_pub.json()["attachment_mime"] == "application/pdf"
+
+    # 6. OAuth callback with non-ASCII nonce returns 401 (no TypeError 500)
+    non_ascii_state = jwt.encode(
+        {
+            "type": "oauth_state",
+            "nonce": "mật-khẩu-không-ascii",
+            "iss": auth_service.JWT_ISSUER,
+            "aud": auth_service.JWT_AUDIENCE,
+            "iat": int(time.time()),
+            "exp": int(time.time()) + 300,
+        },
+        auth_service.get_jwt_secret(),
+        algorithm="HS256",
+    )
+    client.cookies.clear()
+    client.cookies.set(auth_service.OAUTH_STATE_COOKIE_NAME, "wrong")
+    assert (
+        client.get("/api/auth/google/callback", params={"code": "x", "state": non_ascii_state}).status_code
+        == 401
+    )
+    client.cookies.clear()
+
+    # 7. Teacher -> student downgrade revokes active access JWT & refresh cookie
+    tch, tch_h = _create_db_user(db_session, role="teacher")
+    tch_rt, tch_csrf = auth_service.issue_refresh_session(db_session, tch)
+    initial_ver = tch.token_version or 0
+    dem = client.patch(f"/api/admin/users/{tch.id}", headers=adm_h, json={"role": "student"})
+    assert dem.status_code == 200
+    db_session.refresh(tch)
+    assert (tch.token_version or 0) > initial_ver
+    assert client.get("/api/auth/me", headers=tch_h).status_code == 401
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, tch_rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, tch_csrf)
+    assert client.post("/api/auth/refresh", headers={"X-CSRF-Token": tch_csrf}).status_code == 401
+    client.cookies.clear()
+
+    # 8. validate_production_security rejects javascript: FRONTEND_URL, SameSite=None+Secure=false, and weak staging secret
+    monkeypatch.setenv("APP_ENV", "staging")
+    monkeypatch.setenv("JWT_SECRET_KEY", "too-short")
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
+        auth_service.validate_production_security()
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
+    monkeypatch.setenv("FRONTEND_URL", "javascript:alert(1)")
+    with pytest.raises(RuntimeError, match="FRONTEND_URL"):
+        auth_service.validate_production_security()
+
+    monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
+    monkeypatch.setenv("COOKIE_SAMESITE", "none")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    with pytest.raises(RuntimeError, match="COOKIE_SAMESITE"):
+        auth_service.validate_production_security()

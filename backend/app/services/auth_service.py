@@ -33,10 +33,12 @@ from ..models import (
 from ..schemas import AuthTokenResponse, ClaimGuestDataOut, UserOut, UserProfilePatchIn
 from ..utils.time import utc_now
 from ..security import (
+    extract_cookie_values,
     get_app_env_value,
     get_cors_origins,
     is_valid_email,
     normalize_origin,
+    validate_safe_http_url,
     validate_safe_profile_url,
     validate_uuid_session_id,
 )
@@ -55,6 +57,7 @@ CSRF_COOKIE_NAME = "sd_csrf"
 OAUTH_STATE_COOKIE_NAME = "sagedawn_oauth_state"
 
 DEV_ALLOWED_ENVS = frozenset({"development", "test", "local"})
+PROD_LIKE_ENVS = frozenset({"production", "prod", "staging"})
 _OAUTH_REPLAY_TTL_SECONDS = 600
 
 
@@ -83,10 +86,10 @@ def get_jwt_secret() -> str:
     global _warned_default_secret
     raw_secret = os.getenv("JWT_SECRET_KEY", "").strip()
     env = get_app_env()
-    if env == "production":
+    if env in PROD_LIKE_ENVS:
         if not raw_secret or raw_secret == DEFAULT_JWT_SECRET or len(raw_secret) < 32:
             raise RuntimeError(
-                "JWT_SECRET_KEY must be set to a strong non-default secret (>= 32 characters) when APP_ENV=production."
+                f"JWT_SECRET_KEY must be set to a strong non-default secret (>= 32 characters) when APP_ENV={env}."
             )
         return raw_secret
 
@@ -108,12 +111,23 @@ def get_jwt_algorithm() -> str:
 
 def validate_production_security() -> None:
     get_jwt_algorithm()
-    if get_app_env() == "production":
+    env = get_app_env()
+    if env in PROD_LIKE_ENVS:
         get_jwt_secret()
         get_cors_origins()
+        try:
+            validate_safe_http_url(get_frontend_url(), https_only=False)
+        except HTTPException as exc:
+            raise RuntimeError(
+                f"FRONTEND_URL must be a valid http(s) origin URL when APP_ENV={env}: {exc.detail}"
+            ) from None
+        if get_cookie_samesite() == "none" and not get_cookie_secure():
+            raise RuntimeError(
+                f"COOKIE_SAMESITE=none requires COOKIE_SECURE=true when APP_ENV={env}."
+            )
         raw_dev = (os.getenv("DEV_AUTH_ENABLED") or "").strip().lower()
         if raw_dev in ("true", "1", "yes", "on"):
-            logger.warning("DEV_AUTH_ENABLED is forced to false in APP_ENV=production")
+            logger.warning("DEV_AUTH_ENABLED is forced to false in APP_ENV=%s", env)
 
 
 def get_access_token_expire_minutes() -> int:
@@ -159,7 +173,7 @@ def get_cookie_samesite() -> str:
 def get_cookie_secure() -> bool:
     raw = os.getenv("COOKIE_SECURE")
     if raw is None or not raw.strip():
-        return get_app_env() == "production" or get_cookie_samesite() == "none"
+        return get_app_env() in PROD_LIKE_ENVS or get_cookie_samesite() == "none"
     return raw.strip().lower() in ("true", "1", "yes", "on")
 
 
@@ -262,14 +276,36 @@ def enforce_csrf_and_origin(request: Request) -> None:
                 detail="Nguồn gốc yêu cầu (Referer) không được phép.",
             )
 
-    if request.cookies.get(REFRESH_COOKIE_NAME):
-        csrf_cookie = (request.cookies.get(CSRF_COOKIE_NAME) or "").strip()
+    refresh_values = extract_cookie_values(request, REFRESH_COOKIE_NAME)
+    csrf_values = extract_cookie_values(request, CSRF_COOKIE_NAME)
+    if len(refresh_values) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Phát hiện cookie phiên trùng lặp không hợp lệ.",
+        )
+    has_refresh_cookie = bool(refresh_values and refresh_values[0])
+    if has_refresh_cookie:
+        if len(csrf_values) != 1:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Thiếu hoặc trùng lặp mã bảo vệ CSRF.",
+            )
+        csrf_cookie = csrf_values[0].strip()
         csrf_header = (request.headers.get("x-csrf-token") or "").strip()
-        if not csrf_cookie or not csrf_header or not hmac.compare_digest(csrf_header, csrf_cookie):
+        if (
+            not csrf_cookie
+            or not csrf_header
+            or not hmac.compare_digest(csrf_header.encode("utf-8"), csrf_cookie.encode("utf-8"))
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Thiếu hoặc sai mã bảo vệ CSRF.",
             )
+    elif len(csrf_values) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Phát hiện cookie CSRF trùng lặp không hợp lệ.",
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -326,6 +362,9 @@ def create_oauth_exchange_code(user: User) -> str:
 
 
 def decode_token(token: str, expected_type: str) -> Dict[str, Any]:
+    required_claims = ["exp", "iat", "iss", "aud"]
+    if expected_type in ("access", "oauth_exchange"):
+        required_claims.append("sub")
     try:
         payload = jwt.decode(
             token,
@@ -333,6 +372,7 @@ def decode_token(token: str, expected_type: str) -> Dict[str, Any]:
             algorithms=list(ALLOWED_JWT_ALGORITHMS),
             issuer=JWT_ISSUER,
             audience=JWT_AUDIENCE,
+            options={"require": required_claims},
         )
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token đã hết hạn") from None
@@ -543,6 +583,19 @@ def revoke_all_user_sessions(
     ).update({"revoked_at": now}, synchronize_session=False)
     if commit:
         db.commit()
+
+
+def resolve_user_from_refresh_cookie(db: Session, raw_refresh: Optional[str]) -> Optional[User]:
+    """Return the user owning an active (unrevoked, unexpired) refresh cookie without rotating it."""
+    if not raw_refresh:
+        return None
+    token_hash = _hash_token(raw_refresh)
+    row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+    if row is None or row.revoked_at is not None:
+        return None
+    if row.expires_at <= utc_now():
+        return None
+    return db.query(User).filter(User.id == row.user_id).first()
 
 
 def _banned_exception(user: User) -> HTTPException:
@@ -1014,6 +1067,13 @@ def _extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
     return tok or None
 
 
+def _is_valid_token_version(payload: Dict[str, Any], user: User) -> bool:
+    token_ver = payload.get("ver")
+    if not isinstance(token_ver, int) or isinstance(token_ver, bool):
+        return False
+    return token_ver == int(getattr(user, "token_version", 0) or 0)
+
+
 def get_current_user(
     authorization: Optional[str] = Header(default=None),
     db: Session = Depends(get_db),
@@ -1033,8 +1093,7 @@ def get_current_user(
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tài khoản không tồn tại")
 
-    token_ver = payload.get("ver")
-    if token_ver is None or int(token_ver) != int(getattr(user, "token_version", 0) or 0):
+    if not _is_valid_token_version(payload, user):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Phiên đăng nhập đã hết hiệu lực")
 
     if not user.is_active:
@@ -1072,8 +1131,7 @@ def get_optional_user(
     )
     if not user:
         return None
-    token_ver = payload.get("ver")
-    if token_ver is None or int(token_ver) != int(getattr(user, "token_version", 0) or 0):
+    if not _is_valid_token_version(payload, user):
         return None
     return user
 

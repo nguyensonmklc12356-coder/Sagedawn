@@ -5,13 +5,14 @@ from __future__ import annotations
 import ipaddress
 import json
 import os
+import posixpath
 import re
 import threading
 import time
 import uuid
-from collections import deque
-from typing import Deque, Dict, List, Optional, Tuple
-from urllib.parse import urlparse
+from collections import OrderedDict, deque
+from typing import Deque, List, Optional, Tuple
+from urllib.parse import unquote, urlparse
 
 from fastapi import HTTPException, Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -112,14 +113,62 @@ def _raise_bad_session() -> None:
     )
 
 
+_CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f]")
+_FORBIDDEN_ENCODED_RE = re.compile(r"%(?:2e|2f|5c|25)", re.IGNORECASE)
+
+
+def extract_cookie_values(request: Request, cookie_name: str) -> List[str]:
+    """Collect every occurrence of cookie_name across all Cookie header lines."""
+    values: List[str] = []
+    for raw_header in request.headers.getlist("cookie"):
+        for part in raw_header.split(";"):
+            if "=" not in part:
+                continue
+            k, v = part.split("=", 1)
+            if k.strip() == cookie_name:
+                values.append(v.strip().strip('"'))
+    return values
+
+
+def _decode_to_fixed_point(value: str, max_passes: int = 16) -> Tuple[str, bool]:
+    """Iteratively percent-decode until stable; returns (decoded, hit_limit)."""
+    cur = value
+    for _ in range(max_passes):
+        nxt = unquote(cur)
+        if nxt == cur:
+            return cur, False
+        cur = nxt
+    return cur, True
+
+
 def _has_traversal_or_control(value: str) -> bool:
-    return (
-        ".." in value
-        or "\\" in value
-        or "\x00" in value
-        or "\r" in value
-        or "\n" in value
-    )
+    if _CONTROL_CHAR_RE.search(value) or ".." in value or "\\" in value:
+        return True
+    if _FORBIDDEN_ENCODED_RE.search(value):
+        return True
+    decoded, hit_limit = _decode_to_fixed_point(value)
+    if hit_limit:
+        return True
+    return bool(_CONTROL_CHAR_RE.search(decoded) or ".." in decoded or "\\" in decoded)
+
+
+def _validate_local_upload_prefix(cleaned: str, required_prefix: str, error_detail: str) -> str:
+    if cleaned.startswith("//") or "?" in cleaned or "#" in cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=error_detail,
+        )
+    normalized = posixpath.normpath(cleaned)
+    if (
+        normalized != cleaned
+        or not normalized.startswith(required_prefix)
+        or len(normalized) <= len(required_prefix)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=error_detail,
+        )
+    return normalized
 
 
 def validate_safe_http_url(raw: Optional[str], *, https_only: bool = False) -> Optional[str]:
@@ -133,9 +182,9 @@ def validate_safe_http_url(raw: Optional[str], *, https_only: bool = False) -> O
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="URL không hợp lệ",
         )
-    parsed = urlparse(cleaned)
     allowed = ("https",) if https_only else ("https", "http")
-    if parsed.scheme.lower() not in allowed or not parsed.netloc:
+    allowed_prefixes = ("https://",) if https_only else ("https://", "http://")
+    if not cleaned.lower().startswith(allowed_prefixes):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(
@@ -144,11 +193,30 @@ def validate_safe_http_url(raw: Optional[str], *, https_only: bool = False) -> O
                 else "URL chỉ được sử dụng giao thức http:// hoặc https://"
             ),
         )
+    scheme_sep_idx = cleaned.find("://")
+    if cleaned[scheme_sep_idx + 3 :].startswith("/"):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="URL không hợp lệ",
+        )
+    parsed = urlparse(cleaned)
+    if (
+        parsed.scheme.lower() not in allowed
+        or not parsed.netloc
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or "@" in parsed.netloc
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="URL không hợp lệ",
+        )
     return cleaned
 
 
 def validate_safe_profile_url(raw: Optional[str]) -> Optional[str]:
-    """Allow only https:// URLs or relative /uploads/... paths without traversal."""
+    """Allow only https:// URLs or normalized relative /uploads/profiles/... paths without traversal."""
     if raw is None:
         return None
     cleaned = raw.strip()
@@ -160,17 +228,16 @@ def validate_safe_profile_url(raw: Optional[str]) -> Optional[str]:
             detail="Đường dẫn ảnh không hợp lệ",
         )
     if cleaned.startswith("/uploads/"):
-        if cleaned.startswith("//"):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="Đường dẫn ảnh không hợp lệ",
-            )
-        return cleaned
+        return _validate_local_upload_prefix(
+            cleaned,
+            "/uploads/profiles/",
+            "Đường dẫn ảnh cục bộ phải thuộc /uploads/profiles/",
+        )
     return validate_safe_http_url(cleaned, https_only=True)
 
 
 def validate_safe_attachment_url(raw: Optional[str]) -> Optional[str]:
-    """Allow only /uploads/community/... paths, configured S3_PUBLIC_BASE_URL prefix, or https:// URLs."""
+    """Allow only normalized /uploads/community/... paths, configured S3_PUBLIC_BASE_URL prefix, or https:// URLs."""
     if raw is None:
         return None
     cleaned = raw.strip()
@@ -182,21 +249,14 @@ def validate_safe_attachment_url(raw: Optional[str]) -> Optional[str]:
             detail="Đường dẫn tệp đính kèm không hợp lệ",
         )
     if cleaned.startswith("/uploads/"):
-        if cleaned.startswith("/uploads/community/") and not cleaned.startswith("//"):
-            return cleaned
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Đường dẫn tệp đính kèm cục bộ phải thuộc /uploads/community/",
+        return _validate_local_upload_prefix(
+            cleaned,
+            "/uploads/community/",
+            "Đường dẫn tệp đính kèm cục bộ phải thuộc /uploads/community/",
         )
     public_base = os.getenv("S3_PUBLIC_BASE_URL", "").strip().rstrip("/")
     if public_base and cleaned.startswith(public_base + "/"):
-        parsed_pub = urlparse(cleaned)
-        if parsed_pub.scheme.lower() == "https" and parsed_pub.netloc:
-            return cleaned
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="URL tệp đính kèm không hợp lệ",
-        )
+        return validate_safe_http_url(cleaned, https_only=True)
     return validate_safe_http_url(cleaned, https_only=True)
 
 
@@ -218,40 +278,110 @@ def is_localhost_url(url: str) -> bool:
 # so limits are enforced globally across all instances.
 # ---------------------------------------------------------------------------
 class SlidingWindowRateLimiter:
+    _SWEEP_COOLDOWN_SECONDS = 1.0
+
     def __init__(self, max_buckets: int = 20_000) -> None:
         self._lock = threading.Lock()
-        self._buckets: Dict[str, Deque[float]] = {}
+        # Each entry stores (window_seconds, max_requests, timestamps_deque)
+        self._unblocked: "OrderedDict[str, Tuple[int, int, Deque[float]]]" = OrderedDict()
+        self._blocked: "OrderedDict[str, Tuple[int, int, Deque[float]]]" = OrderedDict()
         self._max_buckets = max_buckets
+        self._next_sweep_at = 0.0
+
+    def _total_buckets(self) -> int:
+        return len(self._unblocked) + len(self._blocked)
 
     def check(self, key: str, max_requests: int, window_seconds: int) -> Tuple[bool, int]:
         now = time.monotonic()
-        cutoff = now - window_seconds
         with self._lock:
-            q = self._buckets.get(key)
-            if q is None:
-                if len(self._buckets) >= self._max_buckets:
-                    self._evict_stale(now, window_seconds)
-                q = deque()
-                self._buckets[key] = q
-            while q and q[0] <= cutoff:
-                q.popleft()
-            if len(q) >= max_requests:
-                retry_after = max(1, int(round(window_seconds - (now - q[0]))))
+            in_blocked = key in self._blocked
+            if in_blocked:
+                entry = self._blocked[key]
+            else:
+                entry = self._unblocked.get(key)
+
+            if entry is None:
+                if self._total_buckets() >= self._max_buckets:
+                    self._evict_for_capacity(now)
+                dq: Deque[float] = deque()
+                self._unblocked[key] = (window_seconds, max_requests, dq)
+                in_blocked = False
+            else:
+                prev_win, _prev_max, dq = entry
+                prev_cutoff = now - prev_win
+                while dq and dq[0] <= prev_cutoff:
+                    dq.popleft()
+                if window_seconds != prev_win:
+                    cutoff = now - window_seconds
+                    while dq and dq[0] <= cutoff:
+                        dq.popleft()
+                entry = (window_seconds, max_requests, dq)
+
+            if len(dq) >= max_requests:
+                if not in_blocked:
+                    self._unblocked.pop(key, None)
+                    self._blocked[key] = entry
+                else:
+                    self._blocked[key] = entry
+                retry_after = max(1, int(round(window_seconds - (now - dq[0]))))
                 return False, retry_after
-            q.append(now)
+
+            dq.append(now)
+            if len(dq) >= max_requests:
+                if not in_blocked:
+                    self._unblocked.pop(key, None)
+                self._blocked[key] = (window_seconds, max_requests, dq)
+            else:
+                if in_blocked:
+                    self._blocked.pop(key, None)
+                self._unblocked[key] = (window_seconds, max_requests, dq)
+                self._unblocked.move_to_end(key)
             return True, 0
 
-    def _evict_stale(self, now: float, window_seconds: int) -> None:
-        cutoff = now - window_seconds
-        stale = [k for k, dq in self._buckets.items() if not dq or dq[-1] <= cutoff]
-        for k in stale:
-            self._buckets.pop(k, None)
-        while len(self._buckets) >= self._max_buckets:
-            self._buckets.pop(next(iter(self._buckets)), None)
+    def _evict_for_capacity(self, now: float) -> None:
+        if now >= self._next_sweep_at:
+            self._evict_stale(now)
+            self._next_sweep_at = now + self._SWEEP_COOLDOWN_SECONDS
+        # Prefer evicting oldest unblocked bucket in O(1) so actively blocked victims stay blocked
+        while self._total_buckets() >= self._max_buckets:
+            if self._unblocked:
+                self._unblocked.popitem(last=False)
+            elif self._blocked:
+                self._blocked.popitem(last=False)
+            else:
+                break
+
+    def _evict_stale(self, now: float) -> None:
+        stale_unblocked = [
+            k
+            for k, (win, _mx, dq) in self._unblocked.items()
+            if not dq or dq[-1] <= now - win
+        ]
+        for k in stale_unblocked:
+            self._unblocked.pop(k, None)
+
+        stale_blocked: List[str] = []
+        recovered_blocked: List[Tuple[str, Tuple[int, int, Deque[float]]]] = []
+        for k, (win, mx, dq) in self._blocked.items():
+            cutoff = now - win
+            if not dq or dq[-1] <= cutoff:
+                stale_blocked.append(k)
+            elif dq[0] <= cutoff:
+                while dq and dq[0] <= cutoff:
+                    dq.popleft()
+                if len(dq) < mx:
+                    recovered_blocked.append((k, (win, mx, dq)))
+        for k in stale_blocked:
+            self._blocked.pop(k, None)
+        for k, entry in recovered_blocked:
+            self._blocked.pop(k, None)
+            self._unblocked[k] = entry
 
     def reset(self) -> None:
         with self._lock:
-            self._buckets.clear()
+            self._unblocked.clear()
+            self._blocked.clear()
+            self._next_sweep_at = 0.0
 
 
 rate_limiter = SlidingWindowRateLimiter()
@@ -281,6 +411,20 @@ def reset_rate_limits() -> None:
 # ---------------------------------------------------------------------------
 # Security Headers Middleware
 # ---------------------------------------------------------------------------
+def _has_personal_cache_context(request: Request) -> bool:
+    if (request.headers.get("authorization") or "").strip():
+        return True
+    if (request.headers.get("x-client-session") or "").strip():
+        return True
+    if (request.headers.get("x-client-session-id") or "").strip():
+        return True
+    if any(v.strip() for v in extract_cookie_values(request, "sagedawn_refresh")):
+        return True
+    if any(v.strip() for v in extract_cookie_values(request, "sd_csrf")):
+        return True
+    return False
+
+
 def _should_disable_cache(path: str, has_auth: bool) -> bool:
     if (
         path.startswith("/api/auth/")
@@ -316,7 +460,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 "max-age=31536000; includeSubDomains",
             )
 
-        has_auth = bool(request.headers.get("authorization"))
+        has_auth = _has_personal_cache_context(request)
         if _should_disable_cache(path, has_auth):
             response.headers["Cache-Control"] = "private, no-store"
             response.headers.setdefault("Pragma", "no-cache")
@@ -376,6 +520,7 @@ class BodySizeLimitMiddleware:
 
         received_bytes = 0
         limit_exceeded = False
+        response_started = False
 
         async def limited_receive() -> Message:
             nonlocal received_bytes, limit_exceeded
@@ -388,9 +533,21 @@ class BodySizeLimitMiddleware:
                     raise _BodyTooLargeError()
             return message
 
+        async def limited_send(message: Message) -> None:
+            nonlocal response_started
+            if limit_exceeded and not response_started:
+                # Suppress Starlette/FastAPI's swallowed 400 parse-error response so 413 is emitted.
+                return
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
         try:
-            await self.app(scope, limited_receive, send)
+            await self.app(scope, limited_receive, limited_send)
         except _BodyTooLargeError:
+            pass
+
+        if limit_exceeded and not response_started:
             await self._send_413(send, max_bytes)
 
     @staticmethod

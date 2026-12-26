@@ -159,7 +159,7 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
 | `DATABASE_URL` | `postgresql://...?sslmode=require` | Dán Connection String Neon từ **Bước 2** |
 | `JWT_SECRET_KEY` | *(chuỗi bí mật dài ≥ 32 ký tự)* | Bấm nút **Generate** hoặc tự tạo chuỗi ngẫu nhiên mạnh (không dùng giá trị mặc định) |
 | `JWT_ALGORITHM` | `HS256` | Mặc định |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Thời hạn Access Token (phút) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | Thời hạn Access Token (phút) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Thời hạn Refresh Token (ngày) |
 | `GOOGLE_CLIENT_ID` | *(từ Bước 4)* | Client ID của Google OAuth |
 | `GOOGLE_CLIENT_SECRET` | *(từ Bước 4)* | Client Secret của Google OAuth |
@@ -175,9 +175,12 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
 | `S3_ACCESS_KEY_ID` | *(từ Bước 3)* | Chỉ điền nếu `STORAGE_PROVIDER=r2` |
 | `S3_SECRET_ACCESS_KEY` | *(từ Bước 3)* | Chỉ điền nếu `STORAGE_PROVIDER=r2` |
 | `S3_PUBLIC_BASE_URL` | `https://pub-xxxx.r2.dev` | Chỉ điền nếu `STORAGE_PROVIDER=r2` |
+| `FORWARDED_ALLOW_IPS` | *(IP/CIDR reverse proxy tin cậy)* | **Không đặt `*` bừa bãi** (tránh giả mạo `X-Forwarded-For`). Nếu bỏ trống, backend mặc định fail-closed `127.0.0.1` — an toàn trước spoofing nhưng mọi user sau LB Render/Railway sẽ dùng chung 1 bucket rate-limit cho tới khi cấu hình đúng CIDR/IP proxy tin cậy |
+
+> **Lưu ý định tuyến `/uploads`:** Nếu dùng `STORAGE_PROVIDER=local` thay vì Cloudflare R2, đảm bảo reverse proxy/rewrite frontend cũng chuyển tiếp `/uploads/:path*` về backend Render (hoặc ưu tiên dùng Cloudflare R2 ở **Bước 3** để không mất tệp khi container khởi động lại).
 
 5. Bấm **Create Web Service** và đợi **3–5 phút** để Render build Docker image.
-   - Khi khởi động, `backend/entrypoint.sh` sẽ tự động chạy `alembic upgrade head` (tạo đầy đủ bảng đến migration `0004`) và `python -m app.seed` (nạp sẵn 80 bài học, đề thi, mô phỏng và tài liệu mẫu).
+   - Khi khởi động, `backend/entrypoint.sh` sẽ tự động chạy `alembic upgrade head` (tạo đầy đủ bảng đến migration `0007_security_hardening`) và `python -m app.seed` (nạp sẵn 80 bài học, đề thi, mô phỏng và tài liệu mẫu).
    - Khi log báo `Live`, copy URL Render chính thức ở góc trên (ví dụ: `https://sagedawn-api.onrender.com`).
 
 ---
@@ -192,12 +195,11 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
    - **Build and Output Settings:**
      - **Build Command:** `npm run build`
      - **Output Directory:** `dist`
-4. Mở mục **Environment Variables** -> thêm biến:
-   - **Name:** `VITE_API_BASE_URL`
-   - **Value:** `https://sagedawn-api.onrender.com` *(đúng URL Backend Render từ Bước 5, **KHÔNG** có dấu `/` ở cuối)*
-   - Bấm **Add**.
+4. Mở mục **Environment Variables**:
+   - **Bắt buộc để trống / KHÔNG đặt biến `VITE_API_BASE_URL`** trên Vercel.
+   - **Cảnh báo:** `frontend/vercel.json` đã cấu hình sẵn proxy rewrite same-origin `/api/:path*` và `/uploads/:path*` về backend Render để cookie HttpOnly `SameSite=lax` hoạt động đúng. Nếu đặt `VITE_API_BASE_URL` sang URL backend cross-site (ví dụ `https://sagedawn-api.onrender.com`), trình duyệt sẽ **không gửi cookie xác thực** trên các request API và làm hỏng đăng nhập/refresh token. *(Nếu URL Render khác `sagedawn-api.onrender.com`, hãy cập nhật `destination` trong `frontend/vercel.json` thay vì đặt `VITE_API_BASE_URL` cross-site.)*
 5. Bấm **Deploy** và đợi ~1 phút.
-   - *(Ghi chú: File `frontend/vercel.json` đã cấu hình sẵn SPA rewrite để mọi đường dẫn điều hướng trong app và đường dẫn nhận `?oauth_code=...` từ Google OAuth không bị lỗi 404 khi tải lại trang.)*
+   - *(Ghi chú: File `frontend/vercel.json` đã cấu hình sẵn proxy rewrite same-origin `/api/:path*`, `/uploads/:path*` và SPA rewrite để mọi đường dẫn điều hướng trong app và đường dẫn nhận `?oauth_code=...` từ Google OAuth không bị lỗi 404 khi tải lại trang.)*
 6. Khi deploy xong, Vercel sẽ cấp URL chính thức (ví dụ `https://sagedawn.vercel.app` hoặc `https://sagedawn-xxxx.vercel.app`).
 
 ---
@@ -217,7 +219,7 @@ Nếu Vercel hoặc Render cấp cho bạn một subdomain hơi khác ví dụ (
    - Cập nhật **Authorized redirect URIs** khớp `<URL_Render_thật>/api/auth/google/callback`.
    - Bấm **Save**.
 3. **Trên Vercel** -> **Project Settings** -> **Environment Variables**:
-   - Nếu bạn có sửa `VITE_API_BASE_URL`, nhớ vào tab **Deployments** -> bấm `...` ở bản mới nhất -> **Redeploy** (vì biến `VITE_*` được đóng gói tại thời điểm build).
+   - Đảm bảo `VITE_API_BASE_URL` **vẫn để trống / không được đặt**. Nếu URL Render khác `sagedawn-api.onrender.com`, hãy sửa `destination` của `/api/:path*` và `/uploads/:path*` trong `frontend/vercel.json` (và `connect-src` / `frame-src` trong CSP) rồi deploy lại.
 
 ---
 
@@ -259,6 +261,6 @@ Nếu Vercel hoặc Render cấp cho bạn một subdomain hơi khác ví dụ (
 | --- | --- | --- |
 | Lỗi `CORS` trên trình duyệt | `CORS_ORIGINS` trên Render thừa dấu `/` cuối hoặc khác subdomain Vercel thật | Sửa `CORS_ORIGINS` thành đúng `https://...vercel.app` (không có `/` cuối) -> Save |
 | Google báo `Error 400: redirect_uri_mismatch` | `GOOGLE_REDIRECT_URI` trên Render khác với **Authorized redirect URIs** trên Google Cloud | Đối chiếu từng ký tự URL `/api/auth/google/callback` ở cả Render và Google Cloud |
-| Bấm nút Google Login quay về trang chủ nhưng chưa đăng nhập | `FRONTEND_URL` trên Render trỏ sai hoặc `VITE_API_BASE_URL` trên Vercel chưa đúng | Kiểm tra `FRONTEND_URL` trên Render và Redeploy Vercel nếu vừa sửa `VITE_API_BASE_URL` |
+| Bấm nút Google Login quay về trang chủ nhưng chưa đăng nhập | `FRONTEND_URL` trên Render trỏ sai hoặc đặt `VITE_API_BASE_URL` cross-site trên Vercel (làm hỏng cookie `SameSite=lax`) | Kiểm tra `FRONTEND_URL` trên Render, xóa/để trống `VITE_API_BASE_URL` trên Vercel, kiểm tra `frontend/vercel.json` rồi Redeploy Vercel |
 | Lần đầu mở web thấy tải lâu (~40 giây) | Render Free vừa ngủ sau 15 phút không có truy cập | Đợi 30–50 giây cho request đầu tiên; tải lại trang là mượt ngay |
 | Upload file bị mất sau khi deploy lại Render | Đang dùng `STORAGE_PROVIDER=local` trên gói Render Free | Cấu hình Cloudflare R2 theo **Bước 3** (`STORAGE_PROVIDER=r2`) |

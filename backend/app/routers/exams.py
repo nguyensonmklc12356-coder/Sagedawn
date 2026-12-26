@@ -259,7 +259,7 @@ def list_exams(
     exam_type: Optional[str] = Query(default=None),
     q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=100, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),

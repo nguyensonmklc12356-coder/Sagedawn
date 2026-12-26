@@ -20,7 +20,7 @@ from ..schemas import (
     UserOut,
     UserProfilePatchIn,
 )
-from ..security import enforce_rate_limit
+from ..security import enforce_rate_limit, extract_cookie_values
 from ..services.auth_service import (
     OAUTH_STATE_COOKIE_NAME,
     REFRESH_COOKIE_NAME,
@@ -45,6 +45,7 @@ from ..services.auth_service import (
     is_dev_auth_enabled,
     is_google_oauth_enabled,
     resolve_claim_session_id,
+    resolve_user_from_refresh_cookie,
     revoke_all_user_sessions,
     revoke_refresh_token_family,
     rotate_refresh_session,
@@ -93,18 +94,7 @@ def google_login(request: Request):
 
 
 def _extract_oauth_state_cookies(request: Request) -> List[str]:
-    values: List[str] = []
-    raw_header = request.headers.get("cookie") or ""
-    for part in raw_header.split(";"):
-        if "=" not in part:
-            continue
-        k, v = part.split("=", 1)
-        if k.strip() == OAUTH_STATE_COOKIE_NAME:
-            values.append(v.strip().strip('"'))
-    parsed_cookie = request.cookies.get(OAUTH_STATE_COOKIE_NAME)
-    if parsed_cookie is not None and parsed_cookie not in values:
-        values.append(parsed_cookie)
-    return values
+    return extract_cookie_values(request, OAUTH_STATE_COOKIE_NAME)
 
 
 @router.get("/google/callback")
@@ -127,7 +117,10 @@ def google_callback(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="OAuth state thiếu nonce hợp lệ")
 
     cookie_values = _extract_oauth_state_cookies(request)
-    if not cookie_values or any(not hmac.compare_digest(cv, str(nonce)) for cv in cookie_values):
+    nonce_bytes = str(nonce).encode("utf-8")
+    if not cookie_values or any(
+        not hmac.compare_digest(cv.encode("utf-8"), nonce_bytes) for cv in cookie_values
+    ):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="OAuth state cookie không hợp lệ hoặc bị thiếu")
 
     consume_oauth_nonce(db, str(nonce))
@@ -248,7 +241,8 @@ def refresh_tokens(
 ):
     enforce_rate_limit(request, "auth_refresh", max_requests=30, window_seconds=60)
     enforce_csrf_and_origin(request)
-    raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
+    refresh_values = extract_cookie_values(request, REFRESH_COOKIE_NAME)
+    raw_refresh = refresh_values[0] if refresh_values and refresh_values[0] else None
     if not raw_refresh:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -257,12 +251,18 @@ def refresh_tokens(
     try:
         user, new_raw, new_csrf = rotate_refresh_session(db, raw_refresh)
     except HTTPException as exc:
+        err_headers = dict(exc.headers or {})
         err_resp = JSONResponse(
             status_code=exc.status_code,
             content={
                 "detail": exc.detail,
-                "code": (exc.headers or {}).get("X-Error-Code", "auth_refresh_failed"),
+                "code": (
+                    err_headers.get("X-Error-Code")
+                    or err_headers.get("x-error-code")
+                    or "auth_refresh_failed"
+                ),
             },
+            headers=err_headers,
         )
         clear_auth_cookies(err_resp)
         return err_resp
@@ -311,10 +311,21 @@ def logout(
     db: Session = Depends(get_db),
 ):
     enforce_csrf_and_origin(request)
-    raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
+    refresh_values = extract_cookie_values(request, REFRESH_COOKIE_NAME)
+    raw_refresh = refresh_values[0] if refresh_values and refresh_values[0] else None
     all_devices = all_devices_query or bool(payload and payload.all_devices)
-    if all_devices and optional_user is not None:
-        revoke_all_user_sessions(db, optional_user, bump_token_version=True)
+    if all_devices:
+        target_user = optional_user or resolve_user_from_refresh_cookie(db, raw_refresh)
+        if target_user is None:
+            err_resp = JSONResponse(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                content={
+                    "detail": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn để đăng xuất khỏi mọi thiết bị."
+                },
+            )
+            clear_auth_cookies(err_resp)
+            return err_resp
+        revoke_all_user_sessions(db, target_user, bump_token_version=True)
     elif raw_refresh:
         revoke_refresh_token_family(db, raw_refresh)
     clear_auth_cookies(response)
