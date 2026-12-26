@@ -1,5 +1,6 @@
 export const API_RUNTIME_CACHE_NAME = "sagedawn-theory-api";
 
+// eslint-disable-next-line no-control-regex -- intentionally strips ASCII control characters
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/g;
 
 /**

@@ -85,7 +85,7 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
       if (cfg.rInt !== undefined) setOldRInt(Number(cfg.rInt));
       setCellKind("old");
     }
-    setSwitchClosed(cfg.switchOpen !== undefined ? !Boolean(cfg.switchOpen) : true);
+    setSwitchClosed(cfg.switchOpen !== undefined ? !cfg.switchOpen : true);
     setShortCircuit(false);
   };
 

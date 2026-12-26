@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-control-regex -- intentionally rejects ASCII control characters
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 const DUMMY_ORIGIN = "https://sagedawn.local";
 const BACKEND_RELATIVE_PREFIXES = ["/uploads/", "/api/"];

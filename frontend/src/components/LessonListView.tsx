@@ -177,13 +177,13 @@ function getChapterParts(rawTitle: string): { prefix: string; mainTitle: string;
   }
 
   const chuongMatch = title.match(
-    /^(Chương\s+[IVX0-9]+(?:\s*[&–\-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
+    /^(Chương\s+[IVX0-9]+(?:\s*[&–-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
   );
   if (chuongMatch) {
     const prefix = chuongMatch[1].trim();
     const numPart = prefix
       .replace(/^Chương\s+/i, "")
-      .replace(/\s*[&–\-]\s*/g, "–")
+      .replace(/\s*[&–-]\s*/g, "–")
       .toUpperCase();
     return {
       prefix,
@@ -193,13 +193,13 @@ function getChapterParts(rawTitle: string): { prefix: string; mainTitle: string;
   }
 
   const topicMatch = title.match(
-    /^((?:Chủ đề|Chuyên đề)\s+[IVX0-9]+(?:\s*[&–\-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
+    /^((?:Chủ đề|Chuyên đề)\s+[IVX0-9]+(?:\s*[&–-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
   );
   if (topicMatch) {
     const prefix = topicMatch[1].trim();
     const numPart = prefix
       .replace(/^(?:Chủ đề|Chuyên đề)\s+/i, "")
-      .replace(/\s*[&–\-]\s*/g, "–")
+      .replace(/\s*[&–-]\s*/g, "–")
       .toUpperCase();
     return {
       prefix,
