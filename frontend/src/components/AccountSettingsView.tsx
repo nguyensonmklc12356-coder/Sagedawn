@@ -169,6 +169,7 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
                   <img
                     src={avatarSrc}
                     alt={user.full_name}
+                    referrerPolicy="no-referrer"
                     className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0"
                   />
                 ) : (

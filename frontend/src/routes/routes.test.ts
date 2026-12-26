@@ -38,6 +38,12 @@ describe("safeRoute utilities", () => {
     expect(isSafeRouteSegment("a/../b")).toBe(false);
     expect(isSafeRouteSegment("a/b")).toBe(false);
     expect(isSafeRouteSegment("a\\b")).toBe(false);
+    expect(isSafeRouteSegment("%2e%2e")).toBe(false);
+    expect(isSafeRouteSegment("%252e%252e")).toBe(false);
+    expect(isSafeRouteSegment("a%00b")).toBe(false);
+    expect(isSafeRouteSegment("a\u0000b")).toBe(false);
+    expect(isSafeRouteSegment("a".repeat(256))).toBe(true);
+    expect(isSafeRouteSegment("a".repeat(257))).toBe(false);
     expect(isSafeRouteSegment(null)).toBe(false);
   });
 
@@ -107,8 +113,25 @@ describe("route parsing and URL builders", () => {
     });
   });
 
-  it("rejects traversal route segments and falls back safely for unknown routes/sims", () => {
+  it("rejects traversal, null-byte, and overlong route segments and caps search q length", () => {
     expect(parseLocationRoute("/bai-hoc/..%2Fadmin", "").kind).toBe("not_found");
+    expect(parseLocationRoute("/bai-hoc/a%00b", "").kind).toBe("not_found");
+    expect(parseLocationRoute("/bai-hoc/valid-id%00", "").kind).toBe("not_found");
+    expect(parseLocationRoute("/bai-hoc/%2e%2e", "").kind).toBe("not_found");
+    expect(parseLocationRoute("/bai-hoc/%252e%252e", "").kind).toBe("not_found");
+    expect(parseLocationRoute(`/bai-hoc/${"a".repeat(257)}`, "").kind).toBe("not_found");
+    expect(parseLocationRoute(`/bai-hoc/${"a".repeat(256)}`, "")).toEqual({
+      kind: "workspace",
+      lessonId: "a".repeat(256),
+      preset: null,
+    });
+    expect(parseLocationRoute("/de-thi/a%00b", "").kind).toBe("not_found");
+    expect(parseLocationRoute("/de-thi/%252e%252e", "").kind).toBe("not_found");
+    expect(parseLocationRoute("/lab/a%00b", "").kind).toBe("not_found");
+    expect(parseLocationRoute("/tim-kiem", `?q=${"z".repeat(1000)}`)).toEqual({
+      kind: "search",
+      query: "z".repeat(256),
+    });
     expect(parseLocationRoute("/de-thi/a/b", "").kind).toBe("not_found");
     expect(parseLocationRoute("/unknown-page", "").kind).toBe("not_found");
     expect(parseLocationRoute("/lab/not_a_real_sim", "")).toEqual({

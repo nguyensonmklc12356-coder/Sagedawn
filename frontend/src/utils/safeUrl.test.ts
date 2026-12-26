@@ -28,9 +28,21 @@ describe("safeUrl utilities", () => {
       expect(safeHref("/uploads/../secret.txt")).toBeNull();
       expect(safeHref("/uploads/%2e%2e/secret.txt")).toBeNull();
       expect(safeHref("/uploads/%252e%252e/secret.txt")).toBeNull();
+      expect(safeHref("/uploads/%252525252e%252525252e/secret")).toBeNull();
       expect(safeHref("/uploads/%E0%A4%A/bad")).toBeNull();
+      expect(safeHref("/%2f%2fevil.com")).toBeNull();
+      expect(safeHref("/%2fevil.com")).toBeNull();
+      expect(safeHref("/%252f%252fevil.com")).toBeNull();
+      expect(safeHref("/%5cevil.com")).toBeNull();
+      expect(safeHref("http:evil.com")).toBeNull();
+      expect(safeHref("https:evil.com")).toBeNull();
+      expect(safeHref("http:////evil.com")).toBeNull();
+      expect(safeHref("https://user:pass@evil.com/path")).toBeNull();
+      expect(safeHref("https://sagedawn.edu.vn@evil.com/")).toBeNull();
+      expect(safeHref("https://@evil.com/")).toBeNull();
       expect(safeHref("https://example.com\r\nSet-Cookie: evil=1")).toBeNull();
       expect(safeHref("/path\nwith-newline")).toBeNull();
+      expect(safeHref("/path\r\n")).toBeNull();
       expect(safeHref("/path\u0000null")).toBeNull();
     });
 
@@ -72,14 +84,23 @@ describe("safeUrl utilities", () => {
       expect(safeMediaUrl(crossOriginBlob, { allowBlob: true })).toBeNull();
     });
 
-    it("blocks javascript, data, protocol-relative, traversal, and control chars", () => {
+    it("blocks javascript, data, protocol-relative, multi-pass traversal, userinfo, and control chars before trim", () => {
       expect(safeMediaUrl("javascript:alert(1)")).toBeNull();
       expect(safeMediaUrl("data:image/svg+xml,<svg onload=alert(1)>")).toBeNull();
       expect(safeMediaUrl("VbScRiPt:alert(1)")).toBeNull();
       expect(safeMediaUrl("//evil.example/tracker.png")).toBeNull();
+      expect(safeMediaUrl("/%2f%2fevil.example/tracker.png")).toBeNull();
       expect(safeMediaUrl("/uploads/../etc/passwd")).toBeNull();
-      // Trailing whitespace/CRLF is trimmed before control-char check; embedded CRLF is rejected
-      expect(safeMediaUrl("/uploads/pic.png\r\n")).toBe("/uploads/pic.png");
+      expect(safeMediaUrl("/uploads/%252525252e%252525252e/secret")).toBeNull();
+      expect(
+        safeMediaUrl(`/uploads/${"25".repeat(18).replace(/(..)/g, "%$1")}2e%2e/secret`)
+      ).toBeNull();
+      expect(safeMediaUrl("http:evil.com/a.png")).toBeNull();
+      expect(safeMediaUrl("http:////evil.com/a.png")).toBeNull();
+      expect(safeMediaUrl("https://user:pass@evil.com/a.png")).toBeNull();
+      // Control characters must be rejected before .trim()
+      expect(safeMediaUrl("/uploads/pic.png\r\n")).toBeNull();
+      expect(safeMediaUrl("\n/uploads/pic.png")).toBeNull();
       expect(safeMediaUrl("/uploads/pic.png\r\nX-Inject: 1")).toBeNull();
     });
   });
@@ -93,17 +114,18 @@ describe("safeUrl utilities", () => {
       );
     });
 
-    it("blocks other root-relative paths, traversal, and unsafe schemes", () => {
+    it("blocks other root-relative paths, multi-pass traversal, trailing control chars, and unsafe schemes", () => {
       expect(safeMarkdownImageUrl("/api/admin/export")).toBeNull();
       expect(safeMarkdownImageUrl("/icons/icon-192.png")).toBeNull();
       expect(safeMarkdownImageUrl("/diagrams/../secrets.txt")).toBeNull();
       expect(safeMarkdownImageUrl("/uploads/%2e%2e/secrets.txt")).toBeNull();
+      expect(safeMarkdownImageUrl("/uploads/%252525252e%252525252e/secret.png")).toBeNull();
       expect(safeMarkdownImageUrl("//evil.example/x.svg")).toBeNull();
       expect(safeMarkdownImageUrl("javascript:alert(1)")).toBeNull();
       expect(safeMarkdownImageUrl("data:image/png;base64,AAAA")).toBeNull();
-      expect(safeMarkdownImageUrl("https://example.com/a.png\n")).toBe(
-        "https://example.com/a.png"
-      );
+      expect(safeMarkdownImageUrl("http:evil.com/a.png")).toBeNull();
+      expect(safeMarkdownImageUrl("https://user:pass@evil.com/a.png")).toBeNull();
+      expect(safeMarkdownImageUrl("https://example.com/a.png\n")).toBeNull();
       expect(safeMarkdownImageUrl("https://example.com/a.png\r\nX-Inject: 1")).toBeNull();
     });
   });

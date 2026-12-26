@@ -135,11 +135,14 @@ export async function fetchUserDashboard(options?: ApiRequestOptions): Promise<D
   return apiFetch<DashboardOut>("/api/users/me/dashboard", undefined, options);
 }
 
-export async function fetchLeaderboard(params?: {
-  grade?: 10 | 11 | 12 | "all";
-  sort_by?: "xp" | "streak";
-  limit?: number;
-}): Promise<LeaderboardOut> {
+export async function fetchLeaderboard(
+  params?: {
+    grade?: 10 | 11 | 12 | "all";
+    sort_by?: "xp" | "streak";
+    limit?: number;
+  },
+  options?: ApiRequestOptions
+): Promise<LeaderboardOut> {
   const qs = new URLSearchParams();
   if (params?.grade && params.grade !== "all") {
     qs.set("grade", String(params.grade));
@@ -151,7 +154,7 @@ export async function fetchLeaderboard(params?: {
     qs.set("limit", String(params.limit));
   }
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
-  return apiFetch<LeaderboardOut>(`/api/users/leaderboard${suffix}`);
+  return apiFetch<LeaderboardOut>(`/api/users/leaderboard${suffix}`, undefined, options);
 }
 
 export async function logoutAuth(): Promise<void> {

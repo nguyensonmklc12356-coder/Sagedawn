@@ -1,7 +1,8 @@
 import type { ExamMode, SimType, SubjectId } from "../types";
 import {
-  isSafeRouteSegment,
+  MAX_SEARCH_QUERY_LENGTH,
   parsePresetFromSearch,
+  parseSafeRouteSegment,
   safeDecodeURIComponent,
 } from "../utils/safeRoute";
 
@@ -77,8 +78,8 @@ export function parseLocationRoute(pathname: string, search: string): ParsedRout
     return { kind: "exam", slug: null };
   }
   if (cleanPath.startsWith("/de-thi/")) {
-    const slug = safeDecodeURIComponent(cleanPath.slice("/de-thi/".length));
-    if (!slug || !isSafeRouteSegment(slug)) {
+    const slug = parseSafeRouteSegment(cleanPath.slice("/de-thi/".length));
+    if (!slug) {
       return { kind: "not_found", displayPath: buildNotFoundDisplay(cleanPath) };
     }
     return { kind: "exam", slug };
@@ -100,8 +101,8 @@ export function parseLocationRoute(pathname: string, search: string): ParsedRout
     return { kind: "lessons", subject };
   }
   if (cleanPath.startsWith("/bai-hoc/")) {
-    const lessonId = safeDecodeURIComponent(cleanPath.slice("/bai-hoc/".length));
-    if (!lessonId || !isSafeRouteSegment(lessonId)) {
+    const lessonId = parseSafeRouteSegment(cleanPath.slice("/bai-hoc/".length));
+    if (!lessonId) {
       return { kind: "not_found", displayPath: buildNotFoundDisplay(cleanPath) };
     }
     return {
@@ -114,15 +115,15 @@ export function parseLocationRoute(pathname: string, search: string): ParsedRout
     let query = "";
     try {
       const params = new URLSearchParams(search);
-      query = params.get("q") || "";
+      query = (params.get("q") || "").slice(0, MAX_SEARCH_QUERY_LENGTH);
     } catch {
       query = "";
     }
     return { kind: "search", query };
   }
   if (cleanPath.startsWith("/lab/")) {
-    const decodedSim = safeDecodeURIComponent(cleanPath.slice("/lab/".length));
-    if (!decodedSim || !isSafeRouteSegment(decodedSim)) {
+    const decodedSim = parseSafeRouteSegment(cleanPath.slice("/lab/".length));
+    if (!decodedSim) {
       return { kind: "not_found", displayPath: buildNotFoundDisplay(cleanPath) };
     }
     const rawSim = decodedSim as SimType;

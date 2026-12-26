@@ -42,7 +42,9 @@ export function resolvePresetAssetUrl(url: string | null | undefined): string {
   const suffixIdx = trimmed.search(/[?#]/);
   const pathname = suffixIdx === -1 ? trimmed : trimmed.slice(0, suffixIdx);
   const suffix = suffixIdx === -1 ? "" : trimmed.slice(suffixIdx);
-  const mapped = LEGACY_PRESET_PNG_TO_WEBP[pathname];
+  const mapped =
+    LEGACY_PRESET_PNG_TO_WEBP[pathname] ??
+    LEGACY_PRESET_PNG_TO_WEBP[pathname.toLowerCase()];
 
   return mapped ? `${mapped}${suffix}` : trimmed;
 }

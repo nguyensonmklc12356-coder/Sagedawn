@@ -232,6 +232,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
               width={28}
               height={28}
               decoding="async"
+              referrerPolicy="no-referrer"
               className="w-7 h-7 rounded-full object-cover shrink-0 border border-indigo-200"
             />
           ) : (

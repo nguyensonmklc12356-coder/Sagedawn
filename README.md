@@ -70,7 +70,7 @@ uvicorn app.main:app --reload --port 8000
 - Biến môi trường: Sao chép `.env.example` thành `.env`. Một số thiết lập bảo mật quan trọng:
   - `DEV_AUTH_ENABLED=false` mặc định (chỉ bật `true` trên môi trường `APP_ENV=development|test|local` khi muốn dùng đăng nhập thử local; production luôn khóa).
   - `ACCESS_TOKEN_EXPIRE_MINUTES=15` (access JWT lưu in-memory; refresh token xoay vòng trong cookie `HttpOnly`).
-  - `COOKIE_SAMESITE=lax` (kết hợp Vercel rewrite `/api/:path*` cùng origin), `COOKIE_SECURE=true` trên production.
+  - `COOKIE_SAMESITE=lax` (kết hợp Vercel rewrite `/api/:path*` và `/uploads/:path*` cùng origin — **chủ dự án cần xác minh origin backend `https://sagedawn-api.onrender.com` trong `frontend/vercel.json` trước khi deploy production**), `COOKIE_SECURE=true` trên production.
   - `ADMIN_EMAILS=...` (danh sách email bootstrap Admin, không hardcode trong source).
   - `GEMINI_API_KEY=...` (tùy chọn; khi để trống, phòng Lab Hình học 3D vẫn chạy bằng **Regex + SymPy Parser cục bộ**).
 
@@ -79,15 +79,22 @@ uvicorn app.main:app --reload --port 8000
 cd frontend
 npm install
 npm run dev          # Dev server tại http://localhost:5173
+npm run typecheck    # Kiểm tra TypeScript (tsc --noEmit)
+npm run lint         # Kiểm tra ESLint (eslint .)
+npm run test         # Chạy toàn bộ unit/component tests (vitest run)
 npm run build        # Kiểm tra TypeScript & build production tách chunk tối ưu
 ```
 
-#### 3. Kiểm thử & Lint
+#### 3. Kiểm thử, Lint & CI
+Tự động hóa bởi [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (gồm `ruff`, Alembic PostgreSQL offline DDL, `pytest`, `typecheck`, `lint`, `test`, `build`, `npm audit --omit=dev --audit-level=high`):
 ```bash
 # Từ thư mục gốc repository:
 backend/.venv/bin/pytest backend/tests/
 cd backend && ruff check app/ tests/ && cd ..
-cd frontend && npm run build
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend run test
+npm --prefix frontend run build
 ```
 
 ---
@@ -95,10 +102,10 @@ cd frontend && npm run build
 ## Các tính năng đã hoàn thiện
 
 ### 1. Giao diện Dashboard & Không gian học Sagedawn
-- **Hệ Banner Sunlit Daylight Glass & Thẻ 3D Kính pha lê nổi khối (Elevated 3D Glass Bevel)**: Bộ ảnh nền phòng lab ngập nắng (`hero-daylight-home.png`, `banner-daylight-physics/math/chem.png`), bộ icon 3D vector không viền (`Home3DIcons.tsx`), thẻ Bento & nút bấm nổi khối 3D có viền vát sáng, đế 4px nhấn lún vật lý (`index.css`), vòng tròn Tiến độ rãnh lõm 3D và thanh Topbar kính nổi (`GlobalSearchBar`).
-- **Cosmic Sidebar 8 mục**: `Trang chủ`, `Lý thuyết`, `Bài tập`, `Mô phỏng thí nghiệm`, `Luyện đề / Thi thử`, `Tài liệu`, `Thành tích`, `Cài đặt` với dải màu xanh hoàng gia (`#112365 → #1D2898`), biểu tượng mũ cử nhân–sách mở 3D góc trái trên (`sidebar-top-logo-exact.png`), nút active phát sáng có mũi tên và cụm hành tinh–tên lửa–thẻ phát sáng–sách mở 3D góc dưới trái (`sidebar-bottom-exact.png`).
-- **Mục lục Chương, Chọn nhanh Môn → Lớp & Trung tâm 3 chế độ Lý thuyết | Bài tập | Mô phỏng (`SubjectView`, `LessonListView`, `ExamEmptyView` & `LessonWorkspace`)**:
-  - **Trang Luyện đề / Thi thử (`ExamEmptyView`)**: Để trống sạch đẹp theo phong cách 3D kính pha lê (có sẵn khung lọc Môn & Lớp) để chủ động bổ sung đề thi thử sau.
+- **Hệ Banner Sunlit Daylight Glass & Thẻ 3D Kính pha lê nổi khối (Elevated 3D Glass Bevel)**: Bộ ảnh nền phòng lab ngập nắng tối ưu WebP (`hero-daylight-home.webp`, giữ `hero-daylight-home.png` làm fallback `og:image`; `banner-daylight-physics/math/chem.webp`), bộ icon 3D vector không viền (`Home3DIcons.tsx`), thẻ Bento & nút bấm nổi khối 3D có viền vát sáng, đế 4px nhấn lún vật lý (`index.css`), vòng tròn Tiến độ rãnh lõm 3D và thanh Topbar kính nổi (`GlobalSearchBar`).
+- **Cosmic Sidebar 8 mục**: `Trang chủ`, `Lý thuyết`, `Bài tập`, `Mô phỏng thí nghiệm`, `Luyện đề / Thi thử`, `Tài liệu`, `Thành tích`, `Cài đặt` với dải màu xanh hoàng gia (`#112365 → #1D2898`), biểu tượng mũ cử nhân–sách mở 3D góc trái trên (`sidebar-top-logo-exact.webp`), nút active phát sáng có mũi tên và cụm hành tinh–tên lửa–thẻ phát sáng–sách mở 3D góc dưới trái (`sidebar-bottom-exact.webp`).
+- **Mục lục Chương, Chọn nhanh Môn → Lớp & Trung tâm 3 chế độ Lý thuyết | Bài tập | Mô phỏng (`SubjectView`, `LessonListView`, `ExamHubView` & `LessonWorkspace`)**:
+  - **Trang Luyện đề / Thi thử (`ExamHubView`)**: Trung tâm đề thi GDPT 2018 với bộ lọc Môn & Lớp, hỗ trợ thi thử bấm giờ server (`timed_mock`) và luyện tập tức thì (`instant_practice`).
   - **Chọn nhanh đầu vào (`SubjectView`)**: Khi ấn vào *Lý thuyết / Bài tập / Mô phỏng* từ Trang chủ, hiển thị **Bước 1: Chọn Môn học** ở trên đầu → **Bước 2: Chọn Lớp & Bộ sách** ngay bên dưới để 1 chạm vào học.
   - **Chuyển nhanh tức thì `Lý thuyết ↔ Bài tập ↔ Mô phỏng`**: Khi đã vào bên trong, bấm chuyển giữa 3 mục (ở Sidebar hoặc thanh chuyển chế độ trên đầu) sẽ nhảy thẳng sang luôn, giữ nguyên Môn + Lớp + Bộ sách mà không cần chọn lại từ đầu; riêng tab *Mô phỏng* lọc đúng các bài có phòng Lab 2D/3D kèm nút mở *Xưởng Lab tự do*.
   - Bố cục 2 cột: Thẻ **Chương nổi bật** bên trái (biểu tượng 3D vector, nút chọn nhanh Chương I..V / Tất cả, thanh `% hoàn thành`, câu tóm tắt bản chất) và danh sách bài học đánh số `01, 02...` kèm ảnh SVG thu nhỏ theo chuyên đề (`LessonThumbGraphic`), nút **Học bài / Mở phòng Lab** (hoặc **Làm bài tập / Trắc nghiệm**) và menu `...` mở nhanh *Thi trắc nghiệm / Lý thuyết trọng tâm*.

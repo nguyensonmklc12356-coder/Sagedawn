@@ -51,11 +51,15 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/llms\.txt$/],
           runtimeCaching: [
             {
-              // Only cache unauthenticated public subject catalog metadata (never /api/lessons/{id}
-              // which may contain user progress, quiz history, or personal notes).
+              // Only cache unauthenticated same-origin public subject catalog metadata
+              // (never personalized /api/subjects responses or /api/lessons/{id}).
               urlPattern: ({ url, request }) =>
                 request.method === "GET" &&
+                url.origin === self.location.origin &&
                 !request.headers.get("authorization") &&
+                !request.headers.get("x-client-session") &&
+                !request.headers.get("x-client-session-id") &&
+                !request.headers.get("cookie") &&
                 url.pathname === "/api/subjects",
               handler: "NetworkFirst",
               options: {
@@ -72,7 +76,14 @@ export default defineConfig(({ mode }) => {
                   {
                     cacheWillUpdate: async ({ request, response }) => {
                       if (!response || response.status !== 200) return null;
-                      if (request.headers.get("authorization")) return null;
+                      if (
+                        request.headers.get("authorization") ||
+                        request.headers.get("x-client-session") ||
+                        request.headers.get("x-client-session-id") ||
+                        request.headers.get("cookie")
+                      ) {
+                        return null;
+                      }
                       const cacheControl = (
                         response.headers.get("cache-control") || ""
                       ).toLowerCase();
@@ -106,11 +117,34 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
-              urlPattern: ({ url, request }) =>
-                request.method === "GET" &&
-                !url.pathname.startsWith("/api/") &&
-                !url.pathname.startsWith("/uploads/") &&
-                /\.(png|webp|avif|jpe?g|svg)$/i.test(url.pathname),
+              urlPattern: ({ url, request }) => {
+                if (request.method !== "GET") return false;
+                let candidate = url.pathname;
+                for (let pass = 0; pass < 8; pass += 1) {
+                  let decoded: string;
+                  try {
+                    decoded = decodeURIComponent(candidate);
+                  } catch {
+                    return false;
+                  }
+                  if (decoded === candidate) break;
+                  candidate = decoded;
+                  if (pass === 7) return false;
+                }
+                const normalized = candidate.toLowerCase().replace(/^\/+/, "/");
+                const rawLower = url.pathname.toLowerCase().replace(/^\/+/, "/");
+                if (
+                  normalized.startsWith("/api/") ||
+                  normalized === "/api" ||
+                  normalized.startsWith("/uploads/") ||
+                  normalized === "/uploads" ||
+                  rawLower.startsWith("/api/") ||
+                  rawLower.startsWith("/uploads/")
+                ) {
+                  return false;
+                }
+                return /\.(png|webp|avif|jpe?g|svg)$/i.test(normalized);
+              },
               handler: "CacheFirst",
               options: {
                 cacheName: "sagedawn-images",

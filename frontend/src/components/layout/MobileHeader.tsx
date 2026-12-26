@@ -183,6 +183,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
                 width={36}
                 height={36}
                 decoding="async"
+                referrerPolicy="no-referrer"
                 className="w-full h-full rounded-full object-cover"
               />
             ) : (

@@ -40,6 +40,10 @@
       "destination": "https://sagedawn-api.onrender.com/api/:path*"
     },
     {
+      "source": "/uploads/:path*",
+      "destination": "https://sagedawn-api.onrender.com/uploads/:path*"
+    },
+    {
       "source": "/((?!api/|uploads/|assets/|icons/|robots\\.txt|sitemap\\.xml|llms\\.txt|manifest\\.json|sw\\.js|registerSW\\.js|workbox-.*).*)",
       "destination": "/index.html"
     }

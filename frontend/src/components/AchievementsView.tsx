@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -73,10 +73,11 @@ const UserAvatar: React.FC<{
   ringClass?: string;
   textClass?: string;
 }> = ({ entry, sizeClass, ringClass = "ring-2 ring-white", textClass = "text-sm" }) => {
-  if (entry.avatar_url) {
+  const resolvedSrc = entry.avatar_url ? resolveMediaUrl(entry.avatar_url) : "";
+  if (resolvedSrc) {
     return (
       <img
-        src={resolveMediaUrl(entry.avatar_url)}
+        src={resolvedSrc}
         alt={entry.full_name}
         referrerPolicy="no-referrer"
         className={`${sizeClass} rounded-full object-cover bg-white ${ringClass}`}
@@ -111,6 +112,8 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
   const [lbSort, setLbSort] = useState<"xp" | "streak">("xp");
   const [loadingDash, setLoadingDash] = useState(false);
   const [loadingLb, setLoadingLb] = useState(false);
+  const requestSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (initialDashboard) {
@@ -119,30 +122,52 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
   }, [initialDashboard]);
 
   const loadAll = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = requestSeqRef.current + 1;
+    requestSeqRef.current = reqId;
+
     setLoadingDash(true);
     setLoadingLb(true);
     try {
-      const [dashRes, lbRes] = await Promise.all([
-        fetchUserDashboard(),
-        fetchLeaderboard({ grade: lbGrade, sort_by: lbSort, limit: 50 }),
+      const [dashResult, lbResult] = await Promise.allSettled([
+        fetchUserDashboard({ signal: controller.signal }),
+        fetchLeaderboard(
+          { grade: lbGrade, sort_by: lbSort, limit: 50 },
+          { signal: controller.signal }
+        ),
       ]);
-      setDashboard(dashRes);
-      setLeaderboard(lbRes);
-    } catch {
-      // keep existing state on transient error
+      if (reqId !== requestSeqRef.current || controller.signal.aborted) {
+        return;
+      }
+      if (dashResult.status === "fulfilled") {
+        setDashboard(dashResult.value);
+      }
+      if (lbResult.status === "fulfilled") {
+        setLeaderboard(lbResult.value);
+      }
     } finally {
-      setLoadingDash(false);
-      setLoadingLb(false);
+      if (reqId === requestSeqRef.current) {
+        setLoadingDash(false);
+        setLoadingLb(false);
+      }
     }
   }, [lbGrade, lbSort]);
 
   useEffect(() => {
     void loadAll();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [loadAll, sessionVersion]);
 
   const streak = dashboard?.streak;
   const overview = dashboard?.overview;
-  const achievements = dashboard?.achievements ?? [];
+  const achievements = useMemo(
+    () => dashboard?.achievements ?? [],
+    [dashboard?.achievements]
+  );
   const weakChapters = dashboard?.weak_chapters ?? [];
   const subjectList = dashboard?.subject_progress ?? subjects;
   const totalLessons =

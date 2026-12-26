@@ -357,4 +357,202 @@ describe("api/http reliability and security", () => {
     // Confirm user fixture helper stays valid/unused lint clean
     expect(makeUser().role).toBe("student");
   });
+
+  it("rejects malformed BroadcastChannel payloads and isolates throwing listeners", async () => {
+    class FakeBroadcastChannel {
+      static instances: FakeBroadcastChannel[] = [];
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      constructor(public name: string) {
+        FakeBroadcastChannel.instances.push(this);
+      }
+      postMessage(): void {}
+      close(): void {}
+      static emit(data: unknown): void {
+        for (const inst of FakeBroadcastChannel.instances) {
+          inst.onmessage?.({ data } as MessageEvent);
+        }
+      }
+    }
+
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    const http = await loadFreshHttp();
+    http.setAuthSession("legit-tok", "legit-csrf");
+
+    const received: unknown[] = [];
+    http.subscribeAuthBroadcast(() => {
+      throw new Error("listener exploded");
+    });
+    http.subscribeAuthBroadcast((event) => {
+      received.push(event);
+    });
+
+    // Malformed payloads must be completely ignored
+    FakeBroadcastChannel.emit(null);
+    FakeBroadcastChannel.emit("bad-string");
+    FakeBroadcastChannel.emit([]);
+    FakeBroadcastChannel.emit({ type: "auth_updated", accessToken: "   ", csrfToken: "c" });
+    FakeBroadcastChannel.emit({
+      type: "auth_updated",
+      accessToken: "new-tok",
+      csrfToken: { evil: true },
+    });
+    FakeBroadcastChannel.emit({
+      type: "auth_updated",
+      accessToken: "new-tok",
+      csrfToken: 123,
+    });
+    FakeBroadcastChannel.emit({
+      type: "auth_updated",
+      accessToken: "new-tok",
+      csrfToken: "c",
+      user: ["not-a-user"],
+    });
+
+    expect(http.getStoredAccessToken()).toBe("legit-tok");
+    expect(http.getCsrfToken()).toBe("legit-csrf");
+    expect(received).toHaveLength(0);
+
+    // Valid payload updates token and reaches second listener even though first listener throws
+    const validUser = makeUser({ id: "u-bcast" });
+    expect(() => {
+      FakeBroadcastChannel.emit({
+        type: "auth_updated",
+        accessToken: "  fresh-tok  ",
+        csrfToken: "fresh-csrf",
+        user: validUser,
+      });
+    }).not.toThrow();
+
+    expect(http.getStoredAccessToken()).toBe("fresh-tok");
+    expect(http.getCsrfToken()).toBe("fresh-csrf");
+    expect(received).toEqual([{ type: "auth_updated", user: validUser }]);
+  });
+
+  it("throws aborted instead of server_error when caller aborts during a 500 refresh", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith("/api/auth/refresh")) {
+        controller.abort();
+        return jsonResponse({ detail: "boom" }, 500);
+      }
+      return jsonResponse({ detail: "expired" }, 401);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const http = await loadFreshHttp();
+    http.setAuthSession("tok-1", "csrf-1");
+
+    await expect(
+      http.apiFetch("/api/data", undefined, { signal: controller.signal })
+    ).rejects.toMatchObject({
+      code: "aborted",
+      isAborted: true,
+    });
+  });
+
+  it("does not clear a newer session when a stale 403 account_banned arrives after login in another tab", async () => {
+    class FakeBroadcastChannel {
+      static instances: FakeBroadcastChannel[] = [];
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      constructor(public name: string) {
+        FakeBroadcastChannel.instances.push(this);
+      }
+      postMessage(): void {}
+      close(): void {}
+      static emit(data: unknown): void {
+        for (const inst of FakeBroadcastChannel.instances) {
+          inst.onmessage?.({ data } as MessageEvent);
+        }
+      }
+    }
+
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    const http = await loadFreshHttp();
+    const onUnauth = vi.fn();
+    http.setOnUnauthorizedHandler(onUnauth);
+    http.setAuthSession("tok-a");
+
+    let resolveBanned!: (res: Response) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveBanned = resolve;
+          })
+      )
+    );
+
+    const pending = http.apiFetch("/api/lessons");
+    // Simulate another tab logging in with a fresh session before tok-a's 403 returns
+    FakeBroadcastChannel.emit({
+      type: "auth_updated",
+      accessToken: "tok-b",
+      csrfToken: "csrf-b",
+      user: makeUser({ id: "user-b" }),
+    });
+    resolveBanned(jsonResponse({ detail: "Banned", code: "account_banned" }, 403));
+
+    await expect(pending).rejects.toMatchObject({
+      status: 403,
+      code: "account_banned",
+    });
+    expect(http.getStoredAccessToken()).toBe("tok-b");
+    expect(onUnauth).not.toHaveBeenCalled();
+  });
+
+  it("serializes refresh via Web Locks and skips duplicate POST when BroadcastChannel delivers a fresh token", async () => {
+    class FakeBroadcastChannel {
+      static instances: FakeBroadcastChannel[] = [];
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      constructor(public name: string) {
+        FakeBroadcastChannel.instances.push(this);
+      }
+      postMessage(): void {}
+      close(): void {}
+      static emit(data: unknown): void {
+        for (const inst of FakeBroadcastChannel.instances) {
+          inst.onmessage?.({ data } as MessageEvent);
+        }
+      }
+    }
+
+    let lockName = "";
+    const freshUser = makeUser({ id: "tab-a-user" });
+    const lockRequest = vi.fn(async (name: string, cb: () => Promise<unknown>) => {
+      lockName = name;
+      // Simulate sibling tab completing refresh and broadcasting right before this tab enters lock
+      FakeBroadcastChannel.emit({
+        type: "auth_updated",
+        accessToken: "tab-a-token",
+        csrfToken: "tab-a-csrf",
+        user: freshUser,
+      });
+      return cb();
+    });
+
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      value: { request: lockRequest },
+      configurable: true,
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const http = await loadFreshHttp();
+      const outcome = await http.refreshSessionDetailed();
+      expect(lockRequest).toHaveBeenCalledTimes(1);
+      expect(lockName).toBe("sagedawn-auth-refresh");
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(outcome.status).toBe("ok");
+      expect(outcome.data?.access_token).toBe("tab-a-token");
+      expect(outcome.data?.user).toEqual(freshUser);
+    } finally {
+      Object.defineProperty(navigator, "locks", {
+        value: undefined,
+        configurable: true,
+      });
+    }
+  });
 });

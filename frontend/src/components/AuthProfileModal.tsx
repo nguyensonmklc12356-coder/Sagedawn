@@ -77,7 +77,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
 
   // Dev login form state
   const [devName, setDevName] = useState("Học sinh Sagedawn");
-  const [devEmail, setDevEmail] = useState("student@sagedawn.local");
+  const [devEmail, setDevEmail] = useState("");
   const [devRole, setDevRole] = useState<"student" | "teacher">("student");
   const [devGrade, setDevGrade] = useState<10 | 11 | 12>(12);
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { createContext, useContext, useEffect, useRef } from "react";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -11,8 +11,32 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-// Track nested modal order so Escape only dismisses the topmost dialog.
-const openModalStack: symbol[] = [];
+const ModalDepthContext = createContext<number>(0);
+
+interface OpenModalEntry {
+  token: symbol;
+  depth: number;
+  order: number;
+}
+
+// Track nested modal depth and mount order so Escape only dismisses the topmost dialog,
+// including when nested ModalFrames mount simultaneously (React runs child effects first).
+const openModalStack: OpenModalEntry[] = [];
+let nextModalOrder = 0;
+
+function isTopmostModal(token: symbol): boolean {
+  let top: OpenModalEntry | null = null;
+  for (const entry of openModalStack) {
+    if (
+      !top ||
+      entry.depth > top.depth ||
+      (entry.depth === top.depth && entry.order > top.order)
+    ) {
+      top = entry;
+    }
+  }
+  return top?.token === token;
+}
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const candidates = Array.from(
@@ -54,23 +78,30 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({
   initialFocusRef,
   children,
 }) => {
+  const depth = useContext(ModalDepthContext);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const closeOnEscapeRef = useRef(closeOnEscape);
+  closeOnEscapeRef.current = closeOnEscape;
+  const initialFocusRefRef = useRef(initialFocusRef);
+  initialFocusRefRef.current = initialFocusRef;
 
   useEffect(() => {
     if (!isOpen) return;
 
     const modalToken = Symbol("modal");
-    openModalStack.push(modalToken);
+    nextModalOrder += 1;
+    openModalStack.push({ token: modalToken, depth, order: nextModalOrder });
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const focusTimer = window.requestAnimationFrame(() => {
       const panel = panelRef.current;
       if (!panel) return;
-      if (initialFocusRef?.current && panel.contains(initialFocusRef.current)) {
-        initialFocusRef.current.focus();
+      const targetRef = initialFocusRefRef.current;
+      if (targetRef?.current && panel.contains(targetRef.current)) {
+        targetRef.current.focus();
         return;
       }
       if (panel.contains(document.activeElement)) return;
@@ -83,9 +114,9 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({
     });
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (openModalStack[openModalStack.length - 1] !== modalToken) return;
+      if (!isTopmostModal(modalToken)) return;
 
-      if (event.key === "Escape" && closeOnEscape) {
+      if (event.key === "Escape" && closeOnEscapeRef.current) {
         event.preventDefault();
         event.stopPropagation();
         onCloseRef.current();
@@ -121,13 +152,13 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({
     return () => {
       window.cancelAnimationFrame(focusTimer);
       document.removeEventListener("keydown", handleKeyDown);
-      const idx = openModalStack.lastIndexOf(modalToken);
+      const idx = openModalStack.findIndex((entry) => entry.token === modalToken);
       if (idx !== -1) openModalStack.splice(idx, 1);
       if (previouslyFocused && previouslyFocused.isConnected) {
         previouslyFocused.focus();
       }
     };
-  }, [isOpen, closeOnEscape, initialFocusRef]);
+  }, [isOpen, depth]);
 
   if (!isOpen) return null;
 
@@ -151,7 +182,9 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({
         data-testid={panelTestId}
         className={`${panelClassName} focus:outline-none`}
       >
-        {children}
+        <ModalDepthContext.Provider value={depth + 1}>
+          {children}
+        </ModalDepthContext.Provider>
       </div>
     </div>
   );

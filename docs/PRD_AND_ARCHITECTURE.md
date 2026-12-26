@@ -50,13 +50,13 @@ flowchart LR
 | **Frontend** | **React 18.3.1 + TypeScript 5.9.3 + Vite 7.3.8** | SPA có `React.lazy` tách chunk, `ErrorBoundary` nhiều tầng, `vite-plugin-pwa` (Workbox) |
 | **Styling & UI** | **Tailwind CSS 3.4.19 + Lucide React 0.454.0** | Responsive desktop/mobile, giao diện Sunlit Daylight Glass & Cosmic Sidebar |
 | **Toán & Mô phỏng** | **KaTeX 0.16.47 + Three.js 0.169.0 + HTML5 2D Canvas / SVG** | `threeCleanup.ts` giải phóng GPU resources & xử lý `webglcontextlost`; `MathText` cache biểu thức KaTeX |
-| **Assets & Tối ưu** | **WebP + resized `-thumb.webp` + SVG diagrams** | Root raster giảm từ `23.56 MiB` PNG xuống `~3.98 MB` (`3.79 MiB`); giữ PNG cho `icons/*` và ảnh fallback cần thiết; `108` sơ đồ SVG trong `public/diagrams/` |
+| **Assets & Tối ưu** | **WebP + resized `-thumb.webp` + SVG diagrams** | Tổng raster (`PNG + WebP`) giảm từ `23.56 MiB` PNG (`24,703,785 B`) xuống `4.35 MB` (`4.14 MiB` / `4,346,251 B`, −82.4%), gồm `3.98 MB` (`3.79 MiB`) root rasters + `0.37 MB` (`369.9 KB`) `icons/*.png`; giữ PNG cho `icons/*` và `hero-daylight-home.png` (`og:image`); `108` sơ đồ SVG trong `public/diagrams/` |
 | **Backend API** | **Python 3.12+ + FastAPI + Pydantic v2 + Uvicorn** | 9 routers, 73 OpenAPI operations, `--proxy-headers`, non-root Docker `appuser` |
 | **ORM & Migration** | **SQLAlchemy 2.0+ + Alembic (`0001`–`0007`)** | 19 bảng quan hệ; SQLite bật `PRAGMA foreign_keys=ON`; PostgreSQL `connect_timeout=10` |
 | **Hình học 3D & AI** | **SymPy 1.14 + Safe AST Evaluator + `google-genai` (tùy chọn)** | Không dùng `sp.sympify()` trên input người dùng; fallback Regex + SymPy cục bộ khi không có `GEMINI_API_KEY` |
 | **Object Storage** | **`storage_service.py` (Local / Cloudflare R2 / S3)** | Kiểm tra magic bytes, bỏ qua MIME do client gửi, xóa file có refcount |
-| **Deployment** | **Vercel (`frontend/vercel.json`) + Render (`render.yaml`) / Railway (`railway.json`)** | Rewrite `/api/:path*` cùng origin giúp cookie `SameSite=lax` hoạt động ổn định |
-| **Quality & Lint** | **Pytest + Ruff (`backend/pyproject.toml`) + TypeScript `tsc`** | Kiểm thử bảo mật, migration, curriculum seed, pagination & cache |
+| **Deployment** | **Vercel (`frontend/vercel.json`) + Render (`render.yaml`) / Railway (`railway.json`)** | Rewrite `/api/:path*` và `/uploads/:path*` cùng origin giúp cookie `SameSite=lax` và PDF/image preview hoạt động dưới `frame-src 'self'` (xác minh domain backend thực tế trước khi deploy production) |
+| **Quality & Lint** | **Pytest + Ruff + Vitest + ESLint + TypeScript `tsc` + GitHub Actions CI** | Tự động kiểm tra qua `.github/workflows/ci.yml` (`typecheck`, `lint`, `test`, `build`, `pytest`, `ruff`, `alembic --sql`, `npm audit`) |
 
 ---
 
@@ -94,9 +94,10 @@ Sagedawn/
 │   │   ├── labs/                 # 13 labs + LabContainer + threeCleanup + {physics3d,soundFreq,springPendulum,dcCircuit,waveInterference}/
 │   │   ├── types/                # {common,exams,curriculum,community,auth,admin,index}.ts
 │   │   └── utils/                # assetUrls, lessonParser, safeRoute, safeUrl, vnSearch
-│   ├── vercel.json               # CSP, HSTS, X-Frame-Options, Permissions-Policy, /api rewrite
+│   ├── vercel.json               # CSP, HSTS, X-Frame-Options, Permissions-Policy, /api & /uploads rewrites
 │   ├── vite.config.ts
 │   └── package.json
+├── .github/workflows/ci.yml      # GitHub Actions CI (ruff, alembic --sql, pytest, typecheck, lint, test, build, npm audit)
 ├── docs/PRD_AND_ARCHITECTURE.md  # Tài liệu kiến trúc này
 ├── .env.example                  # Mẫu biến môi trường (không chứa secrets thật)
 ├── docker-compose.yml
@@ -221,11 +222,15 @@ DATABASE_URL="postgresql+psycopg2://u:p@localhost:5432/sagedawn?sslmode=require"
   AUTO_CREATE_TABLES=false PYTHONPATH=backend \
   backend/.venv/bin/alembic -c backend/alembic.ini upgrade head --sql
 
-# Frontend type-check & build
-cd frontend && npm run build
+# Frontend type-check, lint, unit tests & production build
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend run test
+npm --prefix frontend run build
 ```
 
 ### Giới hạn & Lưu ý triển khai Production
 - **Rate Limiter trong bộ nhớ**: `backend/app/security.py` dùng sliding-window in-memory store; nếu chạy nhiều worker/replica trên production nên chuyển backend lưu trữ sang Redis.
+- **Xác minh proxy `frontend/vercel.json`**: Hai rewrite `/api/:path*` và `/uploads/:path*` đang trỏ tới origin placeholder `https://sagedawn-api.onrender.com`; chủ dự án cần xác nhận/thay bằng domain backend production thực tế trước khi deploy. Nếu bật Cloudflare R2/S3 cho file upload, bổ sung origin CDN/R2 vào directive `frame-src` nếu muốn preview PDF nhúng trực tiếp.
 - **Môi trường ngoài sandbox**: Neon PostgreSQL live, Cloudflare R2/S3 live và Google OAuth thực tế cần kiểm tra smoke-test bằng credentials production của chủ dự án.
 - **Biến môi trường bắt buộc khi lên production**: `APP_ENV=production`, `AUTO_CREATE_TABLES=false`, `DEV_AUTH_ENABLED=false`, `JWT_SECRET_KEY` (ngẫu nhiên ≥ 32 ký tự), `ADMIN_EMAILS`, `CORS_ORIGINS`, `FRONTEND_URL`, `COOKIE_SAMESITE=lax`, `COOKIE_SECURE=true`, và cấu hình `FORWARDED_ALLOW_IPS` đúng CIDR của reverse proxy.

@@ -40,32 +40,55 @@ function createTrackers(): DisposeTrackers {
   };
 }
 
-function isTextureLike(value: unknown): value is THREE.Texture {
-  if (value instanceof THREE.Texture) {
-    return true;
+const disposedControls = new WeakSet<object>();
+const disposedRenderers = new WeakSet<object>();
+
+function safeReadProp(obj: Record<string, unknown>, key: string): unknown {
+  try {
+    return obj[key];
+  } catch {
+    return undefined;
   }
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    (value as { isTexture?: unknown }).isTexture === true &&
-    typeof (value as { dispose?: unknown }).dispose === "function"
-  );
+}
+
+function isTextureLike(value: unknown): value is THREE.Texture {
+  try {
+    if (value instanceof THREE.Texture) {
+      return true;
+    }
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      (value as { isTexture?: unknown }).isTexture === true &&
+      typeof (value as { dispose?: unknown }).dispose === "function"
+    );
+  } catch {
+    return false;
+  }
 }
 
 function isDisposableGeometry(value: unknown): value is THREE.BufferGeometry {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { dispose?: unknown }).dispose === "function"
-  );
+  try {
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      typeof (value as { dispose?: unknown }).dispose === "function"
+    );
+  } catch {
+    return false;
+  }
 }
 
 function isDisposableMaterial(value: unknown): value is THREE.Material {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { dispose?: unknown }).dispose === "function"
-  );
+  try {
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      typeof (value as { dispose?: unknown }).dispose === "function"
+    );
+  } catch {
+    return false;
+  }
 }
 
 function disposeTextureOnce(texture: THREE.Texture, disposedTextures: Set<THREE.Texture>): void {
@@ -74,9 +97,36 @@ function disposeTextureOnce(texture: THREE.Texture, disposedTextures: Set<THREE.
   texture.dispose();
 }
 
+function disposeUniformTextures(
+  uniforms: unknown,
+  disposedTextures: Set<THREE.Texture>
+): void {
+  if (!uniforms || typeof uniforms !== "object" || Array.isArray(uniforms)) return;
+  const record = uniforms as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    const entry = safeReadProp(record, key);
+    if (isTextureLike(entry)) {
+      disposeTextureOnce(entry, disposedTextures);
+      continue;
+    }
+    if (!entry || typeof entry !== "object") continue;
+    const value = safeReadProp(entry as Record<string, unknown>, "value");
+    if (isTextureLike(value)) {
+      disposeTextureOnce(value, disposedTextures);
+    } else if (Array.isArray(value)) {
+      for (const item of value) {
+        if (isTextureLike(item)) {
+          disposeTextureOnce(item, disposedTextures);
+        }
+      }
+    }
+  }
+}
+
 /**
- * Disposes all texture properties on a material (known PBR/classic maps plus any
- * additional Texture-valued own property) and then disposes the material itself.
+ * Disposes all texture properties on a material (known PBR/classic maps, any
+ * additional Texture-valued own property, and ShaderMaterial uniforms textures)
+ * and then disposes the material itself.
  * Deduplicates resources via Sets so shared materials/textures are never double-disposed.
  */
 export function disposeMaterial(
@@ -89,58 +139,94 @@ export function disposeMaterial(
 
   const record = material as unknown as Record<string, unknown>;
   for (const key of TEXTURE_KEYS) {
-    const val = record[key];
+    const val = safeReadProp(record, key);
     if (isTextureLike(val)) {
       disposeTextureOnce(val, disposedTextures);
     }
   }
   for (const key of Object.keys(record)) {
-    const val = record[key];
+    const val = safeReadProp(record, key);
     if (isTextureLike(val)) {
       disposeTextureOnce(val, disposedTextures);
     }
   }
+  disposeUniformTextures(safeReadProp(record, "uniforms"), disposedTextures);
 
   if (typeof material.dispose === "function") {
     material.dispose();
   }
 }
 
+function disposeMaterialValue(
+  value: unknown,
+  disposedMaterials: Set<THREE.Material>,
+  disposedTextures: Set<THREE.Texture>
+): void {
+  if (!value) return;
+  const visitedArrays = new Set<unknown[]>();
+  const stack: unknown[] = [value];
+
+  while (stack.length > 0) {
+    const item = stack.pop();
+    if (!item) continue;
+    if (Array.isArray(item)) {
+      if (visitedArrays.has(item)) continue;
+      visitedArrays.add(item);
+      for (let i = item.length - 1; i >= 0; i -= 1) {
+        stack.push(item[i]);
+      }
+      continue;
+    }
+    if (isDisposableMaterial(item)) {
+      disposeMaterial(item, disposedMaterials, disposedTextures);
+    }
+  }
+}
+
 /**
- * Traverses an Object3D subtree (Mesh, Line, LineSegments, LineLoop, Points, Sprite,
- * Group, Helpers, etc.) and disposes each unique BufferGeometry, Material (single or
- * array), and referenced Texture exactly once within the traversal.
+ * Iteratively traverses an Object3D subtree (safe against cyclic graphs) and disposes
+ * each unique BufferGeometry, Material (including arbitrarily nested arrays), and
+ * referenced Texture exactly once within the traversal.
  */
 export function disposeObject3D(
   root: THREE.Object3D,
   trackers: DisposeTrackers = createTrackers()
 ): void {
-  if (!root || typeof root.traverse !== "function") return;
+  if (!root || typeof root !== "object") return;
 
-  root.traverse((obj) => {
-    const candidate = obj as unknown as {
-      geometry?: unknown;
-      material?: unknown;
-    };
+  const visited = new Set<unknown>();
+  const stack: unknown[] = [root];
 
-    if (candidate.geometry && isDisposableGeometry(candidate.geometry)) {
-      if (!trackers.geometries.has(candidate.geometry)) {
-        trackers.geometries.add(candidate.geometry);
-        candidate.geometry.dispose();
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current || typeof current !== "object" || visited.has(current)) continue;
+    visited.add(current);
+
+    const candidate = current as Record<string, unknown>;
+    const geometry = safeReadProp(candidate, "geometry");
+    if (geometry && isDisposableGeometry(geometry)) {
+      if (!trackers.geometries.has(geometry)) {
+        trackers.geometries.add(geometry);
+        geometry.dispose();
       }
     }
 
-    const mat = candidate.material;
-    if (Array.isArray(mat)) {
-      for (const item of mat) {
-        if (isDisposableMaterial(item)) {
-          disposeMaterial(item, trackers.materials, trackers.textures);
+    disposeMaterialValue(
+      safeReadProp(candidate, "material"),
+      trackers.materials,
+      trackers.textures
+    );
+
+    const children = safeReadProp(candidate, "children");
+    if (Array.isArray(children)) {
+      for (let i = children.length - 1; i >= 0; i -= 1) {
+        const child = children[i];
+        if (child && typeof child === "object" && !visited.has(child)) {
+          stack.push(child);
         }
       }
-    } else if (mat && isDisposableMaterial(mat)) {
-      disposeMaterial(mat, trackers.materials, trackers.textures);
     }
-  });
+  }
 }
 
 /**
@@ -152,16 +238,18 @@ export function clearSceneObjects(
   trackers: DisposeTrackers = createTrackers()
 ): void {
   if (!scene) return;
-  const children = Array.isArray(scene.children) ? [...scene.children] : [];
+  const rawChildren = safeReadProp(scene as unknown as Record<string, unknown>, "children");
+  const children = Array.isArray(rawChildren) ? [...rawChildren] : [];
   for (const child of children) {
-    disposeObject3D(child, trackers);
-    scene.remove(child);
+    disposeObject3D(child as THREE.Object3D, trackers);
+    scene.remove(child as THREE.Object3D);
   }
 }
 
 /**
  * Releases all scene objects, texture-valued scene background/environment, OrbitControls,
  * WebGLRenderer (with optional forceContextLoss), and detaches the canvas element safely.
+ * Renderer and controls disposal is guarded by WeakSets for idempotency.
  * Callers remain responsible for cancelling their own requestAnimationFrame loop.
  */
 export function disposeThreeScene(
@@ -174,19 +262,31 @@ export function disposeThreeScene(
 
   if (scene) {
     clearSceneObjects(scene, trackers);
-    if (isTextureLike(scene.background)) {
-      disposeTextureOnce(scene.background, trackers.textures);
+    const sceneRec = scene as unknown as Record<string, unknown>;
+    const bg = safeReadProp(sceneRec, "background");
+    if (isTextureLike(bg)) {
+      disposeTextureOnce(bg, trackers.textures);
       scene.background = null;
     }
-    if (isTextureLike(scene.environment)) {
-      disposeTextureOnce(scene.environment, trackers.textures);
+    const env = safeReadProp(sceneRec, "environment");
+    if (isTextureLike(env)) {
+      disposeTextureOnce(env, trackers.textures);
       scene.environment = null;
     }
   }
 
-  controls?.dispose();
+  if (
+    controls &&
+    typeof controls === "object" &&
+    typeof controls.dispose === "function" &&
+    !disposedControls.has(controls)
+  ) {
+    disposedControls.add(controls);
+    controls.dispose();
+  }
 
-  if (renderer) {
+  if (renderer && typeof renderer === "object" && !disposedRenderers.has(renderer)) {
+    disposedRenderers.add(renderer);
     renderer.dispose();
     if (options?.forceContextLoss) {
       try {
@@ -196,7 +296,10 @@ export function disposeThreeScene(
       }
     }
 
-    const dom = renderer.domElement;
+    const dom = safeReadProp(
+      renderer as unknown as Record<string, unknown>,
+      "domElement"
+    ) as HTMLElement | undefined;
     if (dom) {
       if (options?.container) {
         if (dom.parentNode === options.container) {

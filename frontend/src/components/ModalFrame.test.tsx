@@ -44,6 +44,68 @@ describe("ModalFrame", () => {
     expect(onCloseOuter).not.toHaveBeenCalled();
   });
 
+  it("only closes the innermost modal on Escape when nested modals mount simultaneously", () => {
+    const onCloseOuter = vi.fn();
+    const onCloseInner = vi.fn();
+
+    render(
+      <ModalFrame isOpen={true} onClose={onCloseOuter} ariaLabel="Outer">
+        <ModalFrame isOpen={true} onClose={onCloseInner} ariaLabel="Inner">
+          <button type="button">Inner action</button>
+        </ModalFrame>
+      </ModalFrame>
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onCloseInner).toHaveBeenCalledTimes(1);
+    expect(onCloseOuter).not.toHaveBeenCalled();
+  });
+
+  it("does not reorder sibling modals when closeOnEscape or initialFocusRef changes", () => {
+    const onCloseFirst = vi.fn();
+    const onCloseSecond = vi.fn();
+    const refA = { current: null };
+    const refB = { current: null };
+
+    const { rerender } = render(
+      <>
+        <ModalFrame
+          isOpen={true}
+          onClose={onCloseFirst}
+          ariaLabel="First"
+          closeOnEscape={false}
+          initialFocusRef={refA}
+        >
+          <button type="button">First btn</button>
+        </ModalFrame>
+        <ModalFrame isOpen={true} onClose={onCloseSecond} ariaLabel="Second">
+          <button type="button">Second btn</button>
+        </ModalFrame>
+      </>
+    );
+
+    rerender(
+      <>
+        <ModalFrame
+          isOpen={true}
+          onClose={onCloseFirst}
+          ariaLabel="First"
+          closeOnEscape={true}
+          initialFocusRef={refB}
+        >
+          <button type="button">First btn</button>
+        </ModalFrame>
+        <ModalFrame isOpen={true} onClose={onCloseSecond} ariaLabel="Second">
+          <button type="button">Second btn</button>
+        </ModalFrame>
+      </>
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onCloseSecond).toHaveBeenCalledTimes(1);
+    expect(onCloseFirst).not.toHaveBeenCalled();
+  });
+
   it("respects closeOnBackdrop setting and renders nothing when closed", () => {
     const onClose = vi.fn();
     const { rerender } = render(

@@ -166,4 +166,77 @@ describe("threeCleanup utilities", () => {
     expect(onLost).toHaveBeenCalledTimes(1);
     expect(onRestored).toHaveBeenCalledTimes(1);
   });
+
+  it("guards renderer and controls disposal with WeakSets on repeated disposeThreeScene calls", () => {
+    const controls = { dispose: vi.fn() };
+    const renderer = {
+      domElement: document.createElement("canvas"),
+      dispose: vi.fn(),
+      forceContextLoss: vi.fn(),
+    } as unknown as THREE.WebGLRenderer;
+
+    disposeThreeScene(new THREE.Scene(), renderer, controls, { forceContextLoss: true });
+    disposeThreeScene(new THREE.Scene(), renderer, controls, { forceContextLoss: true });
+
+    expect(controls.dispose).toHaveBeenCalledTimes(1);
+    expect(renderer.dispose).toHaveBeenCalledTimes(1);
+    expect(renderer.forceContextLoss).toHaveBeenCalledTimes(1);
+  });
+
+  it("disposes textures nested inside ShaderMaterial.uniforms (single and array)", () => {
+    const singleTex = new THREE.Texture();
+    const arrayTexA = new THREE.Texture();
+    const arrayTexB = new THREE.Texture();
+    const singleSpy = vi.spyOn(singleTex, "dispose");
+    const arrASpy = vi.spyOn(arrayTexA, "dispose");
+    const arrBSpy = vi.spyOn(arrayTexB, "dispose");
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: singleTex },
+        uSharedAlias: { value: singleTex },
+        uMaps: { value: [arrayTexA, arrayTexB] },
+        uFloat: { value: 1.5 },
+      },
+    });
+    const matSpy = vi.spyOn(mat, "dispose");
+
+    disposeMaterial(mat);
+
+    expect(singleSpy).toHaveBeenCalledTimes(1);
+    expect(arrASpy).toHaveBeenCalledTimes(1);
+    expect(arrBSpy).toHaveBeenCalledTimes(1);
+    expect(matSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("handles cyclic Object3D graphs, nested material arrays, and throwing getters safely", () => {
+    const nestedMat = new THREE.MeshBasicMaterial();
+    const nestedMatSpy = vi.spyOn(nestedMat, "dispose");
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const geoSpy = vi.spyOn(geo, "dispose");
+
+    const cyclicMat = new THREE.MeshBasicMaterial();
+    Object.defineProperty(cyclicMat, "badProp", {
+      enumerable: true,
+      get() {
+        throw new Error("getter exploded");
+      },
+    });
+    const cyclicMatSpy = vi.spyOn(cyclicMat, "dispose");
+
+    const meshA = new THREE.Mesh(geo, [[nestedMat]] as unknown as THREE.Material[]);
+    const meshB = new THREE.Mesh(geo, cyclicMat);
+    const scene = new THREE.Scene();
+    scene.add(meshA);
+    scene.add(meshB);
+    // Introduce intentional cycle in children array
+    meshA.children.push(meshB);
+    meshB.children.push(meshA);
+
+    expect(() => clearSceneObjects(scene)).not.toThrow();
+    expect(geoSpy).toHaveBeenCalledTimes(1);
+    expect(nestedMatSpy).toHaveBeenCalledTimes(1);
+    expect(cyclicMatSpy).toHaveBeenCalledTimes(1);
+    expect(scene.children).toHaveLength(0);
+  });
 });

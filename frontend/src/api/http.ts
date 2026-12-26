@@ -146,9 +146,18 @@ export type AuthBroadcastEvent =
   | { type: "logout" };
 
 const AUTH_BROADCAST_CHANNEL_NAME = "sagedawn-auth";
+const AUTH_REFRESH_LOCK_NAME = "sagedawn-auth-refresh";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_CODE_RE = /^[a-z0-9_.:-]{1,64}$/i;
 const LESSON_UPLOAD_PATH_RE = /^\/api\/lessons\/[^/]+\/resources$/;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
 
 function isValidUuid(value: string | null | undefined): value is string {
   return Boolean(value && UUID_RE.test(value.trim()));
@@ -200,6 +209,7 @@ export function getClientSessionId(): string {
 
 let inMemoryAccessToken: string | null = null;
 let inMemoryCsrfToken: string | null = null;
+let lastAuthResponse: AuthTokenResponse | null = null;
 let tokenGeneration = 0;
 
 export function getStoredAccessToken(): string | null {
@@ -211,6 +221,9 @@ export function getCsrfToken(): string | null {
 }
 
 export function setAuthSession(accessToken: string, csrfToken?: string | null): void {
+  if (lastAuthResponse && lastAuthResponse.access_token !== accessToken) {
+    lastAuthResponse = null;
+  }
   inMemoryAccessToken = accessToken;
   if (csrfToken !== undefined) {
     inMemoryCsrfToken = csrfToken ?? null;
@@ -222,6 +235,7 @@ export function setAuthSession(accessToken: string, csrfToken?: string | null): 
 export function clearAuthTokens(): void {
   inMemoryAccessToken = null;
   inMemoryCsrfToken = null;
+  lastAuthResponse = null;
   tokenGeneration += 1;
   purgeLegacyTokenStorage();
 }
@@ -229,25 +243,56 @@ export function clearAuthTokens(): void {
 let authChannel: BroadcastChannel | null = null;
 const authBroadcastListeners = new Set<(event: AuthBroadcastEvent) => void>();
 
+function notifyAuthBroadcastListeners(event: AuthBroadcastEvent): void {
+  authBroadcastListeners.forEach((listener) => {
+    try {
+      listener(event);
+    } catch {
+      // Isolate listener errors so one throwing subscriber cannot block others
+    }
+  });
+}
+
 function ensureAuthChannel(): BroadcastChannel | null {
   if (authChannel) return authChannel;
   if (typeof BroadcastChannel === "undefined") return null;
   try {
     const ch = new BroadcastChannel(AUTH_BROADCAST_CHANNEL_NAME);
     ch.onmessage = (ev: MessageEvent) => {
-      const data = ev?.data as Partial<AuthBroadcastMessage> | null;
-      if (!data || typeof data !== "object") return;
-      if (data.type === "auth_updated" && typeof data.accessToken === "string" && data.accessToken) {
-        setAuthSession(data.accessToken, data.csrfToken);
-        const event: AuthBroadcastEvent = {
+      if (!isPlainObject(ev?.data)) return;
+      const data = ev.data as Partial<AuthBroadcastMessage>;
+      if (data.type === "auth_updated") {
+        if (typeof data.accessToken !== "string") return;
+        const trimmedToken = data.accessToken.trim();
+        if (!trimmedToken) return;
+        if (
+          data.csrfToken !== undefined &&
+          data.csrfToken !== null &&
+          typeof data.csrfToken !== "string"
+        ) {
+          return;
+        }
+        if (data.user !== undefined && data.user !== null && !isPlainObject(data.user)) {
+          return;
+        }
+        const validatedUser = data.user ? (data.user as unknown as UserOut) : null;
+        setAuthSession(trimmedToken, data.csrfToken);
+        lastAuthResponse = validatedUser
+          ? {
+              access_token: trimmedToken,
+              token_type: "bearer",
+              expires_in: 900,
+              csrf_token: data.csrfToken ?? null,
+              user: validatedUser,
+            }
+          : null;
+        notifyAuthBroadcastListeners({
           type: "auth_updated",
-          user: data.user && typeof data.user === "object" ? data.user : null,
-        };
-        authBroadcastListeners.forEach((listener) => listener(event));
+          user: validatedUser,
+        });
       } else if (data.type === "logout") {
         clearAuthTokens();
-        const event: AuthBroadcastEvent = { type: "logout" };
-        authBroadcastListeners.forEach((listener) => listener(event));
+        notifyAuthBroadcastListeners({ type: "logout" });
       }
     };
     authChannel = ch;
@@ -694,71 +739,122 @@ function buildRequestHeaders(
 
 async function performTokenRefreshDetailed(): Promise<RefreshOutcome> {
   if (!inflightRefresh) {
+    const preWaitGeneration = tokenGeneration;
     const hadSession = Boolean(inMemoryAccessToken);
     inflightRefresh = (async (): Promise<RefreshOutcome> => {
-      const tc = createTimeoutController(undefined, DEFAULT_TIMEOUT_MS);
-      try {
-        const headers = new Headers({
-          "Content-Type": "application/json",
-          "X-Requested-With": "sagedawn",
-        });
-        const cid = tryGetClientSessionId();
-        if (cid) {
-          headers.set("X-Client-Session", cid);
-        }
-        const csrf = getCsrfToken();
-        if (csrf) {
-          headers.set("X-CSRF-Token", csrf);
-        }
-        const res = await fetch(`${API_BASE}/api/auth/refresh`, {
-          method: "POST",
-          credentials: "include",
-          headers,
-          body: "{}",
-          signal: tc.signal,
-        });
-        if (!res.ok) {
-          const rawText = await readResponseTextSafe(res);
-          const apiErr = normalizeErrorResponse(res, rawText);
-          if (res.status === 401) {
-            clearAuthTokens();
-            if (hadSession) {
-              onUnauthorizedHandler?.(apiErr);
-            }
-            return { status: "unauthorized", data: null, error: apiErr };
+      const executeRefreshInsideLock = async (): Promise<RefreshOutcome> => {
+        if (tokenGeneration > preWaitGeneration && inMemoryAccessToken) {
+          if (lastAuthResponse && lastAuthResponse.access_token === inMemoryAccessToken) {
+            return { status: "ok", data: lastAuthResponse };
           }
-          if (res.status === 403 && apiErr.code === "account_banned") {
-            clearAuthTokens();
-            if (hadSession) {
-              broadcastLogout();
-              onUnauthorizedHandler?.(apiErr);
-            }
-            return { status: "banned", data: null, error: apiErr };
-          }
-          // Generic 403 (e.g. CSRF mismatch), 429, 5xx -> keep existing session intact
-          return { status: "transient_error", data: null, error: apiErr };
-        }
-        const data = await parseResponseBody<AuthTokenResponse>(res);
-        if (!data || typeof data.access_token !== "string" || !data.access_token) {
           return {
-            status: "transient_error",
-            data: null,
-            error: new ApiError({
-              status: res.status,
-              code: "invalid_response",
-              message: "Phản hồi làm mới phiên đăng nhập không hợp lệ.",
-              isRetryable: false,
-            }),
+            status: "ok",
+            data: {
+              access_token: inMemoryAccessToken,
+              token_type: "bearer",
+              expires_in: 900,
+              csrf_token: inMemoryCsrfToken,
+              // AuthContext checks outcome.data?.user and calls refreshUser() when broadcast omits user.
+              user: undefined as unknown as UserOut,
+            },
           };
         }
-        setAuthSession(data.access_token, data.csrf_token);
-        broadcastAuthSession(data);
-        return { status: "ok", data };
-      } catch (err) {
-        const apiErr = classifyFetchError(err, tc.didTimeout(), tc.didCallerAbort());
-        return { status: "transient_error", data: null, error: apiErr };
+
+        const genBeforeFetch = tokenGeneration;
+        const tc = createTimeoutController(undefined, DEFAULT_TIMEOUT_MS);
+        try {
+          const headers = new Headers({
+            "Content-Type": "application/json",
+            "X-Requested-With": "sagedawn",
+          });
+          const cid = tryGetClientSessionId();
+          if (cid) {
+            headers.set("X-Client-Session", cid);
+          }
+          const csrf = getCsrfToken();
+          if (csrf) {
+            headers.set("X-CSRF-Token", csrf);
+          }
+          const res = await fetch(`${API_BASE}/api/auth/refresh`, {
+            method: "POST",
+            credentials: "include",
+            headers,
+            body: "{}",
+            signal: tc.signal,
+          });
+          if (!res.ok) {
+            const rawText = await readResponseTextSafe(res);
+            const apiErr = normalizeErrorResponse(res, rawText);
+            if (res.status === 401) {
+              if (tokenGeneration === genBeforeFetch) {
+                clearAuthTokens();
+                if (hadSession) {
+                  onUnauthorizedHandler?.(apiErr);
+                }
+              }
+              return { status: "unauthorized", data: null, error: apiErr };
+            }
+            if (res.status === 403 && apiErr.code === "account_banned") {
+              if (tokenGeneration === genBeforeFetch) {
+                clearAuthTokens();
+                if (hadSession) {
+                  broadcastLogout();
+                  onUnauthorizedHandler?.(apiErr);
+                }
+              }
+              return { status: "banned", data: null, error: apiErr };
+            }
+            // Generic 403 (e.g. CSRF mismatch), 429, 5xx -> keep existing session intact
+            return { status: "transient_error", data: null, error: apiErr };
+          }
+          const data = await parseResponseBody<AuthTokenResponse>(res);
+          if (!data || typeof data.access_token !== "string" || !data.access_token) {
+            return {
+              status: "transient_error",
+              data: null,
+              error: new ApiError({
+                status: res.status,
+                code: "invalid_response",
+                message: "Phản hồi làm mới phiên đăng nhập không hợp lệ.",
+                isRetryable: false,
+              }),
+            };
+          }
+          setAuthSession(data.access_token, data.csrf_token);
+          lastAuthResponse = data;
+          broadcastAuthSession(data);
+          return { status: "ok", data };
+        } catch (err) {
+          const apiErr = classifyFetchError(err, tc.didTimeout(), tc.didCallerAbort());
+          return { status: "transient_error", data: null, error: apiErr };
+        } finally {
+          tc.cleanup();
+        }
+      };
+
+      const runWithCrossTabLock = async (): Promise<RefreshOutcome> => {
+        const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+        if (locks && typeof locks.request === "function") {
+          let enteredCallback = false;
+          try {
+            return await locks.request(AUTH_REFRESH_LOCK_NAME, async () => {
+              enteredCallback = true;
+              return executeRefreshInsideLock();
+            });
+          } catch (err) {
+            if (enteredCallback) {
+              throw err;
+            }
+            // Fall back to in-tab single-flight mutex if Web Locks is unavailable/blocked
+            return executeRefreshInsideLock();
+          }
+        }
+        return executeRefreshInsideLock();
+      };
+
+      try {
+        return await runWithCrossTabLock();
       } finally {
-        tc.cleanup();
         inflightRefresh = null;
       }
     })();
@@ -822,6 +918,7 @@ export async function apiFetch<T>(
   };
 
   const usedTokenGeneration = tokenGeneration;
+  let activeTokenGeneration = usedTokenGeneration;
   const hadSessionAtStart = Boolean(inMemoryAccessToken);
   let result = await executeOnce();
 
@@ -833,13 +930,18 @@ export async function apiFetch<T>(
   ) {
     if (tokenGeneration > usedTokenGeneration && inMemoryAccessToken) {
       // Another request or tab already refreshed the access token — retry once without refreshing again
+      activeTokenGeneration = tokenGeneration;
       result = await executeOnce(inMemoryAccessToken, true);
     } else if (
       tokenGeneration === usedTokenGeneration &&
       Boolean(getStoredAccessToken() || getCsrfToken())
     ) {
       const outcome = await performTokenRefreshDetailed();
+      if (callerSignal?.aborted) {
+        throw createAbortError();
+      }
       if (outcome.status === "ok" && outcome.data?.access_token) {
+        activeTokenGeneration = tokenGeneration;
         result = await executeOnce(outcome.data.access_token, true);
       } else if (outcome.status === "banned" && outcome.error) {
         throw outcome.error;
@@ -851,10 +953,12 @@ export async function apiFetch<T>(
 
   if (!result.ok) {
     if (result.status === 403 && result.error.code === "account_banned") {
-      clearAuthTokens();
-      if (hadSessionAtStart) {
-        broadcastLogout();
-        onUnauthorizedHandler?.(result.error);
+      if (tokenGeneration === activeTokenGeneration) {
+        clearAuthTokens();
+        if (hadSessionAtStart) {
+          broadcastLogout();
+          onUnauthorizedHandler?.(result.error);
+        }
       }
     }
     throw result.error;

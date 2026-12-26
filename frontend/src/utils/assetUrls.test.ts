@@ -25,6 +25,13 @@ describe("assetUrls and resolveMediaUrl", () => {
     expect(resolvePresetAssetUrl("  /hero-daylight-home.png?w=1200  ")).toBe(
       "/hero-daylight-home.webp?w=1200"
     );
+    expect(resolvePresetAssetUrl("/card-physics-glow.PNG")).toBe(
+      "/card-physics-glow.webp"
+    );
+    expect(resolvePresetAssetUrl("/Hero-Daylight-Home.PNG?v=2")).toBe(
+      "/hero-daylight-home.webp?v=2"
+    );
+    expect(resolvePresetAssetUrl("/uploads/PHOTO.PNG")).toBe("/uploads/PHOTO.PNG");
   });
 
   it("leaves non-preset paths, external URLs, already-migrated webp, and empty values untouched", () => {

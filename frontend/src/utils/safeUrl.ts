@@ -3,22 +3,32 @@ const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 const DUMMY_ORIGIN = "https://sagedawn.local";
 const BACKEND_RELATIVE_PREFIXES = ["/uploads/", "/api/"];
 
-function hasPathTraversal(rawPath: string): boolean {
+const MAX_DECODE_PASSES = 16;
+const HTTP_SCHEME_PREFIX_RE = /^https?:\/\/[^/\\\s]/i;
+
+function decodePathToFixedPoint(rawPath: string): string | null {
   let candidate = rawPath;
-  for (let pass = 0; pass < 4; pass++) {
-    if (candidate.includes("\\") || /(^|[\\/])\.\.([\\/]|$)/.test(candidate)) {
-      return true;
+  for (let pass = 0; pass < MAX_DECODE_PASSES; pass++) {
+    if (
+      CONTROL_CHAR_RE.test(candidate) ||
+      candidate.includes("\\") ||
+      /(^|[\\/])\.\.([\\/]|$)/.test(candidate)
+    ) {
+      return null;
     }
     try {
       const decoded = decodeURIComponent(candidate);
-      if (decoded === candidate) break;
+      if (decoded === candidate) {
+        return candidate;
+      }
       candidate = decoded;
     } catch {
       // Malformed percent-encoding in path should be rejected
-      return true;
+      return null;
     }
   }
-  return candidate.includes("\\") || /(^|[\\/])\.\.([\\/]|$)/.test(candidate);
+  // Still changing after MAX_DECODE_PASSES (deeply nested encoding) -> reject
+  return null;
 }
 
 function splitPathOnly(url: string): string {
@@ -30,7 +40,17 @@ function isSafeRelativePath(url: string): boolean {
   if (!url.startsWith("/") || url.startsWith("//") || url.startsWith("/\\")) {
     return false;
   }
-  if (hasPathTraversal(splitPathOnly(url))) {
+  const decodedPath = decodePathToFixedPoint(splitPathOnly(url));
+  if (decodedPath === null) {
+    return false;
+  }
+  if (
+    !decodedPath.startsWith("/") ||
+    decodedPath.startsWith("//") ||
+    decodedPath.startsWith("/\\") ||
+    decodedPath.includes("\\") ||
+    /(^|[\\/])\.\.([\\/]|$)/.test(decodedPath)
+  ) {
     return false;
   }
   try {
@@ -42,21 +62,32 @@ function isSafeRelativePath(url: string): boolean {
 }
 
 function parseAllowedHttpUrl(url: string): string | null {
+  if (!HTTP_SCHEME_PREFIX_RE.test(url)) {
+    return null;
+  }
+  const schemeEnd = url.indexOf("://");
+  const authority = url.slice(schemeEnd + 3).split(/[/?#]/, 1)[0];
+  if (!authority || authority.includes("@")) {
+    return null;
+  }
   try {
     const parsed = new URL(url);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return parsed.href;
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
     }
-    return null;
+    if (parsed.username || parsed.password || !parsed.hostname) {
+      return null;
+    }
+    return parsed.href;
   } catch {
     return null;
   }
 }
 
 export function safeHref(url?: string | null): string | null {
-  if (!url) return null;
+  if (!url || CONTROL_CHAR_RE.test(url)) return null;
   const trimmed = url.trim();
-  if (!trimmed || CONTROL_CHAR_RE.test(trimmed)) return null;
+  if (!trimmed) return null;
 
   if (trimmed.startsWith("/")) {
     return isSafeRelativePath(trimmed) ? trimmed : null;
@@ -69,9 +100,9 @@ export function safeMediaUrl(
   url?: string | null,
   options?: { allowBlob?: boolean; apiBase?: string }
 ): string | null {
-  if (!url) return null;
+  if (!url || CONTROL_CHAR_RE.test(url)) return null;
   const trimmed = url.trim();
-  if (!trimmed || CONTROL_CHAR_RE.test(trimmed)) return null;
+  if (!trimmed) return null;
 
   if (/^blob:/i.test(trimmed)) {
     if (!options?.allowBlob) return null;
@@ -109,9 +140,9 @@ export function safeMediaUrl(
 }
 
 export function safeMarkdownImageUrl(url?: string | null): string | null {
-  if (!url) return null;
+  if (!url || CONTROL_CHAR_RE.test(url)) return null;
   const trimmed = url.trim();
-  if (!trimmed || CONTROL_CHAR_RE.test(trimmed)) return null;
+  if (!trimmed) return null;
 
   if (trimmed.startsWith("/diagrams/") || trimmed.startsWith("/uploads/")) {
     return isSafeRelativePath(trimmed) ? trimmed : null;
