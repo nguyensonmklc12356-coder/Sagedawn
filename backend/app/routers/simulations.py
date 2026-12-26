@@ -86,7 +86,7 @@ def create_simulation(
     params = payload.params_json or {}
     if len(json.dumps(params, ensure_ascii=False).encode("utf-8")) > MAX_PARAMS_JSON_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="Cấu hình tham số mô phỏng vượt quá giới hạn 64 KB.",
         )
 

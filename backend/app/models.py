@@ -1,4 +1,3 @@
-from datetime import datetime
 from sqlalchemy import (
     Boolean,
     Column,
@@ -17,6 +16,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from .database import Base
+from .utils.time import utc_now
 
 
 class Subject(Base):
@@ -48,7 +48,7 @@ class Lesson(Base):
     theory_markdown = Column(Text, nullable=False, default="")
     sort_order = Column(Integer, default=0, nullable=False)
     is_completed = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     subject = relationship("Subject", back_populates="lessons")
     exercises = relationship("SgkExercise", back_populates="lesson", cascade="all, delete-orphan", order_by="SgkExercise.sort_order")
@@ -105,7 +105,7 @@ class QuizAttempt(Base):
     score = Column(Float, nullable=False)
     total = Column(Float, nullable=False)
     answers_json = Column(JSON, nullable=False)
-    submitted_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    submitted_at = Column(DateTime, default=utc_now, nullable=False)
 
     lesson = relationship("Lesson", back_populates="quiz_attempts")
 
@@ -128,7 +128,7 @@ class LessonResource(Base):
     content = Column(Text, nullable=False, default="")
     file_url = Column(String(500), nullable=True)
     file_name = Column(String(255), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     lesson = relationship("Lesson", back_populates="resources")
 
@@ -151,7 +151,7 @@ class SavedSimulation(Base):
     author_role = Column(String(32), nullable=False, default="student")  # teacher | student
     description = Column(Text, nullable=False, default="")
     params_json = Column(JSON, nullable=False, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     lesson = relationship("Lesson", back_populates="saved_simulations")
 
@@ -193,7 +193,7 @@ class UserLessonProgress(Base):
     )
     is_completed = Column(Boolean, nullable=False, default=False, server_default=sa_false())
     completed_at = Column(DateTime, nullable=True)
-    last_studied_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    last_studied_at = Column(DateTime, default=utc_now, nullable=False)
 
     lesson = relationship("Lesson", back_populates="user_progress")
     user = relationship("User")
@@ -219,8 +219,8 @@ class User(Base):
     ban_reason = Column(Text, nullable=True)
     onboarding_completed = Column(Boolean, nullable=False, default=False, server_default=sa_false())
     token_version = Column(Integer, nullable=False, default=0, server_default="0")
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    last_login_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    last_login_at = Column(DateTime, default=utc_now, nullable=False)
 
     exam_attempts = relationship("ExamAttempt", back_populates="user")
 
@@ -253,7 +253,7 @@ class Exam(Base):
     )
     source_file_url = Column(String(512), nullable=True)
     source_file_name = Column(String(255), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     subject = relationship("Subject", back_populates="exams")
     author = relationship("User", foreign_keys=[author_id])
@@ -306,8 +306,8 @@ class ExamAttempt(Base):
     total_questions = Column(Integer, nullable=False, default=0)
     chapter_stats_json = Column(JSON, nullable=False, default=list)
     time_spent_seconds = Column(Integer, nullable=False, default=0)
-    started_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    started_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, nullable=False)
     submitted_at = Column(DateTime, nullable=True)
 
     exam = relationship("Exam", back_populates="attempts")
@@ -343,8 +343,8 @@ class CommunityResource(Base):
     saves_count = Column(Integer, nullable=False, default=0, server_default="0")
     remix_count = Column(Integer, nullable=False, default=0, server_default="0")
     is_published = Column(Boolean, nullable=False, default=True, server_default=sa_true())
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     subject = relationship("Subject")
     author = relationship("User", foreign_keys=[author_id])
@@ -372,8 +372,8 @@ class CommunityRating(Base):
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     stars = Column(Integer, nullable=False)
     review_text = Column(Text, nullable=False, default="")
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     resource = relationship("CommunityResource", back_populates="ratings")
     user = relationship("User")
@@ -391,7 +391,7 @@ class CommunityComment(Base):
     question_ref = Column(String(64), nullable=True)
     body_markdown = Column(Text, nullable=False)
     status = Column(String(24), nullable=False, default="open")  # open | resolved
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     resource = relationship("CommunityResource", back_populates="comments")
     user = relationship("User")
@@ -422,7 +422,7 @@ class CommunityCollection(Base):
     resource_id = Column(String(64), ForeignKey("community_resources.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     client_session_id = Column(String(64), nullable=True, index=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     resource = relationship("CommunityResource", back_populates="collections")
     user = relationship("User")
@@ -443,7 +443,7 @@ class RefreshToken(Base):
     expires_at = Column(DateTime, nullable=False)
     revoked_at = Column(DateTime, nullable=True)
     replaced_by_id = Column(String(64), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     user = relationship("User")
 
@@ -454,7 +454,7 @@ class OAuthReplayToken(Base):
     token_key = Column(String(128), primary_key=True)
     kind = Column(String(32), nullable=False)  # state_nonce | exchange_jti
     expires_at = Column(DateTime, index=True, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
 class AuditLog(Base):
@@ -466,5 +466,5 @@ class AuditLog(Base):
     target_type = Column(String(64), nullable=False)
     target_id = Column(String(128), nullable=True)
     summary = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+    created_at = Column(DateTime, default=utc_now, index=True, nullable=False)
 

@@ -5,7 +5,7 @@ import math
 import os
 import re
 import unicodedata
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from typing import Dict, List, Literal, Optional, Tuple
 
 import sympy as sp
 from pydantic import BaseModel, Field
@@ -770,7 +770,7 @@ def solve_geometry_problem(problem_text: str) -> GeometryParseOut:
                         if not any(l == lbl for l, _ in intersections):
                             intersections.append((lbl, ex_pt))
                         return
-                for lbl, ex_pt in intersections:
+                for _lbl, ex_pt in intersections:
                     if float(sp.N(pt_cand.distance(ex_pt).subs(_A, 1))) < 1e-5:
                         return
                 new_lbl = next_labels.pop(0) if next_labels else f"X{len(intersections)+1}"

@@ -6,10 +6,10 @@ from .curriculum_math import MATH_CURRICULUM
 from .curriculum_physics import PHYSICS_CURRICULUM
 from .database import Base, SessionLocal, engine
 import uuid
-from datetime import datetime
 from sqlalchemy import func
 from .models import Lesson, LessonResource, QuizQuestion, SavedSimulation, SgkExercise, Subject, User
 from .services.auth_service import get_admin_emails
+from .utils.time import utc_now
 
 
 def _seed_core_curriculum(db: Session, force: bool = False) -> None:
@@ -480,7 +480,7 @@ def _seed_super_admins(db: Session) -> None:
     admin_emails = sorted(get_admin_emails())
     if not admin_emails:
         return
-    now = datetime.utcnow()
+    now = utc_now()
     for admin_email in admin_emails:
         existing = db.query(User).filter(func.lower(User.email) == admin_email).first()
         if existing is None:

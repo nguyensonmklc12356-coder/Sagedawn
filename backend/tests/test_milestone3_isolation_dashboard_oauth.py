@@ -539,7 +539,9 @@ def test_dashboard_streaks_weak_chapters_and_achievements(client: TestClient, db
     headers = {"Authorization": f"Bearer {user_data['access_token']}"}
 
     # Compute UTC timestamps corresponding to Vietnam UTC+7 calendar days
-    now_vn_date = (datetime.utcnow() + timedelta(hours=7)).date()
+    from app.utils.time import utc_now
+
+    now_vn_date = (utc_now() + timedelta(hours=7)).date()
 
     def vn_day_to_utc(day_offset: int, vn_hour: int = 10) -> datetime:
         target_date = now_vn_date + timedelta(days=day_offset)

@@ -123,6 +123,7 @@ app.add_middleware(
         "Retry-After",
         "X-Error-Code",
         "X-Request-Id",
+        "X-Total-Count",
     ],
 )
 

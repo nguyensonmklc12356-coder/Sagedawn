@@ -68,7 +68,7 @@ def _validate_magic_bytes(data: bytes, ext: str) -> None:
         try:
             decoded = data.decode("utf-8")
         except UnicodeDecodeError:
-            raise HTTPException(status_code=400, detail="Tệp văn bản phải sử dụng mã hóa UTF-8.")
+            raise HTTPException(status_code=400, detail="Tệp văn bản phải sử dụng mã hóa UTF-8.") from None
         sample = decoded[:4096]
         if _TEXT_DANGEROUS_SNIFF_RE.search(sample):
             raise HTTPException(

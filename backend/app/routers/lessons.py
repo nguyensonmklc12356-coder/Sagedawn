@@ -1,12 +1,14 @@
+import hashlib
 import json
 import math
 import re
-import unicodedata
+import threading
 import uuid
+from collections import OrderedDict
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 
@@ -46,6 +48,8 @@ from ..services.storage_service import (
     delete_stored_file,
     save_uploaded_bytes,
 )
+from ..utils.text import normalize_vn  # re-exported for backwards compatibility
+from ..utils.time import utc_now
 
 router = APIRouter(prefix="/api", tags=["lessons"])
 
@@ -192,16 +196,6 @@ SIM_SEARCH_META: Dict[str, str] = {
 }
 
 
-def normalize_vn(text: str) -> str:
-    """Fold Vietnamese diacritics & lowercase for fast accent-insensitive search."""
-    if not text:
-        return ""
-    text = text.replace("đ", "d").replace("Đ", "D")
-    nfd = unicodedata.normalize("NFD", text)
-    stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
-    return re.sub(r"\s+", " ", stripped).strip().lower()
-
-
 def _clean_markdown(text: str) -> str:
     cleaned = re.sub(r"[#*`>\[\]()$]", " ", text or "")
     return re.sub(r"\s+", " ", cleaned).strip()
@@ -240,14 +234,41 @@ def _matches_tokens(norm_text: str, patterns: List[re.Pattern]) -> bool:
     return all(pat.search(norm_text) is not None for pat in patterns)
 
 
-_NORM_LESSON_CACHE: Dict[str, tuple] = {}
+_NORM_LESSON_CACHE_MAX_SIZE = 512
+_NORM_LESSON_CACHE: "OrderedDict[Tuple[str, str], tuple]" = OrderedDict()
+_NORM_LESSON_CACHE_LOCK = threading.Lock()
+
+
+def clear_lesson_norm_cache() -> None:
+    """Clear the bounded lesson search normalization LRU cache."""
+    with _NORM_LESSON_CACHE_LOCK:
+        _NORM_LESSON_CACHE.clear()
+
+
+def _lesson_content_hash(lesson: Lesson) -> str:
+    payload = "\x00".join(
+        [
+            lesson.subject_id or "",
+            str(lesson.grade or ""),
+            lesson.book_series or "",
+            lesson.chapter or "",
+            lesson.title or "",
+            lesson.summary or "",
+            lesson.sim_type or "",
+            lesson.theory_markdown or "",
+        ]
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
 def _get_norm_fields(lesson: Lesson) -> tuple:
-    cache_sig = (lesson.title, lesson.summary, len(lesson.theory_markdown or ""))
-    cached = _NORM_LESSON_CACHE.get(lesson.id)
-    if cached and cached[0] == cache_sig:
-        return cached[1]
+    cache_key = (lesson.id, _lesson_content_hash(lesson))
+    with _NORM_LESSON_CACHE_LOCK:
+        cached = _NORM_LESSON_CACHE.get(cache_key)
+        if cached is not None:
+            _NORM_LESSON_CACHE.move_to_end(cache_key)
+            return cached
+
     subject_aliases = {
         "physics": "vat li vat ly ly",
         "math": "toan hoc hinh hoc dai so",
@@ -265,7 +286,11 @@ def _get_norm_fields(lesson: Lesson) -> tuple:
             normalize_vn(lesson.book_series),
         ]),
     )
-    _NORM_LESSON_CACHE[lesson.id] = (cache_sig, fields)
+    with _NORM_LESSON_CACHE_LOCK:
+        _NORM_LESSON_CACHE[cache_key] = fields
+        _NORM_LESSON_CACHE.move_to_end(cache_key)
+        while len(_NORM_LESSON_CACHE) > _NORM_LESSON_CACHE_MAX_SIZE:
+            _NORM_LESSON_CACHE.popitem(last=False)
     return fields
 
 
@@ -407,10 +432,13 @@ def global_search(
 
 @router.get("/lessons", response_model=List[LessonListItem])
 def list_lessons(
+    response: Response,
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
     book: Optional[str] = Query(default=None),
     q: Optional[str] = Query(default=None, max_length=120),
+    limit: int = Query(default=200, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
@@ -423,27 +451,44 @@ def list_lessons(
     if book and book != "ALL":
         query = query.filter((Lesson.book_series == book) | (Lesson.book_series == "ALL"))
 
-    lessons = query.order_by(
+    ordered_q = query.order_by(
         Lesson.grade.asc(),
         Lesson.sort_order.asc(),
         Lesson.created_at.asc(),
-    ).all()
+    )
 
     if q and q.strip():
         norm_q = normalize_vn(q)
         tokens = [tok for tok in norm_q.split(" ") if tok][:12]
         if tokens:
-            lessons = [l for l in lessons if _score_lesson_search(l, norm_q, tokens) is not None]
+            candidates = ordered_q.all()
+            matched = [lesson for lesson in candidates if _score_lesson_search(lesson, norm_q, tokens) is not None]
+            total = len(matched)
+            lessons = matched[offset : offset + limit]
+        else:
+            total = query.count()
+            lessons = ordered_q.offset(offset).limit(limit).all()
+    else:
+        total = query.count()
+        lessons = ordered_q.offset(offset).limit(limit).all()
 
+    response.headers["X-Total-Count"] = str(total)
+    if not lessons:
+        return []
+
+    page_ids = [lesson.id for lesson in lessons]
     completed_ids = _get_completed_lesson_ids(db, user, client_session_id)
     quiz_counts = dict(
         db.query(QuizQuestion.lesson_id, func.count(QuizQuestion.id))
+        .filter(QuizQuestion.lesson_id.in_(page_ids))
         .group_by(QuizQuestion.lesson_id)
         .all()
     )
     resource_counts = dict(
         _apply_resource_visibility(
-            db.query(LessonResource.lesson_id, func.count(LessonResource.id)),
+            db.query(LessonResource.lesson_id, func.count(LessonResource.id)).filter(
+                LessonResource.lesson_id.in_(page_ids)
+            ),
             user,
             client_session_id,
         )
@@ -453,7 +498,9 @@ def list_lessons(
     best_scores = {
         lid: round(float(max_sc), 4)
         for lid, max_sc in _apply_quiz_attempt_owner_filter(
-            db.query(QuizAttempt.lesson_id, func.max(QuizAttempt.score)),
+            db.query(QuizAttempt.lesson_id, func.max(QuizAttempt.score)).filter(
+                QuizAttempt.lesson_id.in_(page_ids)
+            ),
             user,
             client_session_id,
         )
@@ -463,22 +510,22 @@ def list_lessons(
     }
 
     out: List[LessonListItem] = []
-    for l in lessons:
+    for lesson in lessons:
         out.append(
             LessonListItem(
-                id=l.id,
-                subject_id=l.subject_id,
-                grade=l.grade,
-                book_series=l.book_series,
-                chapter=l.chapter,
-                title=l.title,
-                summary=l.summary,
-                has_lab=l.has_lab,
-                sim_type=l.sim_type,
-                is_completed=(l.id in completed_ids),
-                resource_count=int(resource_counts.get(l.id, 0)),
-                best_score=best_scores.get(l.id),
-                quiz_count=int(quiz_counts.get(l.id, 0)),
+                id=lesson.id,
+                subject_id=lesson.subject_id,
+                grade=lesson.grade,
+                book_series=lesson.book_series,
+                chapter=lesson.chapter,
+                title=lesson.title,
+                summary=lesson.summary,
+                has_lab=lesson.has_lab,
+                sim_type=lesson.sim_type,
+                is_completed=(lesson.id in completed_ids),
+                resource_count=int(resource_counts.get(lesson.id, 0)),
+                best_score=best_scores.get(lesson.id),
+                quiz_count=int(quiz_counts.get(lesson.id, 0)),
             )
         )
     return out
@@ -710,13 +757,13 @@ async def add_lesson_resource(
     cleaned_title = title.strip()
     if not cleaned_title or len(cleaned_title) > 255:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Tiêu đề tài nguyên phải từ 1 đến 255 ký tự.",
         )
     cleaned_content = content.strip()
     if len(cleaned_content) > 20_000:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Nội dung tài nguyên vượt quá giới hạn 20.000 ký tự.",
         )
     if resource_type == "link" and cleaned_content:
@@ -838,7 +885,7 @@ def record_lesson_progress(
     if not lesson:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài học")
 
-    now = datetime.utcnow()
+    now = utc_now()
     if user is None and client_session_id is None:
         return LessonProgressOut(
             lesson_id=lesson_id,
@@ -1002,7 +1049,7 @@ def submit_quiz(
 
     if len(json.dumps(payload.answers, ensure_ascii=False).encode("utf-8")) > 64 * 1024:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="Dữ liệu câu trả lời vượt quá giới hạn 64 KB.",
         )
 
@@ -1021,7 +1068,7 @@ def submit_quiz(
     score = round(raw_score, 4)
     total = float(len(questions))
     pct = round((score / total) * 100) if total > 0 else 0
-    now = datetime.utcnow()
+    now = utc_now()
 
     completed = pct >= 50 or math.isclose(score, total, abs_tol=1e-4)
     if user is not None or client_session_id is not None:

@@ -5,7 +5,7 @@ import os
 import secrets
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Dict, Optional, Tuple
 
 import httpx
@@ -13,7 +13,7 @@ import jwt
 from fastapi import Depends, Header, HTTPException, Request, Response, status
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,7 @@ from ..models import (
     UserLessonProgress,
 )
 from ..schemas import AuthTokenResponse, ClaimGuestDataOut, UserOut, UserProfilePatchIn
+from ..utils.time import utc_now
 from ..security import (
     get_app_env_value,
     get_cors_origins,
@@ -334,9 +335,9 @@ def decode_token(token: str, expected_type: str) -> Dict[str, Any]:
             audience=JWT_AUDIENCE,
         )
     except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token đã hết hạn")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token đã hết hạn") from None
     except jwt.PyJWTError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token không hợp lệ")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token không hợp lệ") from None
 
     if payload.get("type") != expected_type:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Loại token không hợp lệ")
@@ -347,7 +348,7 @@ def decode_token(token: str, expected_type: str) -> Dict[str, Any]:
 # DB-backed OAuth Replay Protection
 # ---------------------------------------------------------------------------
 def _consume_oauth_replay_key(db: Session, token_key: str, kind: str, error_detail: str) -> None:
-    now = datetime.utcnow()
+    now = utc_now()
     # Prune expired rows cleanly
     db.query(OAuthReplayToken).filter(OAuthReplayToken.expires_at <= now).delete(synchronize_session=False)
     db.commit()
@@ -363,7 +364,7 @@ def _consume_oauth_replay_key(db: Session, token_key: str, kind: str, error_deta
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error_detail)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error_detail) from None
 
 
 def consume_oauth_nonce(db: Session, nonce: Optional[str]) -> None:
@@ -409,7 +410,7 @@ def issue_refresh_session(
     *,
     family_id: Optional[str] = None,
 ) -> Tuple[str, str]:
-    now = datetime.utcnow()
+    now = utc_now()
     raw_refresh = secrets.token_urlsafe(48)
     csrf_token = secrets.token_urlsafe(32)
     row = RefreshToken(
@@ -436,7 +437,7 @@ def rotate_refresh_session(db: Session, raw_refresh: str) -> Tuple[User, str, st
             detail="Refresh token không hợp lệ hoặc đã hết hạn",
         )
 
-    now = datetime.utcnow()
+    now = utc_now()
     if row.revoked_at is not None:
         # Reuse of a rotated/revoked token -> revoke entire token family immediately!
         db.query(RefreshToken).filter(
@@ -518,7 +519,7 @@ def revoke_refresh_token_family(db: Session, raw_refresh: Optional[str]) -> None
     row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
     if row is None:
         return
-    now = datetime.utcnow()
+    now = utc_now()
     db.query(RefreshToken).filter(
         RefreshToken.family_id == row.family_id,
         RefreshToken.revoked_at.is_(None),
@@ -533,7 +534,7 @@ def revoke_all_user_sessions(
     bump_token_version: bool = True,
     commit: bool = True,
 ) -> None:
-    now = datetime.utcnow()
+    now = utc_now()
     if bump_token_version:
         user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
     db.query(RefreshToken).filter(
@@ -619,7 +620,7 @@ def upsert_user(
     norm_email = email.strip().lower()
     if not is_valid_email(norm_email):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Địa chỉ email không hợp lệ",
         )
 
@@ -630,7 +631,7 @@ def upsert_user(
         user = db.query(User).filter(func.lower(User.email) == norm_email).first()
 
     is_bootstrap_admin = auth_provider == "google" and is_super_admin_email(norm_email)
-    now = datetime.utcnow()
+    now = utc_now()
 
     if user is None:
         # Dev login NEVER grants admin or teacher roles from client input / ADMIN_EMAILS.
@@ -702,7 +703,7 @@ def update_user_profile(
         cleaned_name = payload.full_name.strip()
         if not cleaned_name:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Họ tên không được để trống",
             )
         current_user.full_name = cleaned_name
@@ -917,7 +918,7 @@ def verify_google_id_token(token_str: str) -> Dict[str, Any]:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Google ID token không hợp lệ hoặc đã hết hạn",
-        )
+        ) from None
 
     if not id_info.get("email"):
         raise HTTPException(

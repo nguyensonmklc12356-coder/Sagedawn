@@ -6,7 +6,7 @@ import base64
 import json
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import jwt
@@ -20,13 +20,12 @@ from app.models import (
     ExamAttempt,
     LessonResource,
     OAuthReplayToken,
-    RefreshToken,
     SavedSimulation,
     User,
 )
 from app.security import reset_rate_limits
 from app.services import auth_service, storage_service
-from conftest import dev_login_user
+from app.utils.time import utc_now
 
 
 @pytest.fixture(autouse=True)
@@ -50,8 +49,8 @@ def _create_db_user(db_session, *, email: str | None = None, role: str = "studen
         is_active=True,
         onboarding_completed=True,
         token_version=0,
-        created_at=datetime.utcnow(),
-        last_login_at=datetime.utcnow(),
+        created_at=utc_now(),
+        last_login_at=utc_now(),
     )
     db_session.add(user)
     db_session.commit()
@@ -770,7 +769,7 @@ def test_v21_timed_mock_server_deadline_enforced(client: TestClient, db_session)
 
     # Backdate started_at past duration + 60s grace
     att = db_session.query(ExamAttempt).filter(ExamAttempt.id == att_id).first()
-    att.started_at = datetime.utcnow() - timedelta(minutes=exam.duration_minutes + 5)
+    att.started_at = utc_now() - timedelta(minutes=exam.duration_minutes + 5)
     db_session.commit()
 
     # Draft save rejected with 409

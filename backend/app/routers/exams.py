@@ -2,8 +2,8 @@ import uuid
 from datetime import datetime
 from typing import Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
-from sqlalchemy.orm import Session, joinedload
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response, status
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
 from ..models import Exam, ExamAttempt, ExamQuestion, User
@@ -38,7 +38,8 @@ from ..services.auth_service import (
     resolve_claim_session_id,
 )
 from ..services.exam_grader import grade_exam, grade_question
-from .lessons import normalize_vn
+from ..utils.text import normalize_vn
+from ..utils.time import utc_now
 
 router = APIRouter(prefix="/api", tags=["exams"])
 
@@ -87,7 +88,7 @@ def _assert_attempt_access(
 
 
 def _compute_server_elapsed(attempt: ExamAttempt, now: Optional[datetime] = None) -> int:
-    ref_now = now or datetime.utcnow()
+    ref_now = now or utc_now()
     started = attempt.started_at or ref_now
     return max(0, int((ref_now - started).total_seconds()))
 
@@ -252,39 +253,54 @@ def _build_submit_out(attempt: ExamAttempt, exam: Exam, breakdown_raw: List[dict
 
 @router.get("/exams", response_model=List[ExamSummaryOut])
 def list_exams(
+    response: Response,
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
     exam_type: Optional[str] = Query(default=None),
     q: Optional[str] = Query(default=None, max_length=120),
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
-    query = (
-        db.query(Exam)
-        .options(joinedload(Exam.questions))
-        .filter(Exam.is_published.is_(True))
-    )
+    base_query = db.query(Exam).filter(Exam.is_published.is_(True))
     if subject and subject != "all":
-        query = query.filter(Exam.subject_id == subject)
+        base_query = base_query.filter(Exam.subject_id == subject)
     if grade is not None:
-        query = query.filter(Exam.grade == grade)
+        base_query = base_query.filter(Exam.grade == grade)
     if exam_type and exam_type != "all":
-        query = query.filter(Exam.exam_type == exam_type)
+        base_query = base_query.filter(Exam.exam_type == exam_type)
 
-    exams = query.order_by(Exam.grade.desc(), Exam.subject_id.asc(), Exam.created_at.asc()).all()
+    ordered_query = base_query.options(selectinload(Exam.questions)).order_by(
+        Exam.grade.desc(),
+        Exam.subject_id.asc(),
+        Exam.created_at.asc(),
+    )
 
     if q and q.strip():
         norm_q = normalize_vn(q)
         tokens = [tok for tok in norm_q.split(" ") if tok][:12]
         if tokens:
+            candidates = ordered_query.all()
             filtered: List[Exam] = []
-            for ex in exams:
+            for ex in candidates:
                 chapters = " ".join({qu.chapter for qu in ex.questions})
                 haystack = normalize_vn(f"{ex.title} {ex.description} {chapters} {ex.subject_id} lop {ex.grade}")
                 if all(tok in haystack for tok in tokens):
                     filtered.append(ex)
-            exams = filtered
+            total = len(filtered)
+            exams = filtered[offset : offset + limit]
+        else:
+            total = base_query.count()
+            exams = ordered_query.offset(offset).limit(limit).all()
+    else:
+        total = base_query.count()
+        exams = ordered_query.offset(offset).limit(limit).all()
+
+    response.headers["X-Total-Count"] = str(total)
+    if not exams:
+        return []
 
     stats_map = _get_exam_stats_map(db, user, client_session_id, [ex.id for ex in exams])
     return [
@@ -456,7 +472,7 @@ def start_or_resume_exam_attempt(
             if existing is not None:
                 return _build_start_out(existing, exam, attempt_count=attempt_count, best_score=best_score)
 
-    now = datetime.utcnow()
+    now = utc_now()
     attempt = ExamAttempt(
         id=f"eatt-{uuid.uuid4().hex[:12]}",
         exam_id=exam.id,
@@ -523,7 +539,7 @@ def save_exam_attempt_draft(
     if not exam:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy đề thi")
 
-    now = datetime.utcnow()
+    now = utc_now()
     server_elapsed = _compute_server_elapsed(attempt, now)
     if attempt.mode == "timed_mock":
         max_allowed = max(0, int(exam.duration_minutes) * 60) + TIMED_MOCK_GRACE_SECONDS
@@ -592,7 +608,7 @@ def check_exam_question(
     answers_copy = dict(attempt.answers_json or {})
     answers_copy[question.id] = dict(payload.answer)
     attempt.answers_json = answers_copy
-    attempt.updated_at = datetime.utcnow()
+    attempt.updated_at = utc_now()
     db.commit()
 
     return ExamCheckQuestionOut(
@@ -638,7 +654,7 @@ def submit_exam_attempt(
         graded = grade_exam(questions, attempt.answers_json, exam.total_points)
         return _build_submit_out(attempt, exam, graded["breakdown"])
 
-    now = datetime.utcnow()
+    now = utc_now()
     server_elapsed = _compute_server_elapsed(attempt, now)
     max_duration = max(0, int(exam.duration_minutes) * 60)
     within_deadline = (attempt.mode != "timed_mock") or (server_elapsed <= max_duration + TIMED_MOCK_GRACE_SECONDS)

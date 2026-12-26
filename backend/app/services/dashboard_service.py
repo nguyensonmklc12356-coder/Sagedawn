@@ -34,6 +34,7 @@ from ..schemas import (
     SubjectSummary,
     WeakChapterOut,
 )
+from ..utils.time import utc_now
 from .auth_service import user_to_out
 
 VN_UTC_OFFSET = timedelta(hours=7)
@@ -72,7 +73,7 @@ def _compute_streak(timestamps: List[Optional[datetime]]) -> StreakStatsOut:
         else:
             run = 1
 
-    today_vn = (datetime.utcnow() + VN_UTC_OFFSET).date()
+    today_vn = (utc_now() + VN_UTC_OFFSET).date()
     studied_today = today_vn in date_set
     yesterday_vn = today_vn - timedelta(days=1)
 

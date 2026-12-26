@@ -130,14 +130,14 @@ def validate_safe_http_url(raw: Optional[str], *, https_only: bool = False) -> O
         return None
     if _has_traversal_or_control(cleaned):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="URL không hợp lệ",
         )
     parsed = urlparse(cleaned)
     allowed = ("https",) if https_only else ("https", "http")
     if parsed.scheme.lower() not in allowed or not parsed.netloc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(
                 "URL chỉ được sử dụng giao thức https://"
                 if https_only
@@ -156,13 +156,13 @@ def validate_safe_profile_url(raw: Optional[str]) -> Optional[str]:
         return None
     if len(cleaned) > 512 or _has_traversal_or_control(cleaned):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Đường dẫn ảnh không hợp lệ",
         )
     if cleaned.startswith("/uploads/"):
         if cleaned.startswith("//"):
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Đường dẫn ảnh không hợp lệ",
             )
         return cleaned
@@ -178,14 +178,14 @@ def validate_safe_attachment_url(raw: Optional[str]) -> Optional[str]:
         return None
     if len(cleaned) > 512 or _has_traversal_or_control(cleaned):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Đường dẫn tệp đính kèm không hợp lệ",
         )
     if cleaned.startswith("/uploads/"):
         if cleaned.startswith("/uploads/community/") and not cleaned.startswith("//"):
             return cleaned
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Đường dẫn tệp đính kèm cục bộ phải thuộc /uploads/community/",
         )
     public_base = os.getenv("S3_PUBLIC_BASE_URL", "").strip().rstrip("/")
@@ -194,7 +194,7 @@ def validate_safe_attachment_url(raw: Optional[str]) -> Optional[str]:
         if parsed_pub.scheme.lower() == "https" and parsed_pub.netloc:
             return cleaned
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="URL tệp đính kèm không hợp lệ",
         )
     return validate_safe_http_url(cleaned, https_only=True)

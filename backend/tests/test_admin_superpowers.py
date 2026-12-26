@@ -1,8 +1,8 @@
 import uuid
-from datetime import datetime
 
 from app.models import User
 from app.services import auth_service
+from app.utils.time import utc_now
 
 
 def test_admin_permissions_without_dev_login_escalation(client, db_session, monkeypatch):
@@ -22,7 +22,7 @@ def test_admin_permissions_without_dev_login_escalation(client, db_session, monk
     assert admin_user is not None
     admin_user.role = "admin"
     admin_user.auth_provider = "google"
-    admin_user.last_login_at = datetime.utcnow()
+    admin_user.last_login_at = utc_now()
     db_session.commit()
     db_session.refresh(admin_user)
     admin_id = admin_user.id

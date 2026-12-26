@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Dict, List
 
 from sqlalchemy.orm import Session
+
+from .utils.time import utc_now
 
 
 STARTER_USERS: List[Dict[str, Any]] = [
@@ -1127,7 +1129,7 @@ def seed_community(db: Session, force: bool = False) -> None:
     db.flush()
 
     # 3. Starter Community Resources
-    now = datetime.utcnow()
+    now = utc_now()
     sim_ids = {s[0] for s in db.query(SavedSimulation.id).all()}
 
     for idx, res_data in enumerate(STARTER_RESOURCES):

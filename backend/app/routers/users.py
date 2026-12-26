@@ -57,7 +57,7 @@ async def upload_profile_media(
     content = await file.read(MAX_PROFILE_MEDIA_BYTES + 1)
     if len(content) > MAX_PROFILE_MEDIA_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="Ảnh đại diện/ảnh bìa vượt quá giới hạn 5 MB.",
         )
     stored = save_uploaded_bytes(

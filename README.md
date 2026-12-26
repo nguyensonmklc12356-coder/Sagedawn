@@ -1,6 +1,6 @@
 # Sagedawn — Nền tảng Học tập & Mô phỏng 2D/3D THPT
 
-> Monorepo Full-Stack giáo dục STEM dành cho học sinh THPT (**Vật Lí – Toán Học – Hóa Học**), xây dựng trên **FastAPI + SQLite + SymPy + Gemini API** (`/backend`) và **React 18 + Vite + TypeScript + Tailwind CSS + Three.js + KaTeX** (`/frontend`).
+> Monorepo Full-Stack giáo dục STEM dành cho học sinh THPT (**Vật Lí – Toán Học – Hóa Học**), xây dựng trên **FastAPI + SQLAlchemy 2.0 + Alembic (`0001`–`0007`) + SQLite/Neon PostgreSQL + SymPy + Gemini API** (`/backend`) và **React 18.3 + Vite 7.3 PWA + TypeScript 5.9 + Tailwind CSS + Three.js + KaTeX** (`/frontend`).
 
 ---
 
@@ -9,25 +9,32 @@
 ```text
 sagedawn/
 ├── backend/
+│   ├── alembic/versions/                 # Chuỗi migration 0001 → 0007_security_hardening
 │   ├── app/
-│   │   ├── main.py                       # FastAPI entrypoint, CORS, static /uploads, healthcheck
-│   │   ├── database.py & models.py       # SQLite ORM (Subject, Lesson, SgkExercise, QuizQuestion, Simulation)
-│   │   ├── schemas.py                    # Pydantic schemas (bao gồm GlobalSearchResponse, GeometryParseOut)
-│   │   ├── geometry_parser.py            # NLP + Gemini / Regex + SymPy dựng hình không gian 3D
-│   │   ├── seed.py                       # Nạp đầy đủ dữ liệu Toán – Lý – Hóa 10–12 (80 bài chuẩn hóa GDPT 2018)
-│   │   ├── curriculum_*.py               # Chương trình GDPT 2018 tự biên soạn (Vật lí 11 chuyên sâu + Toán – Lý – Hóa 10–12)
-│   │   └── routers/                      # subjects.py, lessons.py (/search, /lessons), geometry.py, simulations.py
+│   │   ├── main.py                       # FastAPI entrypoint, CORS (X-Total-Count), security headers, /uploads
+│   │   ├── database.py & models.py       # SQLAlchemy ORM (19 bảng: curriculum, auth, exams, community, audit logs)
+│   │   ├── schemas.py                    # Pydantic v2 schemas
+│   │   ├── security.py                   # RateLimiter, SecurityHeadersMiddleware, BodySizeLimitMiddleware, validators
+│   │   ├── geometry_parser.py            # Safe AST Evaluator + SymPy / Gemini tùy chọn cho hình học 3D
+│   │   ├── utils/                        # Tiện ích dùng chung: text.py (normalize_vn), time.py (utc_now)
+│   │   ├── services/                     # auth_service, dashboard_service, exam_extractor, exam_grader, storage_service
+│   │   ├── seed.py & *_seed.py           # Nạp học liệu GDPT 2018 (97 bài, 865 câu quiz, 12 đề thi, community showcase)
+│   │   └── routers/                      # 9 routers: subjects, lessons, geometry, simulations, auth, users, exams, community, admin
+│   ├── tests/                            # Pytest suite (curriculum, auth, security, exams, community, architecture)
+│   ├── pyproject.toml                    # Cấu hình lint ruff
 │   └── requirements.txt
 ├── frontend/
-│   ├── public/                           # Đồ họa giao diện Sagedawn & thumbnail phòng thí nghiệm
+│   ├── public/                           # Tài sản tối ưu WebP + -thumb.webp & 108 sơ đồ SVG
 │   └── src/
 │       ├── App.tsx                       # Khung Dashboard cosmic sidebar, topbar & routing lazy-load
-│       ├── components/                   # WelcomeView, Home3DIcons, SubjectView, ExamEmptyView, LessonListView, LessonThumbGraphic, GlobalSearchBar, SearchResultsView, LessonWorkspace, FpsMonitor, MathText...
-│       ├── labs/                         # 11 phòng Lab 2D/3D tương tác + Physics3DViewport (Three.js)
-│       ├── utils/                        # lessonParser, vnSearch
-│       ├── api/client.ts                 # API client có in-memory cache chi tiết bài học
-│       └── types/index.ts                # TypeScript domain models
-├── docs/                                 # PRD & Architecture
+│       ├── routes/                       # routes.ts (phân tích URL an toàn, dựng đường dẫn & AbortError helper)
+│       ├── components/                   # Views, ErrorBoundary, MathText + {layout,admin,lesson}/
+│       ├── labs/                         # 13 phòng Lab 2D/3D + {physics3d,soundFreq,springPendulum,dcCircuit,waveInterference}/
+│       ├── context/                      # AuthContext, LanguageContext
+│       ├── utils/                        # assetUrls, lessonParser, safeRoute, safeUrl, vnSearch
+│       ├── api/                          # {http,auth,curriculum,geometry,exams,community,admin,index,client}.ts (client.ts barrel)
+│       └── types/                        # {common,exams,curriculum,community,auth,admin,index}.ts
+├── docs/                                 # PRD & Architecture (cập nhật theo stack thực tế)
 ├── start.ps1                             # Chạy Backend + Frontend bằng 1 lệnh trên Windows
 └── start.sh                              # Chạy Backend + Frontend bằng 1 lệnh trên macOS/Linux
 ```
@@ -55,11 +62,17 @@ cd backend
 python -m venv .venv
 # Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m app.seed   # Tự động tạo sagedawn.db & nạp dữ liệu Toán – Lý – Hóa 10–12
+alembic upgrade head  # Áp dụng schema mới nhất (0001 → 0007_security_hardening)
+python -m app.seed    # Tự động nạp dữ liệu Toán – Lý – Hóa 10–12, đề thi & community mẫu
 uvicorn app.main:app --reload --port 8000
 ```
 - Swagger API Docs: `http://localhost:8000/docs` · Healthcheck: `http://localhost:8000/api/health`
-- Tùy chọn Gemini AI: Sao chép `.env.example` thành `.env` và cấu hình `GEMINI_API_KEY=...`. Khi **không** có API key, phòng Lab Hình học 3D vẫn chạy ổn định bằng **Regex + SymPy Parser cục bộ**.
+- Biến môi trường: Sao chép `.env.example` thành `.env`. Một số thiết lập bảo mật quan trọng:
+  - `DEV_AUTH_ENABLED=false` mặc định (chỉ bật `true` trên môi trường `APP_ENV=development|test|local` khi muốn dùng đăng nhập thử local; production luôn khóa).
+  - `ACCESS_TOKEN_EXPIRE_MINUTES=15` (access JWT lưu in-memory; refresh token xoay vòng trong cookie `HttpOnly`).
+  - `COOKIE_SAMESITE=lax` (kết hợp Vercel rewrite `/api/:path*` cùng origin), `COOKIE_SECURE=true` trên production.
+  - `ADMIN_EMAILS=...` (danh sách email bootstrap Admin, không hardcode trong source).
+  - `GEMINI_API_KEY=...` (tùy chọn; khi để trống, phòng Lab Hình học 3D vẫn chạy bằng **Regex + SymPy Parser cục bộ**).
 
 #### 2. Frontend (`/frontend`)
 ```bash
@@ -67,6 +80,14 @@ cd frontend
 npm install
 npm run dev          # Dev server tại http://localhost:5173
 npm run build        # Kiểm tra TypeScript & build production tách chunk tối ưu
+```
+
+#### 3. Kiểm thử & Lint
+```bash
+# Từ thư mục gốc repository:
+backend/.venv/bin/pytest backend/tests/
+cd backend && ruff check app/ tests/ && cd ..
+cd frontend && npm run build
 ```
 
 ---
@@ -82,7 +103,7 @@ npm run build        # Kiểm tra TypeScript & build production tách chunk tố
   - **Chuyển nhanh tức thì `Lý thuyết ↔ Bài tập ↔ Mô phỏng`**: Khi đã vào bên trong, bấm chuyển giữa 3 mục (ở Sidebar hoặc thanh chuyển chế độ trên đầu) sẽ nhảy thẳng sang luôn, giữ nguyên Môn + Lớp + Bộ sách mà không cần chọn lại từ đầu; riêng tab *Mô phỏng* lọc đúng các bài có phòng Lab 2D/3D kèm nút mở *Xưởng Lab tự do*.
   - Bố cục 2 cột: Thẻ **Chương nổi bật** bên trái (biểu tượng 3D vector, nút chọn nhanh Chương I..V / Tất cả, thanh `% hoàn thành`, câu tóm tắt bản chất) và danh sách bài học đánh số `01, 02...` kèm ảnh SVG thu nhỏ theo chuyên đề (`LessonThumbGraphic`), nút **Học bài / Mở phòng Lab** (hoặc **Làm bài tập / Trắc nghiệm**) và menu `...` mở nhanh *Thi trắc nghiệm / Lý thuyết trọng tâm*.
   - Trong từng bài học (`LessonWorkspace`): 4 mục gọn sạch **Lý thuyết**, **Bài tập**, **Mô phỏng 2D / 3D**, **Tài liệu** (kèm chế độ xem Song song với phòng Lab), banner đầu bài + công tắc đổi cỡ chữ (`Aa`), bố cục **2 cột đọc lý thuyết** với Mục lục ghim bên trái, hộp công thức trọng tâm và thẻ callout trực quan (`Lưu ý`, `Thực tế & Lab`, `Ghi nhớ`).
-- **Kho học liệu chuẩn Chương trình GDPT 2018 (tự biên soạn sạch bản quyền):** Đã chuẩn hóa **80 bài học** thống nhất (mỗi mảng kiến thức 1 chương duy nhất trên 3 môn: **Toán Học: 23**, **Vật Lí: 37**, **Hóa Học: 20**) kèm bộ bài tập tự luận phân mức (`Cơ bản / Thông hiểu / Vận dụng / Vận dụng cao`), nút nạp số liệu sang Lab 2D/3D, hệ thống sơ đồ vector SVG tự vẽ (`/uploads/phys_diag/`) và hơn **500 câu trắc nghiệm**.
+- **Kho học liệu chuẩn Chương trình GDPT 2018 (tự biên soạn sạch bản quyền):** Đã chuẩn hóa **97 bài học** thống nhất trên 3 môn (**Toán Học: 34**, **Vật Lí: 40**, **Hóa Học: 23**) kèm bộ bài tập tự luận phân mức (`Cơ bản / Thông hiểu / Vận dụng / Vận dụng cao`), nút nạp số liệu sang Lab 2D/3D, hệ thống sơ đồ vector SVG tự vẽ (`108` SVG trong `frontend/public/diagrams/`), **12 đề thi thử GDPT 2018** và **865 câu trắc nghiệm bài học**.
 
 ### 2. Tìm kiếm thông minh xuyên môn (`GlobalSearchBar` & `SearchResultsView`)
 - **Hỗ trợ tiếng Việt không dấu & đa tiêu chí**: Gõ `song am`, `chuan do`, `hinh hoc`, `con lac`... tự động tìm theo Tên bài, Chương, Mô phỏng 2D/3D, Tóm tắt, Lí thuyết trọng tâm và Công cụ nhanh qua `GET /api/search` (có bộ nhớ đệm).
@@ -90,7 +111,7 @@ npm run build        # Kiểm tra TypeScript & build production tách chunk tố
   - Phím tắt `Ctrl+K` hoặc `/` bật ô tìm kiếm từ mọi màn hình; dùng `↑` `↓` chọn nhanh, `Enter` mở bài hoặc xem toàn bộ kết quả lọc theo Môn học / Khối lớp / Bài có Mô phỏng, `Esc` để đóng.
   - Lưu 5 từ khóa gần nhất, gợi ý chủ đề nổi bật, tô sáng từ khóa khớp (`HighlightMatch`), và **nút mở thẳng từng chế độ**: `Bài học`, `Mô phỏng`, `Trắc nghiệm`.
 
-### 3. Hệ thống 11 Phòng Lab Mô phỏng Tương tác 2D/3D (chuyên biệt theo từng bài)
+### 3. Hệ thống Phòng Lab Mô phỏng Tương tác 2D/3D (chuyên biệt theo từng bài)
 | STT | Tên phòng Lab | Component | Chức năng chính |
 | --- | --- | --- | --- |
 | 1 | **Hình học không gian 3D** | `Geometry3DLab.tsx` | Nhập đề tiếng Việt -> SymPy dựng tọa độ `(x,y,z)` -> Three.js 3D tự tính nét đứt/liền theo góc xoay, thiết diện & góc vuông. |
@@ -104,32 +125,41 @@ npm run build        # Kiểm tra TypeScript & build production tách chunk tố
 | 9 | **Dòng điện & Mạch một chiều** | `DcCircuitLab.tsx` + `Physics3DViewport.tsx` | Electron dẫn vi mô, đặc tuyến $I(U)$, Nguồn & Định luật Ôm, Công suất $P_N(R_N)$ & Năng lượng $A = UIt$ theo thời gian $t$, Thực hành đo $\mathcal{E}, r$ Pin cũ/mới + khóa K. |
 | 10 | **Chuyển động ném xiên** | `ProjectileLab.tsx` | Tùy chỉnh $v_0, \alpha, h_0$, môi trường Trái Đất/Mặt Trăng/Sao Hỏa, so sánh quỹ đạo lý tưởng và có lực cản không khí. |
 | 11 | **Chuẩn độ Acid – Base** | `TitrationLab.tsx` | Buret nhỏ giọt, bình tam giác có máy khuấy từ, đầu đo pH số, 3 chất chỉ thị màu & đồ thị chuẩn độ. |
+| 12 | **Giao thoa ánh sáng khe Y-âng** | `YoungInterferenceLab.tsx` | Mô phỏng vân giao thoa khe Y-âng chuyên biệt. |
+| 13 | **Động học phản ứng hóa học** | `ReactionKineticsLab.tsx` | Khảo sát tốc độ phản ứng theo nồng độ, nhiệt độ & chất xúc tác. |
 
-### 5. Tối ưu hiệu năng, cuộn mượt & 60 FPS
+### 4. Tối ưu hiệu năng, cuộn mượt & 60 FPS
 - **Tối ưu cuộn & dựng DOM**: Loại bỏ `background-attachment: fixed`, bật `content-visibility: auto` (`.perf-list-item`) trên các danh sách dài, và thay `transition-all` bằng thuộc tính GPU nhẹ.
 - **Phản hồi nút & chuyển bài tức thì**:
   - `MathText.tsx` dùng `React.memo` kèm `MATH_HTML_CACHE` (tối đa 500 biểu thức KaTeX) để không parse lại khi chuyển tab hoặc chọn đáp án.
-  - `client.ts` lưu cache chi tiết bài học trong bộ nhớ (tự động xóa cache khi nộp trắc nghiệm / thêm tài liệu / lưu mô phỏng).
+  - `api/curriculum.ts` (re-export qua `api/client.ts`) lưu cache chi tiết bài học trong bộ nhớ (tự động xóa cache khi nộp trắc nghiệm / thêm tài liệu / lưu mô phỏng).
   - `LabContainer.tsx` lưu thông số trượt bằng `useRef` để kéo thanh trượt không gây re-render toàn cây React.
 - **Tối ưu GPU 2D/3D**:
   - Giới hạn `devicePixelRatio <= 1.5` kèm `powerPreference: "high-performance"` trên Three.js WebGLRenderer.
   - Cập nhật tại chỗ `Float32Array` buffer cho lò xo, tia sáng Y-âng và bảng tra lượng giác giao thoa sóng nước 2D (không cấp phát geometry/canvas mới mỗi khung hình).
   - Tạm dừng render tự động qua `IntersectionObserver` + `visibilitychange`; riêng `Geometry3DLab` chuyển sang render theo nhu cầu khi xoay/damping.
 - **Tách chunk Bundle & Bộ đếm FPS**:
-  - Tách riêng `vendor-three`, `vendor-katex`, `vendor-icons`, `vendor-react` trong `vite.config.ts` và lazy-load các phòng Lab/màn hình nặng (bundle khởi động trang chủ giảm từ `1,696 kB` xuống `71.63 kB`).
+  - Tách riêng `vendor-three`, `vendor-katex`, `vendor-icons`, `vendor-react` trong `vite.config.ts` và lazy-load các phòng Lab/màn hình nặng.
   - Công tắc **Hiển thị bộ đếm FPS thời gian thực** tích hợp trong **Cài đặt** hoặc phím tắt `Ctrl+Shift+F`.
 
 ---
 
-## Các API Backend chính
+## Các API Backend chính (9 routers / 73 endpoints)
 
 | Method | Endpoint | Mô tả |
 | --- | --- | --- |
 | `GET` | `/api/health` | Kiểm tra trạng thái backend |
-| `GET` | `/api/subjects` | Danh sách môn học kèm thống kê tiến độ theo khối/bộ sách |
-| `GET` | `/api/lessons` | Danh sách bài học lọc theo môn, khối, bộ sách, từ khóa chuẩn hóa tiếng Việt |
+| `GET` | `/api/subjects` | Danh sách môn học kèm thống kê tiến độ theo khối/bộ sách (truy vấn SQL grouped) |
+| `GET` | `/api/lessons` | Danh sách bài học lọc theo môn, khối, bộ sách, từ khóa tiếng Việt (hỗ trợ `limit`, `offset` & header `X-Total-Count`) |
 | `GET` | `/api/lessons/{lesson_id}` | Chi tiết bài học (lý thuyết, bài tập tự luận, trắc nghiệm, tài nguyên, kịch bản) |
 | `POST` | `/api/lessons/{lesson_id}/quiz-submit` | Chấm điểm trắc nghiệm & cập nhật tiến độ |
-| `GET` | `/api/search` | Tìm kiếm thông minh toàn cục không dấu, xếp hạng & trả về snippet ngữ cảnh |
+| `GET` | `/api/search` | Tìm kiếm thông minh toàn cục không dấu, xếp hạng & trả về snippet ngữ cảnh (LRU cache) |
 | `GET/POST/DELETE` | `/api/simulations` | Quản lý kịch bản thông số thí nghiệm GV / HS |
-| `POST` | `/api/geometry/parse` | Phân tích đề toán hình học không gian tiếng Việt ra mô hình 3D |
+| `POST` | `/api/geometry/parse` | Phân tích đề toán hình học không gian tiếng Việt ra mô hình 3D (AST evaluator an toàn) |
+| `*` | `/api/auth/*` | Google OAuth 2.0, Dev Login (tắt mặc định), refresh cookie rotation, CSRF, logout, `/me` |
+| `*` | `/api/users/*` | Dashboard, streak UTC+7, upload avatar/banner, bảng xếp hạng ẩn PII |
+| `*` | `/api/exams/*`, `/api/exam-attempts/*` | Đề thi GDPT 2018 (`limit`/`offset` + `X-Total-Count`), thi thử bấm giờ server & luyện tập |
+| `*` | `/api/community/*`, `/api/ai/extract-exam` | Chợ học liệu (`min_rating` SQL + `X-Total-Count`), đánh giá, bình luận, remix & bóc tách AI |
+| `*` | `/api/admin/*` | Quản trị người dùng, bài học, đề thi, cộng đồng (`limit`/`offset` + `X-Total-Count` & audit log) |
+
+> Chi tiết kiến trúc bảo mật, schema 19 bảng và hướng dẫn triển khai xem tại [`docs/PRD_AND_ARCHITECTURE.md`](docs/PRD_AND_ARCHITECTURE.md).
