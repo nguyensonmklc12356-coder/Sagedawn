@@ -764,10 +764,11 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
     assert cookie_nonce == state_claims["nonce"]
 
     # 3. Mismatched sagedawn_oauth_state cookie -> 401
+    client.cookies.clear()
+    client.cookies.set("sagedawn_oauth_state", "wrong-nonce-cookie")
     mismatch_resp = client.get(
         "/api/auth/google/callback",
         params={"code": "fake-code", "state": state_token},
-        cookies={"sagedawn_oauth_state": "wrong-nonce-cookie"},
         follow_redirects=False,
     )
     assert mismatch_resp.status_code == 401
@@ -793,10 +794,11 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
         inst.post.return_value = token_resp
         inst.get.return_value = userinfo_resp
 
+        client.cookies.clear()
+        client.cookies.set("sagedawn_oauth_state", cookie_nonce)
         cb_resp = client.get(
             "/api/auth/google/callback",
             params={"code": "valid-google-auth-code", "state": state_token},
-            cookies={"sagedawn_oauth_state": cookie_nonce},
             follow_redirects=False,
         )
         assert cb_resp.status_code == 302
@@ -805,13 +807,15 @@ def test_google_oauth_state_replay_onboarding_and_production_lock(client: TestCl
         oauth_code = parse_qs(urlparse(cb_loc).fragment)["oauth_code"][0]
 
         # Replaying the SAME state token must be rejected with 401 (anti-replay nonce)
+        client.cookies.clear()
+        client.cookies.set("sagedawn_oauth_state", cookie_nonce)
         replay_state_resp = client.get(
             "/api/auth/google/callback",
             params={"code": "valid-google-auth-code", "state": state_token},
-            cookies={"sagedawn_oauth_state": cookie_nonce},
             follow_redirects=False,
         )
         assert replay_state_resp.status_code == 401
+        client.cookies.clear()
 
     # 5. Exchange oauth_code with guest session -> auto-claims guest data, onboarding_completed=False
     guest_cid = str(uuid.uuid4())

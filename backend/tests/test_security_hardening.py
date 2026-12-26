@@ -133,19 +133,20 @@ def test_v2_v6_v14_v17_oauth_csrf_replay_email_verified_and_fragment(client: Tes
     nonce = auth_service.decode_token(state_tok, expected_type="oauth_state")["nonce"]
 
     # Missing sagedawn_oauth_state cookie MUST fail with 401 (fixes empty-cookie Login CSRF bypass)
+    client.cookies.clear()
     missing_cookie_resp = client.get(
         "/api/auth/google/callback",
         params={"code": "abc", "state": state_tok},
-        cookies={},
         follow_redirects=False,
     )
     assert missing_cookie_resp.status_code == 401
 
     # Mismatched cookie -> 401
+    client.cookies.clear()
+    client.cookies.set("sagedawn_oauth_state", "wrong")
     bad_cookie_resp = client.get(
         "/api/auth/google/callback",
         params={"code": "abc", "state": state_tok},
-        cookies={"sagedawn_oauth_state": "wrong"},
         follow_redirects=False,
     )
     assert bad_cookie_resp.status_code == 401
@@ -164,23 +165,26 @@ def test_v2_v6_v14_v17_oauth_csrf_replay_email_verified_and_fragment(client: Tes
         inst = mock_http.return_value.__enter__.return_value
         inst.post.return_value = token_resp
         inst.get.return_value = unverified_userinfo
+        client.cookies.clear()
+        client.cookies.set("sagedawn_oauth_state", nonce)
         unv_resp = client.get(
             "/api/auth/google/callback",
             params={"code": "valid", "state": state_tok},
-            cookies={"sagedawn_oauth_state": nonce},
             follow_redirects=False,
         )
         assert unv_resp.status_code == 401
 
     # Verify nonce persisted in DB table oauth_replay_tokens and blocks replay
     assert db_session.query(OAuthReplayToken).filter(OAuthReplayToken.kind == "state_nonce").count() >= 1
+    client.cookies.clear()
+    client.cookies.set("sagedawn_oauth_state", nonce)
     replay_resp = client.get(
         "/api/auth/google/callback",
         params={"code": "valid", "state": state_tok},
-        cookies={"sagedawn_oauth_state": nonce},
         follow_redirects=False,
     )
     assert replay_resp.status_code == 401
+    client.cookies.clear()
 
     # Unverified Google ID token -> 401 (no raw exception leak)
     with patch("app.services.auth_service.google_id_token.verify_oauth2_token") as mock_ver:
@@ -208,16 +212,18 @@ def test_v2_v6_v14_v17_oauth_csrf_replay_email_verified_and_fragment(client: Tes
         inst = mock_http.return_value.__enter__.return_value
         inst.post.return_value = token_resp
         inst.get.return_value = verified_userinfo
+        client.cookies.clear()
+        client.cookies.set("sagedawn_oauth_state", nonce_2)
         ok_resp = client.get(
             "/api/auth/google/callback",
             params={"code": "valid", "state": state_tok_2},
-            cookies={"sagedawn_oauth_state": nonce_2},
             follow_redirects=False,
         )
         assert ok_resp.status_code == 302
         loc = ok_resp.headers["location"]
         assert loc.startswith("https://sagedawn-edu.vercel.app/#oauth_code=")
         assert "?oauth_code=" not in loc
+    client.cookies.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -265,26 +271,29 @@ def test_v4_refresh_cookie_rotation_reuse_csrf_and_logout(client: TestClient, db
     assert "httponly" in resp.headers.get("set-cookie", "").lower()
 
     # Missing CSRF header -> 403
-    no_csrf = client.post(
-        "/api/auth/refresh",
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt_1, auth_service.CSRF_COOKIE_NAME: csrf_1},
-    )
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt_1)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_1)
+    no_csrf = client.post("/api/auth/refresh")
     assert no_csrf.status_code == 403
 
     # Wrong Origin -> 403
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt_1)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_1)
     bad_origin = client.post(
         "/api/auth/refresh",
         headers={"Origin": "https://evil.example", "X-CSRF-Token": csrf_1},
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt_1, auth_service.CSRF_COOKIE_NAME: csrf_1},
     )
     assert bad_origin.status_code == 403
 
     # Valid rotation -> new cookie & token
     client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt_1)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_1)
     rot_resp = client.post(
         "/api/auth/refresh",
         headers={"Origin": "http://localhost:5173", "X-CSRF-Token": csrf_1},
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt_1, auth_service.CSRF_COOKIE_NAME: csrf_1},
     )
     assert rot_resp.status_code == 200
     rot_body = rot_resp.json()
@@ -295,18 +304,20 @@ def test_v4_refresh_cookie_rotation_reuse_csrf_and_logout(client: TestClient, db
 
     # Replaying old rt_1 -> 401 AND revokes entire family (so rt_2 also fails!)
     client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt_1)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_1)
     reuse_resp = client.post(
         "/api/auth/refresh",
         headers={"X-CSRF-Token": csrf_1},
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt_1, auth_service.CSRF_COOKIE_NAME: csrf_1},
     )
     assert reuse_resp.status_code == 401
 
     client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt_2)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_2)
     after_revoke = client.post(
         "/api/auth/refresh",
         headers={"X-CSRF-Token": csrf_2},
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt_2, auth_service.CSRF_COOKIE_NAME: csrf_2},
     )
     assert after_revoke.status_code == 401
 
@@ -318,23 +329,26 @@ def test_v4_refresh_cookie_rotation_reuse_csrf_and_logout(client: TestClient, db
     access_3 = login_2.json()["access_token"]
 
     client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt_3)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_3)
     out_resp = client.post(
         "/api/auth/logout",
         headers={"Authorization": f"Bearer {access_3}", "X-CSRF-Token": csrf_3},
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt_3, auth_service.CSRF_COOKIE_NAME: csrf_3},
         json={"all_devices": True},
     )
     assert out_resp.status_code == 200
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {access_3}"}).status_code == 401
     client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt_3)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_3)
     assert (
         client.post(
             "/api/auth/refresh",
             headers={"X-CSRF-Token": csrf_3},
-            cookies={auth_service.REFRESH_COOKIE_NAME: rt_3, auth_service.CSRF_COOKIE_NAME: csrf_3},
         ).status_code
         == 401
     )
+    client.cookies.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -610,11 +624,14 @@ def test_v11_admin_email_rename_audit_log_and_ban_revocation(client: TestClient,
     )
     assert ban_resp.status_code == 200
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {victim_access}"}).status_code == 401
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, victim_rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, victim_csrf)
     ref_after_ban = client.post(
         "/api/auth/refresh",
         headers={"X-CSRF-Token": victim_csrf},
-        cookies={auth_service.REFRESH_COOKIE_NAME: victim_rt, auth_service.CSRF_COOKIE_NAME: victim_csrf},
     )
+    client.cookies.clear()
     assert ref_after_ban.status_code in (401, 403)
     assert (
         db_session.query(AuditLog)
@@ -827,4 +844,217 @@ def test_v24_sqlite_fk_pragma_prod_seed_and_s3_guards(db_session, monkeypatch, t
     with patch("app.services.storage_service.httpx.Client") as mock_http:
         storage_service.delete_stored_file("https://cdn.example.com/community/../../secret")
         assert not mock_http.called
+
+
+# ---------------------------------------------------------------------------
+# Section III.1: Teacher & Student blocked from /api/admin/* + Unauth 401
+# ---------------------------------------------------------------------------
+def test_section_iii_1_teacher_and_student_blocked_from_admin_and_anon_401(client: TestClient, db_session):
+    _, stu_h = _create_db_user(db_session, role="student")
+    _, tch_h = _create_db_user(db_session, role="teacher")
+
+    admin_checks = [
+        ("GET", "/api/admin/stats", None),
+        ("GET", "/api/admin/users", None),
+        ("POST", "/api/admin/users", {"email": "x@example.org", "full_name": "X", "role": "student"}),
+        ("GET", "/api/admin/lessons", None),
+        (
+            "POST",
+            "/api/admin/lessons",
+            {
+                "subject_id": "physics",
+                "grade": 10,
+                "book_series": "KNTT",
+                "chapter": "C",
+                "title": "Blocked Lesson",
+                "summary": "",
+                "sim_type": "none",
+                "theory_markdown": "",
+            },
+        ),
+        ("GET", "/api/admin/exams", None),
+        ("GET", "/api/admin/community/resources", None),
+        ("GET", "/api/admin/community/comments", None),
+    ]
+    for method, path, payload in admin_checks:
+        assert client.request(method, path, json=payload).status_code == 401, f"anon {method} {path}"
+        assert client.request(method, path, headers=stu_h, json=payload).status_code == 403, f"student {method} {path}"
+        assert client.request(method, path, headers=tch_h, json=payload).status_code == 403, f"teacher {method} {path}"
+
+    # Additional protected non-admin endpoints must return 401 when unauthenticated
+    cid = str(uuid.uuid4())
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.patch("/api/auth/me", json={"full_name": "Anon"}).status_code == 401
+    assert client.post("/api/auth/onboarding/skip").status_code == 401
+    assert client.post("/api/auth/claim-guest-data", headers={"X-Client-Session": cid}).status_code == 401
+    assert client.post("/api/exam-attempts/claim", headers={"X-Client-Session": cid}).status_code == 401
+    assert (
+        client.post(
+            "/api/lessons",
+            json={
+                "subject_id": "physics",
+                "grade": 10,
+                "book_series": "KNTT",
+                "chapter": "C",
+                "title": "Anon Lesson",
+                "summary": "",
+                "sim_type": "none",
+                "theory_markdown": "",
+            },
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/users/me/media",
+            data={"kind": "avatar"},
+            files={"file": ("a.png", png_bytes, "image/png")},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/community/upload",
+            files={"file": ("a.png", png_bytes, "image/png")},
+        ).status_code
+        == 401
+    )
+
+
+# ---------------------------------------------------------------------------
+# V4: Verify all Set-Cookie flags in development and production
+# ---------------------------------------------------------------------------
+def test_v4_cookie_flags_dev_and_production(client: TestClient, monkeypatch):
+    from fastapi import Response
+
+    dev_resp = client.post("/api/auth/dev-login", json={"email": f"flags-{uuid.uuid4().hex[:8]}@sagedawn.local"})
+    assert dev_resp.status_code == 200
+    set_cookies = dev_resp.headers.get_list("set-cookie")
+    refresh_hdr = next((h for h in set_cookies if h.startswith(f"{auth_service.REFRESH_COOKIE_NAME}=")), "")
+    csrf_hdr = next((h for h in set_cookies if h.startswith(f"{auth_service.CSRF_COOKIE_NAME}=")), "")
+    assert "httponly" in refresh_hdr.lower()
+    assert "samesite=lax" in refresh_hdr.lower()
+    assert "path=/api/auth" in refresh_hdr.lower()
+    assert "httponly" not in csrf_hdr.lower()
+    assert "samesite=lax" in csrf_hdr.lower()
+    assert "path=/" in csrf_hdr.lower()
+    client.cookies.clear()
+
+    # Production defaults Secure=True on both cookies
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    prod_resp = Response()
+    auth_service.set_auth_cookies(prod_resp, "opaque-rt", "opaque-csrf")
+    prod_cookies = [v.decode("latin-1").lower() for k, v in prod_resp.raw_headers if k.lower() == b"set-cookie"]
+    assert len(prod_cookies) == 2
+    for hdr in prod_cookies:
+        assert "; secure" in hdr
+        assert "samesite=lax" in hdr
+
+
+# ---------------------------------------------------------------------------
+# V11: Demoting an admin revokes active access JWT & refresh tokens + audits
+# ---------------------------------------------------------------------------
+def test_v11_admin_demotion_revokes_active_tokens_and_audits(client: TestClient, db_session, monkeypatch):
+    monkeypatch.setenv("ADMIN_EMAILS", "root-owner@example.org")
+    root_adm, root_h = _create_db_user(db_session, email="root-owner@example.org", role="admin")
+    co_adm, co_h = _create_db_user(db_session, email=f"coadm-{uuid.uuid4().hex[:6]}@example.org", role="admin")
+    raw_rt, csrf_tok = auth_service.issue_refresh_session(db_session, co_adm)
+    initial_ver = co_adm.token_version or 0
+
+    assert client.get("/api/admin/stats", headers=co_h).status_code == 200
+
+    demote = client.patch(f"/api/admin/users/{co_adm.id}", headers=root_h, json={"role": "teacher"})
+    assert demote.status_code == 200
+    assert demote.json()["role"] == "teacher"
+
+    db_session.refresh(co_adm)
+    assert (co_adm.token_version or 0) > initial_ver
+    assert client.get("/api/auth/me", headers=co_h).status_code == 401
+    assert client.get("/api/admin/stats", headers=co_h).status_code == 401
+
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, raw_rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf_tok)
+    ref_resp = client.post("/api/auth/refresh", headers={"X-CSRF-Token": csrf_tok})
+    client.cookies.clear()
+    assert ref_resp.status_code == 401
+
+    assert (
+        db_session.query(AuditLog)
+        .filter(AuditLog.actor_user_id == root_adm.id, AuditLog.action == "user.update", AuditLog.target_id == co_adm.id)
+        .count()
+        == 1
+    )
+
+
+# ---------------------------------------------------------------------------
+# V16: Global unhandled 500 handler sanitizes exceptions without secret leaks
+# ---------------------------------------------------------------------------
+def test_v16_global_exception_handler_sanitizes_500_without_leak(monkeypatch):
+    from app.main import app as fastapi_app
+
+    secret_marker = "DB_PASSWORD_SUPER_SECRET_LEAK_XYZ"
+
+    def _boom(_text: str) -> str:
+        raise RuntimeError(secret_marker)
+
+    monkeypatch.setattr("app.routers.lessons.normalize_vn", _boom)
+    with TestClient(fastapi_app, raise_server_exceptions=False) as err_client:
+        resp = err_client.get("/api/search", params={"q": "dao dong"})
+    assert resp.status_code == 500
+    body = resp.json()
+    assert body["code"] == "internal_error"
+    assert body.get("request_id")
+    assert resp.headers.get("x-request-id") == body["request_id"]
+    assert secret_marker not in resp.text
+    assert "Traceback" not in resp.text
+
+
+# ---------------------------------------------------------------------------
+# V20: Bounded query string q, exam_draft.questions, and flagged_ids
+# ---------------------------------------------------------------------------
+def test_v20_bounded_search_questions_and_flagged_ids(client: TestClient, db_session):
+    long_q = "a" * 121
+    assert client.get("/api/search", params={"q": long_q}).status_code == 422
+    assert client.get("/api/lessons", params={"q": long_q}).status_code == 422
+    assert client.get("/api/exams", params={"q": long_q}).status_code == 422
+    assert client.get("/api/community/resources", params={"q": long_q}).status_code == 422
+
+    _, stu_h = _create_db_user(db_session, role="student")
+    too_many_questions = [
+        {"temp_id": f"q{i}", "sort_order": i, "question_type": "multiple_choice", "prompt_markdown": "Q?"}
+        for i in range(151)
+    ]
+    bad_exam_draft = client.post(
+        "/api/community/resources",
+        headers=stu_h,
+        json={
+            "title": "Oversized Exam Draft",
+            "resource_kind": "exam",
+            "subject_id": "physics",
+            "grade": 12,
+            "exam_draft": {
+                "title": "Too Many Questions",
+                "subject_id": "physics",
+                "grade": 12,
+                "questions": too_many_questions,
+            },
+        },
+    )
+    assert bad_exam_draft.status_code == 422
+
+    exam = db_session.query(Exam).filter(Exam.is_published.is_(True)).first()
+    assert exam is not None
+    att = client.post(f"/api/exams/{exam.id}/attempts", headers=stu_h, json={"force_new": True})
+    assert att.status_code == 200
+    att_id = att.json()["attempt_id"]
+    bad_flags = client.patch(
+        f"/api/exam-attempts/{att_id}",
+        headers=stu_h,
+        json={"flagged_ids": [f"f{i}" for i in range(201)]},
+    )
+    assert bad_flags.status_code == 422
+
 

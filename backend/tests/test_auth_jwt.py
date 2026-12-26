@@ -157,29 +157,30 @@ def test_refresh_token_rotation_and_rejection(client: TestClient):
     assert client.post("/api/auth/refresh").status_code == 401
 
     # Invalid opaque cookie with valid CSRF -> 401
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, "invalid-opaque-token")
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, "fake-csrf")
     assert (
         client.post(
             "/api/auth/refresh",
             headers={"X-CSRF-Token": "fake-csrf"},
-            cookies={auth_service.REFRESH_COOKIE_NAME: "invalid-opaque-token", auth_service.CSRF_COOKIE_NAME: "fake-csrf"},
         ).status_code
         == 401
     )
 
     # Missing CSRF header with real cookie -> 403
-    assert (
-        client.post(
-            "/api/auth/refresh",
-            cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
-        ).status_code
-        == 403
-    )
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf)
+    assert client.post("/api/auth/refresh").status_code == 403
 
     # Valid refresh cookie + CSRF header -> rotates tokens
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf)
     ok_resp = client.post(
         "/api/auth/refresh",
         headers={"X-CSRF-Token": csrf},
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
     )
     assert ok_resp.status_code == 200
     rotated = ok_resp.json()
@@ -191,11 +192,12 @@ def test_refresh_token_rotation_and_rejection(client: TestClient):
 
     # Old rotated cookie rejected (401)
     client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf)
     assert (
         client.post(
             "/api/auth/refresh",
             headers={"X-CSRF-Token": csrf},
-            cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
         ).status_code
         == 401
     )
@@ -217,21 +219,24 @@ def test_oauth_exchange_invalid_code_and_logout(client: TestClient):
     rt = login_resp.cookies.get(auth_service.REFRESH_COOKIE_NAME)
     csrf = login_resp.cookies.get(auth_service.CSRF_COOKIE_NAME)
     client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf)
 
     logout_resp = client.post(
         "/api/auth/logout",
         headers={"X-CSRF-Token": csrf},
-        cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
     )
     assert logout_resp.status_code == 200
     assert logout_resp.json() == {"ok": True}
 
     # Refresh cookie revoked after logout
+    client.cookies.clear()
+    client.cookies.set(auth_service.REFRESH_COOKIE_NAME, rt)
+    client.cookies.set(auth_service.CSRF_COOKIE_NAME, csrf)
     assert (
         client.post(
             "/api/auth/refresh",
             headers={"X-CSRF-Token": csrf},
-            cookies={auth_service.REFRESH_COOKIE_NAME: rt, auth_service.CSRF_COOKIE_NAME: csrf},
         ).status_code
         == 401
     )

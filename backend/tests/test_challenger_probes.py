@@ -363,11 +363,13 @@ def test_jwt_expired_and_tampered_tokens_rejected_401(client: TestClient):
         secret,
         algorithm=alg,
     )
+    client.cookies.clear()
+    client.cookies.set("sagedawn_refresh", expired_refresh)
+    client.cookies.set("sd_csrf", "c1")
     assert (
         client.post(
             "/api/auth/refresh",
             headers={"X-CSRF-Token": "c1"},
-            cookies={"sagedawn_refresh": expired_refresh, "sd_csrf": "c1"},
         ).status_code
         == 401
     )
@@ -379,14 +381,17 @@ def test_jwt_expired_and_tampered_tokens_rejected_401(client: TestClient):
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {tampered_access}"}).status_code == 401
 
     # Wrong token type cross-check
+    client.cookies.clear()
+    client.cookies.set("sagedawn_refresh", login_data["access_token"])
+    client.cookies.set("sd_csrf", "c2")
     assert (
         client.post(
             "/api/auth/refresh",
             headers={"X-CSRF-Token": "c2"},
-            cookies={"sagedawn_refresh": login_data["access_token"], "sd_csrf": "c2"},
         ).status_code
         == 401
     )
+    client.cookies.clear()
     assert client.post("/api/auth/oauth-exchange", json={"code": login_data["access_token"]}).status_code == 401
 
 
@@ -476,12 +481,14 @@ def test_oauth_callback_and_exchange_malformed_or_expired(client: TestClient, mo
 
     with patch("app.services.auth_service.httpx.Client") as mock_http:
         mock_http.return_value.__enter__.return_value.post.return_value = _FakeResp()
+        client.cookies.clear()
+        client.cookies.set("sagedawn_oauth_state", "n2-cookie-check")
         cb_resp = client.get(
             "/api/auth/google/callback",
             params={"code": "invalid-google-code", "state": valid_state},
-            cookies={"sagedawn_oauth_state": "n2-cookie-check"},
         )
         assert cb_resp.status_code == 401
+        client.cookies.clear()
 
 
 # ---------------------------------------------------------------------------
