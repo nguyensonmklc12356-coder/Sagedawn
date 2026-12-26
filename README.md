@@ -70,7 +70,7 @@ uvicorn app.main:app --reload --port 8000
 - Biến môi trường: Sao chép `.env.example` thành `.env`. Một số thiết lập bảo mật quan trọng:
   - `DEV_AUTH_ENABLED=false` mặc định (chỉ bật `true` trên môi trường `APP_ENV=development|test|local` khi muốn dùng đăng nhập thử local; production luôn khóa).
   - `ACCESS_TOKEN_EXPIRE_MINUTES=15` (access JWT lưu in-memory; refresh token xoay vòng trong cookie `HttpOnly`).
-  - `COOKIE_SAMESITE=lax` (kết hợp Vercel rewrite `/api/:path*` và `/uploads/:path*` cùng origin — **chủ dự án cần xác minh origin backend `https://sagedawn-api.onrender.com` trong `frontend/vercel.json` trước khi deploy production**), `COOKIE_SECURE=true` trên production.
+  - `COOKIE_SAMESITE=lax` (kết hợp Vercel rewrite `/api/:path*` và `/uploads/:path*` cùng origin — **chủ dự án cần xác minh origin backend `https://sagedawn-api.onrender.com` trong `frontend/vercel.json` trước khi deploy production**; đặt `GOOGLE_REDIRECT_URI=https://<domain-vercel-chính-thức>/api/auth/google/callback` để giữ cookie `sagedawn_oauth_state`), `COOKIE_SECURE=true` trên production.
   - `ADMIN_EMAILS=...` (danh sách email bootstrap Admin, không hardcode trong source).
   - `GEMINI_API_KEY=...` (tùy chọn; khi để trống, phòng Lab Hình học 3D vẫn chạy bằng **Regex + SymPy Parser cục bộ**).
 
