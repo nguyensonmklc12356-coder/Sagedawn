@@ -27,6 +27,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { addLessonResource, deleteResource, resolveMediaUrl, submitQuiz } from "../api/client";
+import { safeHref } from "../utils/safeUrl";
 import {
   ExamQuestionType,
   ExamShortAnswerOptions,
@@ -1463,27 +1464,41 @@ export const LessonWorkspace: React.FC<LessonWorkspaceProps> = ({
                   </span>
                   <h5 className="font-semibold text-sm text-slate-900 truncate">{res.title}</h5>
                 </div>
-                {res.resource_type === "link" && res.content ? (
-                  <a
-                    href={res.content}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline break-all"
-                  >
-                    {res.content}
-                    <ExternalLink className="w-3 h-3 shrink-0" />
-                  </a>
-                ) : res.resource_type === "file" && res.file_url ? (
-                  <a
-                    href={resolveMediaUrl(res.file_url)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
-                  >
-                    Tải xuống: {res.file_name || "Tệp đính kèm"}
-                    <ExternalLink className="w-3 h-3 shrink-0" />
-                  </a>
-                ) : (
+                {res.resource_type === "link" && res.content ? (() => {
+                  const safeLink = safeHref(res.content);
+                  return safeLink ? (
+                    <a
+                      href={safeLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline break-all"
+                    >
+                      {res.content}
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                  ) : (
+                    <p className="text-xs text-amber-700 font-medium break-all">
+                      Liên kết không hợp lệ hoặc không an toàn: {res.content}
+                    </p>
+                  );
+                })() : res.resource_type === "file" && res.file_url ? (() => {
+                  const safeFileUrl = resolveMediaUrl(res.file_url);
+                  return safeFileUrl ? (
+                    <a
+                      href={safeFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                    >
+                      Tải xuống: {res.file_name || "Tệp đính kèm"}
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                  ) : (
+                    <p className="text-xs text-amber-700 font-medium">
+                      Đường dẫn tệp không hợp lệ hoặc không an toàn.
+                    </p>
+                  );
+                })() : (
                   <p className="text-sm text-slate-600 whitespace-pre-wrap">{res.content}</p>
                 )}
               </div>

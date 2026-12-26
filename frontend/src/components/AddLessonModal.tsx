@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { X } from "lucide-react";
+import { ShieldAlert, X } from "lucide-react";
 import { createLesson } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { BookSeries, LessonListItem, SimType, SubjectId } from "../types";
 
 interface AddLessonModalProps {
@@ -14,6 +15,7 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
   onClose,
   onCreated,
 }) => {
+  const { user } = useAuth();
   const [subjectId, setSubjectId] = useState<SubjectId>(defaultSubject);
   const [grade, setGrade] = useState<number>(11);
   const [bookSeries, setBookSeries] = useState<BookSeries>("ALL");
@@ -25,8 +27,37 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (!user || user.role !== "admin") {
+    return (
+      <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-xl p-6 space-y-4 text-center">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+            <ShieldAlert className="w-6 h-6" />
+          </div>
+          <h3 className="font-display text-lg font-bold text-slate-900">
+            Chỉ dành cho Quản trị viên
+          </h3>
+          <p className="text-sm text-slate-600">
+            Bạn cần quyền Quản trị viên để thêm bài học mới vào hệ thống.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700"
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (user.role !== "admin") {
+      setError("Chỉ Quản trị viên mới có quyền thêm bài học.");
+      return;
+    }
     if (!title.trim()) {
       setError("Vui lòng nhập tên bài học.");
       return;
@@ -60,6 +91,7 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng"
             className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
           >
             <X className="w-5 h-5" />

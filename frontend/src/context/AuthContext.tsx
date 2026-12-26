@@ -8,16 +8,22 @@ import {
   fetchMe,
   getGoogleLoginUrl,
   getStoredAccessToken,
-  getStoredRefreshToken,
   invalidateLessonCache,
   loginWithGoogleIdToken as loginWithGoogleIdTokenApi,
   logoutAuth,
+  refreshSession,
   setOnUnauthorizedHandler,
   skipOnboarding as skipOnboardingApi,
   updateMe,
   uploadProfileMedia as uploadProfileMediaApi,
 } from "../api/client";
-import { AuthConfigOut, DevLoginPayload, UserOut, UserUpdatePayload } from "../types";
+import {
+  AuthConfigOut,
+  AuthTokenResponse,
+  DevLoginPayload,
+  UserOut,
+  UserUpdatePayload,
+} from "../types";
 
 interface AuthContextValue {
   user: UserOut | null;
@@ -38,11 +44,24 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+let inflightOAuthExchange: Promise<AuthTokenResponse> | null = null;
+let inflightOAuthCode: string | null = null;
+
+function consumeOAuthCodeFromHash(): string | null {
+  const rawHash = window.location.hash || "";
+  if (!rawHash || !rawHash.includes("oauth_code=")) return null;
+  const hashParams = new URLSearchParams(rawHash.startsWith("#") ? rawHash.slice(1) : rawHash);
+  const code = hashParams.get("oauth_code");
+  if (!code) return null;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return code;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserOut | null>(null);
   const [authConfig, setAuthConfig] = useState<AuthConfigOut>({
     google_enabled: false,
-    dev_login_enabled: true,
+    dev_login_enabled: false,
   });
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -54,17 +73,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const refreshUser = useCallback(async () => {
-    const hasToken = !!getStoredAccessToken() || !!getStoredRefreshToken();
-    if (!hasToken) {
-      setUser(null);
+    if (!getStoredAccessToken()) {
+      const refreshed = await refreshSession();
+      if (refreshed?.user) {
+        setUser(refreshed.user);
+      } else {
+        setUser(null);
+      }
       return;
     }
     try {
       const me = await fetchMe();
       setUser(me);
-    } catch {
-      clearAuthTokens();
-      setUser(null);
+    } catch (err) {
+      const status = (err as { status?: number } | null)?.status;
+      if (status === 401) {
+        clearAuthTokens();
+        setUser(null);
+      }
     }
   }, []);
 
@@ -82,41 +108,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const bootstrap = async () => {
       setLoading(true);
       try {
-        // 1. Load backend auth config
+        // 1. Load backend auth config (fail-closed for dev login)
         fetchAuthConfig()
           .then((cfg) => {
-            if (active) setAuthConfig(cfg);
+            if (active) {
+              setAuthConfig({
+                google_enabled: Boolean(cfg.google_enabled),
+                dev_login_enabled: Boolean(import.meta.env.DEV && cfg.dev_login_enabled),
+              });
+            }
           })
           .catch(() => {
-            // keep safe defaults if backend is offline
+            // keep fail-closed defaults if backend is offline
           });
 
-        // 2. Check for OAuth redirect exchange code in URL (?oauth_code=...)
-        const params = new URLSearchParams(window.location.search);
-        const oauthCode = params.get("oauth_code");
-        if (oauthCode) {
-          params.delete("oauth_code");
-          const nextSearch = params.toString();
-          const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
-          window.history.replaceState(null, "", cleanUrl);
+        // 2. Check for OAuth redirect exchange code in URL fragment (#oauth_code=...)
+        const hashCode = consumeOAuthCodeFromHash();
+        if (hashCode && hashCode !== inflightOAuthCode) {
+          inflightOAuthCode = hashCode;
+          inflightOAuthExchange = exchangeOAuthCode(hashCode);
+        }
 
+        if (inflightOAuthExchange) {
+          const pendingExchange = inflightOAuthExchange;
           try {
-            const tokenRes = await exchangeOAuthCode(oauthCode);
-            if (active) setUser(tokenRes.user);
+            const tokenRes = await pendingExchange;
+            if (!active) return;
+            setUser(tokenRes.user);
             await claimGuestData().catch(() => {});
+            if (!active) return;
             invalidateLessonCache();
-            if (active) bumpSessionVersion();
+            bumpSessionVersion();
             return;
           } catch (err) {
-            if (active) {
-              setAuthError(err instanceof Error ? err.message : "Đăng nhập Google thất bại");
+            if (!active) return;
+            setAuthError(err instanceof Error ? err.message : "Đăng nhập Google thất bại");
+          } finally {
+            if (inflightOAuthExchange === pendingExchange) {
+              inflightOAuthExchange = null;
             }
           }
         }
 
-        // 3. Hydrate existing JWT session
-        if (getStoredAccessToken() || getStoredRefreshToken()) {
-          await refreshUser();
+        // 3. Silently hydrate session from HttpOnly refresh cookie
+        const refreshed = await refreshSession();
+        if (active && refreshed?.user) {
+          setUser(refreshed.user);
         }
       } finally {
         if (active) setLoading(false);
@@ -127,7 +164,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       active = false;
     };
-  }, [refreshUser, bumpSessionVersion]);
+  }, [bumpSessionVersion]);
 
   const loginWithGoogle = useCallback(() => {
     setAuthError(null);
@@ -149,6 +186,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginDev = useCallback(
     async (payload?: DevLoginPayload): Promise<UserOut> => {
+      if (!import.meta.env.DEV) {
+        throw new Error("Chức năng đăng nhập thử chỉ khả dụng trong môi trường phát triển.");
+      }
       setAuthError(null);
       const res = await devLogin(payload);
       setUser(res.user);

@@ -259,11 +259,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             Khu vực dành riêng cho Quản trị viên (Admin)
           </h1>
           <p className="text-sm text-slate-600">
-            Vui lòng đăng nhập bằng tài khoản Admin (
-            <span className="font-mono font-semibold text-indigo-700">
-              nguyensonmklc12356@gmail.com
-            </span>
-            ) để truy cập bảng điều khiển toàn quyền.
+            Vui lòng đăng nhập bằng tài khoản Quản trị viên được cấp quyền để truy cập bảng điều khiển.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <button

@@ -53,16 +53,31 @@ import {
   UserOut,
   UserUpdatePayload,
 } from "../types";
+import { safeMediaUrl } from "../utils/safeUrl";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 const LEGACY_CLIENT_SESSION_KEY = "sagedown_client_session";
 const LEGACY_ACCESS_TOKEN_KEY = "sagedown_access_token";
 const LEGACY_REFRESH_TOKEN_KEY = "sagedown_refresh_token";
+const OLD_ACCESS_TOKEN_KEY = "sagedawn_access_token";
+const OLD_REFRESH_TOKEN_KEY = "sagedawn_refresh_token";
 
 const CLIENT_SESSION_KEY = "sagedawn_client_session";
-const ACCESS_TOKEN_KEY = "sagedawn_access_token";
-const REFRESH_TOKEN_KEY = "sagedawn_refresh_token";
+const CSRF_COOKIE_NAME = "sd_csrf";
+
+function purgeLegacyTokenStorage(): void {
+  try {
+    localStorage.removeItem(OLD_ACCESS_TOKEN_KEY);
+    localStorage.removeItem(OLD_REFRESH_TOKEN_KEY);
+    localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+    localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+purgeLegacyTokenStorage();
 
 function readWithMigration(newKey: string, oldKey: string): string | null {
   try {
@@ -80,24 +95,43 @@ function readWithMigration(newKey: string, oldKey: string): string | null {
   }
 }
 
-export function resolveMediaUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  if (/^(https?:|data:|blob:)/i.test(url)) return url;
-  if (url.startsWith("/uploads/") || url.startsWith("/")) {
-    return `${API_BASE}${url}`;
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined" || !document.cookie) return null;
+  const prefix = `${name}=`;
+  const parts = document.cookie.split(";");
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      const raw = trimmed.slice(prefix.length);
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
   }
-  return url;
+  return null;
+}
+
+export function resolveMediaUrl(url: string | null | undefined): string {
+  return safeMediaUrl(url, { allowBlob: false, apiBase: API_BASE }) ?? "";
 }
 
 function generateUuid(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
+  if (typeof crypto !== "undefined") {
+    if (typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    if (typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
   }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
+  throw new Error("Web Crypto API unavailable for secure UUID generation");
 }
 
 export function getClientSessionId(): string {
@@ -113,34 +147,29 @@ export function getClientSessionId(): string {
   }
 }
 
+let inMemoryAccessToken: string | null = null;
+let inMemoryCsrfToken: string | null = null;
+
 export function getStoredAccessToken(): string | null {
-  return readWithMigration(ACCESS_TOKEN_KEY, LEGACY_ACCESS_TOKEN_KEY);
+  return inMemoryAccessToken;
 }
 
-export function getStoredRefreshToken(): string | null {
-  return readWithMigration(REFRESH_TOKEN_KEY, LEGACY_REFRESH_TOKEN_KEY);
+export function getCsrfToken(): string | null {
+  return readCookie(CSRF_COOKIE_NAME) || inMemoryCsrfToken;
 }
 
-export function setAuthTokens(accessToken: string, refreshToken: string): void {
-  try {
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-    localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
-    localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
-  } catch {
-    // ignore storage errors
+export function setAuthSession(accessToken: string, csrfToken?: string | null): void {
+  inMemoryAccessToken = accessToken;
+  if (csrfToken !== undefined) {
+    inMemoryCsrfToken = csrfToken ?? null;
   }
+  purgeLegacyTokenStorage();
 }
 
 export function clearAuthTokens(): void {
-  try {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
-    localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
-    localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
-  } catch {
-    // ignore storage errors
-  }
+  inMemoryAccessToken = null;
+  inMemoryCsrfToken = null;
+  purgeLegacyTokenStorage();
 }
 
 let inflightRefresh: Promise<AuthTokenResponse | null> | null = null;
@@ -150,28 +179,42 @@ export function setOnUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorizedHandler = handler;
 }
 
-async function performTokenRefresh(): Promise<AuthTokenResponse | null> {
-  const refreshToken = getStoredRefreshToken();
-  if (!refreshToken) return null;
+function isMutatingMethod(method?: string): boolean {
+  const m = (method || "GET").toUpperCase();
+  return m === "POST" || m === "PUT" || m === "PATCH" || m === "DELETE";
+}
 
+async function performTokenRefresh(): Promise<AuthTokenResponse | null> {
   if (!inflightRefresh) {
+    const hadSession = Boolean(inMemoryAccessToken);
     inflightRefresh = (async () => {
       try {
+        const headers = new Headers({
+          "Content-Type": "application/json",
+          "X-Client-Session": getClientSessionId(),
+          "X-Requested-With": "sagedawn",
+        });
+        const csrf = getCsrfToken();
+        if (csrf) {
+          headers.set("X-CSRF-Token", csrf);
+        }
         const res = await fetch(`${API_BASE}/api/auth/refresh`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Client-Session": getClientSessionId(),
-          },
-          body: JSON.stringify({ refresh_token: refreshToken }),
+          credentials: "include",
+          headers,
+          body: "{}",
         });
         if (!res.ok) {
-          clearAuthTokens();
-          onUnauthorizedHandler?.();
+          if (res.status === 401 || res.status === 403) {
+            clearAuthTokens();
+            if (hadSession) {
+              onUnauthorizedHandler?.();
+            }
+          }
           return null;
         }
         const data = (await res.json()) as AuthTokenResponse;
-        setAuthTokens(data.access_token, data.refresh_token);
+        setAuthSession(data.access_token, data.csrf_token);
         return data;
       } catch {
         return null;
@@ -183,16 +226,30 @@ async function performTokenRefresh(): Promise<AuthTokenResponse | null> {
   return inflightRefresh;
 }
 
+export async function refreshSession(): Promise<AuthTokenResponse | null> {
+  return performTokenRefresh();
+}
+
 async function apiFetch<T>(
   path: string,
   init?: RequestInit,
   options?: { skipAuthRefresh?: boolean }
 ): Promise<T> {
   const url = `${API_BASE}${path}`;
+  const method = init?.method;
   const buildHeaders = (tokenOverride?: string | null): Headers => {
     const headers = new Headers(init?.headers || {});
     if (!headers.has("X-Client-Session")) {
       headers.set("X-Client-Session", getClientSessionId());
+    }
+    if (!headers.has("X-Requested-With")) {
+      headers.set("X-Requested-With", "sagedawn");
+    }
+    if (isMutatingMethod(method) && !headers.has("X-CSRF-Token")) {
+      const csrf = getCsrfToken();
+      if (csrf) {
+        headers.set("X-CSRF-Token", csrf);
+      }
     }
     const token = tokenOverride !== undefined ? tokenOverride : getStoredAccessToken();
     if (token && !headers.has("Authorization")) {
@@ -201,22 +258,29 @@ async function apiFetch<T>(
     return headers;
   };
 
-  let res = await fetch(url, { ...init, headers: buildHeaders() });
+  let res = await fetch(url, {
+    ...init,
+    credentials: "include",
+    headers: buildHeaders(),
+  });
 
   if (
     res.status === 401 &&
     !options?.skipAuthRefresh &&
     !path.startsWith("/api/auth/refresh") &&
+    !path.startsWith("/api/auth/logout") &&
     !path.startsWith("/api/auth/dev-login") &&
     !path.startsWith("/api/auth/oauth-exchange") &&
-    getStoredRefreshToken()
+    !path.startsWith("/api/auth/google/token") &&
+    Boolean(getStoredAccessToken() || getCsrfToken())
   ) {
     const refreshed = await performTokenRefresh();
     if (refreshed?.access_token) {
-      const retryHeaders = new Headers(init?.headers || {});
-      retryHeaders.set("X-Client-Session", getClientSessionId());
-      retryHeaders.set("Authorization", `Bearer ${refreshed.access_token}`);
-      res = await fetch(url, { ...init, headers: retryHeaders });
+      res = await fetch(url, {
+        ...init,
+        credentials: "include",
+        headers: buildHeaders(refreshed.access_token),
+      });
     }
   }
 
@@ -228,7 +292,9 @@ async function apiFetch<T>(
     } catch {
       // ignore non-json error
     }
-    throw new Error(msg);
+    const error = new Error(msg) as Error & { status?: number };
+    error.status = res.status;
+    throw error;
   }
   return res.json() as Promise<T>;
 }
@@ -435,7 +501,7 @@ export async function exchangeOAuthCode(code: string): Promise<AuthTokenResponse
     },
     { skipAuthRefresh: true }
   );
-  setAuthTokens(res.access_token, res.refresh_token);
+  setAuthSession(res.access_token, res.csrf_token);
   return res;
 }
 
@@ -449,7 +515,7 @@ export async function loginWithGoogleIdToken(idToken: string): Promise<AuthToken
     },
     { skipAuthRefresh: true }
   );
-  setAuthTokens(res.access_token, res.refresh_token);
+  setAuthSession(res.access_token, res.csrf_token);
   return res;
 }
 
@@ -463,7 +529,7 @@ export async function devLogin(payload?: DevLoginPayload): Promise<AuthTokenResp
     },
     { skipAuthRefresh: true }
   );
-  setAuthTokens(res.access_token, res.refresh_token);
+  setAuthSession(res.access_token, res.csrf_token);
   return res;
 }
 
@@ -531,7 +597,15 @@ export async function fetchLeaderboard(params?: {
 
 export async function logoutAuth(): Promise<void> {
   try {
-    await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" }, { skipAuthRefresh: true });
+    await apiFetch<{ ok: boolean }>(
+      "/api/auth/logout",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      },
+      { skipAuthRefresh: true }
+    );
   } catch {
     // clear local tokens regardless
   } finally {

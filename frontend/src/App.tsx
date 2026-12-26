@@ -1393,7 +1393,9 @@ function AppShell() {
               onSelectLesson={(id, mode, difficulty, practiceTab) =>
                 void openLesson(id, mode, difficulty, practiceTab)
               }
-              onOpenAddModal={() => setShowAddModal(true)}
+              onOpenAddModal={() => {
+                if (user?.role === "admin") setShowAddModal(true);
+              }}
               onOpenAchievements={openAchievementsPage}
               onOpenSandbox={() => {
                 setSandboxInitSim(undefined);
@@ -1719,7 +1721,7 @@ function AppShell() {
         onGradeSync={(g) => setGrade(g)}
       />
 
-      {showAddModal && (
+      {showAddModal && user?.role === "admin" && (
         <Suspense fallback={null}>
           <AddLessonModal
             defaultSubject={selectedSubject}

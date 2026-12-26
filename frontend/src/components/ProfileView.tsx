@@ -24,6 +24,7 @@ import { resolveMediaUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { DashboardOut, LeaderboardEntryOut } from "../types";
+import { safeMediaUrl } from "../utils/safeUrl";
 
 interface ProfileViewProps {
   dashboard: DashboardOut | null;
@@ -70,9 +71,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [bio, setBio] = useState(user?.bio || "");
   const [grade, setGrade] = useState<10 | 11 | 12 | "">(user?.grade || "");
-  const [role, setRole] = useState<"student" | "teacher">(
-    user?.role === "teacher" ? "teacher" : "student"
-  );
   const [school, setSchool] = useState(user?.school || "");
   const [province, setProvince] = useState(user?.province || "");
 
@@ -104,10 +102,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setFullName(user.full_name || "");
     setBio(user.bio || "");
     setGrade(user.grade || "");
-    setRole(user.role === "teacher" ? "teacher" : "student");
     setSchool(user.school || "");
     setProvince(user.province || "");
   }, [user]);
+
+  const roleLabel =
+    user?.role === "admin"
+      ? "Quản trị viên"
+      : user?.role === "teacher"
+      ? "Giáo viên"
+      : "Học sinh";
 
   const streakDays = dashboard?.streak?.current_streak ?? 0;
   const overview = dashboard?.overview;
@@ -126,7 +130,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         full_name: fullName.trim() || user.full_name,
         bio: bio.trim() || null,
         grade: grade === "" ? null : grade,
-        role,
         school: school.trim() || null,
         province: province.trim() || null,
         onboarding_completed: true,
@@ -143,12 +146,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (!user || !pickerKind) return;
     const cleaned = targetUrl.trim();
     if (!cleaned) return;
+    const validatedUrl = safeMediaUrl(cleaned, { allowBlob: false });
+    if (!validatedUrl) {
+      setErrorMsg("Đường dẫn ảnh không hợp lệ. Chỉ chấp nhận http://, https:// hoặc đường dẫn nội bộ /.");
+      return;
+    }
     setSaving(true);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
       await updateProfile(
-        pickerKind === "avatar" ? { avatar_url: cleaned } : { banner_url: cleaned }
+        pickerKind === "avatar" ? { avatar_url: validatedUrl } : { banner_url: validatedUrl }
       );
       setStatusMsg(
         pickerKind === "avatar" ? "Đã cập nhật Avatar mới!" : "Đã cập nhật Ảnh bìa mới!"
@@ -282,7 +290,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {user && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold">
                       <Shield className="w-3 h-3" />
-                      {user.role === "teacher" ? "Giáo viên" : "Học sinh"}
+                      {roleLabel}
                     </span>
                   )}
                 </div>
@@ -431,17 +439,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </select>
                 </label>
 
-                <label className="block space-y-1.5">
+                <div className="block space-y-1.5">
                   <span className="text-xs font-bold text-slate-700">Vai trò</span>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as "student" | "teacher")}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs font-bold"
-                  >
-                    <option value="student">Học sinh</option>
-                    <option value="teacher">Giáo viên</option>
-                  </select>
-                </label>
+                  <div className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-indigo-700">
+                    {roleLabel}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Vai trò giáo viên được cấp bởi quản trị viên.
+                  </p>
+                </div>
               </div>
             </div>
 

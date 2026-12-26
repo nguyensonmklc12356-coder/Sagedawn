@@ -83,9 +83,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       : 12;
 
   const [selectedGrade, setSelectedGrade] = useState<10 | 11 | 12>(resolvedDefaultGrade);
-  const [role, setRole] = useState<"student" | "teacher">(
-    user?.role === "teacher" ? "teacher" : "student"
-  );
   const [school, setSchool] = useState(user?.school || "");
   const [province, setProvince] = useState(user?.province || "");
   const [busy, setBusy] = useState(false);
@@ -100,13 +97,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         ? defaultGrade
         : 12
     );
-    setRole(user?.role === "teacher" ? "teacher" : "student");
     setSchool(user?.school || "");
     setProvince(user?.province || "");
     setErr(null);
   }, [isOpen, user, defaultGrade]);
 
   if (!isOpen || !user) return null;
+
+  const roleLabel =
+    user.role === "admin"
+      ? "Quản trị viên"
+      : user.role === "teacher"
+      ? "Giáo viên"
+      : "Học sinh";
 
   const handleComplete = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +118,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     try {
       const updated = await updateProfile({
         grade: selectedGrade,
-        role,
         school: school.trim() || null,
         province: province.trim() || null,
         onboarding_completed: true,
@@ -202,27 +204,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
               Vai trò
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(
-                [
-                  { id: "student", label: "Học sinh" },
-                  { id: "teacher", label: "Giáo viên" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setRole(item.id)}
-                  className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
-                    role === item.id
-                      ? "bg-indigo-50 text-indigo-700 border-indigo-400"
-                      : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-indigo-700">{roleLabel}</span>
+              <span className="text-[11px] text-slate-500">
+                Vai trò giáo viên được cấp bởi quản trị viên.
+              </span>
             </div>
           </div>
 

@@ -981,32 +981,42 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
             )}
 
             {/* Attachment Link */}
-            {selectedDetail.attachment_url && (
-              <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 space-y-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="text-xs font-bold text-sky-900 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-sky-600" />
-                    Tệp đính kèm gốc: {selectedDetail.attachment_name || "Tệp nguồn"}
+            {selectedDetail.attachment_url && (() => {
+              const safeAttachmentUrl = resolveMediaUrl(selectedDetail.attachment_url);
+              if (!safeAttachmentUrl) {
+                return (
+                  <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800">
+                    Đường dẫn tệp đính kèm không hợp lệ hoặc không an toàn.
                   </div>
-                  <a
-                    href={resolveMediaUrl(selectedDetail.attachment_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 text-xs font-bold"
-                  >
-                    Mở tệp gốc
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                );
+              }
+              return (
+                <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-sky-600" />
+                      Tệp đính kèm gốc: {selectedDetail.attachment_name || "Tệp nguồn"}
+                    </div>
+                    <a
+                      href={safeAttachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 text-xs font-bold"
+                    >
+                      Mở tệp gốc
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                  {selectedDetail.attachment_mime?.startsWith("image/") && (
+                    <img
+                      src={safeAttachmentUrl}
+                      alt={selectedDetail.attachment_name || "Ảnh đính kèm"}
+                      className="max-h-64 rounded-xl border border-sky-200 object-contain bg-white mx-auto"
+                    />
+                  )}
                 </div>
-                {selectedDetail.attachment_mime?.startsWith("image/") && (
-                  <img
-                    src={resolveMediaUrl(selectedDetail.attachment_url)}
-                    alt={selectedDetail.attachment_name || "Ảnh đính kèm"}
-                    className="max-h-64 rounded-xl border border-sky-200 object-contain bg-white mx-auto"
-                  />
-                )}
-              </div>
-            )}
+              );
+            })()}
 
             {/* Exam Preview */}
             {selectedDetail.exam_preview && (

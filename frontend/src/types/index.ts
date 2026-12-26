@@ -246,10 +246,10 @@ export interface UserOut {
 
 export interface AuthTokenResponse {
   access_token: string;
-  refresh_token: string;
   token_type: "bearer";
   expires_in: number;
   user: UserOut;
+  csrf_token?: string | null;
 }
 
 export interface AuthConfigOut {
@@ -269,7 +269,6 @@ export interface UserUpdatePayload {
   grade?: 10 | 11 | 12 | null;
   school?: string | null;
   province?: string | null;
-  role?: "student" | "teacher";
   avatar_url?: string | null;
   banner_url?: string | null;
   bio?: string | null;

@@ -81,9 +81,7 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
   const handleClearLocalDrafts = () => {
     try {
       const keepKeys = new Set([
-        "sagedawn_access_token",
-        "sagedawn_refresh_token",
-        "sagedawn_client_session_id",
+        "sagedawn_client_session",
         "sagedawn_pref_lang",
         "sagedawn_pref_country",
       ]);
@@ -98,6 +96,8 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
       flashMsg("Không thể xóa bộ nhớ tạm");
     }
   };
+
+  const avatarSrc = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
 
   return (
     <div
@@ -154,7 +154,9 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
           {user && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">
               <ShieldCheck className="w-3.5 h-3.5" />
-              {t("Đã xác thực Google", "Google Verified")}
+              {user.auth_provider === "google"
+                ? t("Đã xác thực Google", "Google Verified")
+                : t("Tài khoản cục bộ", "Local Account")}
             </span>
           )}
         </div>
@@ -163,9 +165,9 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 p-4">
               <div className="flex items-center gap-3.5 min-w-0">
-                {user.avatar_url ? (
+                {avatarSrc ? (
                   <img
-                    src={resolveMediaUrl(user.avatar_url)}
+                    src={avatarSrc}
                     alt={user.full_name}
                     className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0"
                   />
@@ -183,7 +185,11 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
                     {user.email}
                   </div>
                   <div className="text-[11px] text-indigo-700 font-semibold">
-                    {user.role === "teacher" ? "Giáo viên" : "Học sinh"}
+                    {user.role === "admin"
+                      ? "Quản trị viên"
+                      : user.role === "teacher"
+                      ? "Giáo viên"
+                      : "Học sinh"}
                     {user.grade ? ` · Lớp ${user.grade}` : ""}
                     {user.school ? ` · ${user.school}` : ""}
                   </div>
