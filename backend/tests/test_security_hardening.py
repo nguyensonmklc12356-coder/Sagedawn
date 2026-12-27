@@ -953,6 +953,325 @@ def test_v4_cookie_flags_dev_and_production(client: TestClient, monkeypatch):
         assert "samesite=lax" in hdr
 
 
+@pytest.mark.parametrize(
+    ("app_env", "cookie_secure", "should_pass", "expected_secure"),
+    [
+        # Required matrix
+        ("production", "true", True, True),
+        ("production", "false", False, None),
+        ("production", None, True, True),
+        ("staging", "true", True, True),
+        ("staging", "false", False, None),
+        ("prod", "false", False, None),
+        ("development", "false", True, False),
+        ("test", "false", True, False),
+        ("local", "false", True, False),
+        # Normalization & fail-closed edge cases
+        ("Production", " False ", False, None),
+        (" prod ", "0", False, None),
+        ("staging", "no", False, None),
+        ("production", "off", False, None),
+        ("production", "maybe", False, None),
+        ("production", "2", False, None),
+        ("production", "", True, True),
+        ("production", "   ", True, True),
+        ("production", "1", True, True),
+        ("production", "yes", True, True),
+        ("production", "on", True, True),
+        ("production", " true ", True, True),
+        ("STAGING", "TRUE", True, True),
+        ("staging", None, True, True),
+        ("prod", None, True, True),
+        ("development", None, True, False),
+    ],
+)
+def test_cookie_secure_invariant_env_matrix(
+    monkeypatch,
+    app_env: str,
+    cookie_secure: str | None,
+    should_pass: bool,
+    expected_secure: bool | None,
+):
+    monkeypatch.setenv("APP_ENV", app_env)
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
+    monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
+    monkeypatch.setenv("COOKIE_SAMESITE", "lax")
+    if cookie_secure is None:
+        monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    else:
+        monkeypatch.setenv("COOKIE_SECURE", cookie_secure)
+
+    norm_env = app_env.strip().lower()
+    if should_pass:
+        auth_service.validate_production_security()
+        assert auth_service.get_cookie_secure() is expected_secure
+    else:
+        expected_msg = "COOKIE_SECURE must be true in production-like environments."
+        with pytest.raises(RuntimeError, match=expected_msg) as val_exc:
+            auth_service.validate_production_security()
+        assert "COOKIE_SECURE=true" in str(val_exc.value)
+        assert f"APP_ENV={norm_env}" in str(val_exc.value)
+
+        with pytest.raises(RuntimeError, match=expected_msg) as get_exc:
+            auth_service.get_cookie_secure()
+        assert "COOKIE_SECURE=true" in str(get_exc.value)
+        assert f"APP_ENV={norm_env}" in str(get_exc.value)
+
+
+@pytest.mark.parametrize(
+    ("app_env", "environment_fallback", "cookie_samesite", "cookie_secure", "should_pass", "expected_secure"),
+    [
+        (None, "production", "lax", "false", False, None),
+        ("", "staging", "lax", "false", False, None),
+        (None, "prod", "lax", "false", False, None),
+        (None, None, "lax", "false", True, False),
+        (None, None, "none", None, True, True),
+    ],
+)
+def test_cookie_secure_invariant_environment_fallback(
+    monkeypatch,
+    app_env: str | None,
+    environment_fallback: str | None,
+    cookie_samesite: str,
+    cookie_secure: str | None,
+    should_pass: bool,
+    expected_secure: bool | None,
+):
+    if app_env is None:
+        monkeypatch.delenv("APP_ENV", raising=False)
+    else:
+        monkeypatch.setenv("APP_ENV", app_env)
+    if environment_fallback is None:
+        monkeypatch.delenv("ENVIRONMENT", raising=False)
+    else:
+        monkeypatch.setenv("ENVIRONMENT", environment_fallback)
+    monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
+    monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
+    monkeypatch.setenv("COOKIE_SAMESITE", cookie_samesite)
+    if cookie_secure is None:
+        monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    else:
+        monkeypatch.setenv("COOKIE_SECURE", cookie_secure)
+
+    if should_pass:
+        auth_service.validate_production_security()
+        assert auth_service.get_cookie_secure() is expected_secure
+    else:
+        expected_msg = "COOKIE_SECURE must be true in production-like environments."
+        with pytest.raises(RuntimeError, match=expected_msg):
+            auth_service.validate_production_security()
+        with pytest.raises(RuntimeError, match=expected_msg):
+            auth_service.get_cookie_secure()
+
+
+def test_cookie_secure_invariant_samesite_combinations_and_direct_helpers(monkeypatch):
+    from fastapi import Response
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
+    monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+
+    # Every SameSite value (including invalid fallback to lax) must reject Secure=false in production
+    for samesite in ("lax", "strict", "none", "invalid"):
+        monkeypatch.setenv("COOKIE_SAMESITE", samesite)
+        with pytest.raises(RuntimeError, match="COOKIE_SECURE must be true in production-like environments.") as exc:
+            auth_service.validate_production_security()
+        if samesite == "none":
+            assert "COOKIE_SAMESITE=none" in str(exc.value)
+        with pytest.raises(RuntimeError, match="COOKIE_SECURE must be true in production-like environments.") as exc2:
+            auth_service.get_cookie_secure()
+        if samesite == "none":
+            assert "COOKIE_SAMESITE=none" in str(exc2.value)
+
+    # Direct cookie writer/deleter calls must fail closed instead of emitting insecure cookies
+    monkeypatch.setenv("COOKIE_SAMESITE", "lax")
+    for fn in (
+        lambda r: auth_service.set_auth_cookies(r, "opaque-rt", "opaque-csrf"),
+        lambda r: auth_service.clear_auth_cookies(r),
+        lambda r: auth_service.set_oauth_state_cookie(r, "opaque-nonce"),
+        lambda r: auth_service.clear_oauth_state_cookie(r),
+    ):
+        with pytest.raises(RuntimeError, match="COOKIE_SECURE must be true in production-like environments."):
+            fn(Response())
+
+    # SameSite=None + Secure=true continues to work; OAuth state cookie keeps samesite=lax + secure
+    monkeypatch.setenv("COOKIE_SAMESITE", "none")
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    auth_service.validate_production_security()
+    assert auth_service.get_cookie_secure() is True
+
+    auth_resp = Response()
+    auth_service.set_auth_cookies(auth_resp, "opaque-rt", "opaque-csrf")
+    auth_cookies = [v.decode("latin-1").lower() for k, v in auth_resp.raw_headers if k.lower() == b"set-cookie"]
+    assert len(auth_cookies) == 2
+    for hdr in auth_cookies:
+        assert "; secure" in hdr
+        assert "samesite=none" in hdr
+
+    state_resp = Response()
+    auth_service.set_oauth_state_cookie(state_resp, "opaque-nonce")
+    state_cookies = [v.decode("latin-1").lower() for k, v in state_resp.raw_headers if k.lower() == b"set-cookie"]
+    assert len(state_cookies) == 1
+    assert "; secure" in state_cookies[0]
+    assert "samesite=lax" in state_cookies[0]
+    assert "httponly" in state_cookies[0]
+
+
+@pytest.mark.parametrize(
+    ("app_env", "samesite", "cookie_secure", "should_boot"),
+    [
+        ("production", "lax", "false", False),
+        ("staging", "lax", "false", False),
+        ("prod", "strict", "false", False),
+        ("production", "none", "false", False),
+        ("production", "invalid", "false", False),
+        ("production", "lax", "true", True),
+        ("production", "lax", None, True),
+    ],
+)
+def test_cookie_secure_app_startup_subprocess(
+    tmp_path,
+    backend_dir,
+    app_env: str,
+    samesite: str,
+    cookie_secure: str | None,
+    should_boot: bool,
+):
+    import os
+    import subprocess
+    import sys
+
+    db_file = tmp_path / f"startup_{app_env}_{samesite}_{cookie_secure or 'unset'}.db"
+    env = {
+        **os.environ,
+        "APP_ENV": app_env,
+        "COOKIE_SAMESITE": samesite,
+        "DATABASE_URL": f"sqlite:///{db_file.as_posix()}",
+        "JWT_SECRET_KEY": "s" * 40,
+        "FRONTEND_URL": "https://sagedawn-edu.vercel.app",
+        "AUTO_CREATE_TABLES": "true",
+        "PYTHONPATH": str(backend_dir),
+    }
+    env.pop("ENVIRONMENT", None)
+    if cookie_secure is None:
+        env.pop("COOKIE_SECURE", None)
+    else:
+        env["COOKIE_SECURE"] = cookie_secure
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from fastapi.testclient import TestClient; from app.main import app\n"
+            "with TestClient(app) as c:\n"
+            "    r = c.get('/api/health')\n"
+            "    assert r.status_code == 200",
+        ],
+        cwd=str(backend_dir),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if should_boot:
+        assert proc.returncode == 0, f"Expected clean startup, got stderr:\n{proc.stderr}"
+    else:
+        assert proc.returncode != 0
+        assert "COOKIE_SECURE must be true in production-like environments." in proc.stderr
+        assert "COOKIE_SECURE=true" in proc.stderr
+        assert "JWT_SECRET_KEY" not in proc.stderr
+        if samesite == "none":
+            assert "COOKIE_SAMESITE=none" in proc.stderr
+
+
+@pytest.mark.parametrize("cookie_secure", ["true", None])
+def test_production_http_response_cookies_include_secure_flag(
+    client: TestClient,
+    db_session,
+    monkeypatch,
+    cookie_secure: str | None,
+):
+    from fastapi import Response
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
+    monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
+    monkeypatch.setenv("COOKIE_SAMESITE", "lax")
+    if cookie_secure is None:
+        monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    else:
+        monkeypatch.setenv("COOKIE_SECURE", cookie_secure)
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("GOOGLE_REDIRECT_URI", "https://sagedawn.onrender.com/api/auth/google/callback")
+
+    # 1. POST /api/auth/oauth-exchange sets sagedawn_refresh and sd_csrf with Secure
+    user, _ = _create_db_user(db_session, role="student")
+    code = auth_service.create_oauth_exchange_code(user)
+    ex_resp = client.post("/api/auth/oauth-exchange", json={"code": code})
+    assert ex_resp.status_code == 200
+    ex_cookies = ex_resp.headers.get_list("set-cookie")
+    refresh_hdr = next((h for h in ex_cookies if h.startswith(f"{auth_service.REFRESH_COOKIE_NAME}=")), "")
+    csrf_hdr = next((h for h in ex_cookies if h.startswith(f"{auth_service.CSRF_COOKIE_NAME}=")), "")
+    assert refresh_hdr and csrf_hdr
+    assert "; secure" in refresh_hdr.lower()
+    assert "httponly" in refresh_hdr.lower()
+    assert "path=/api/auth" in refresh_hdr.lower()
+    assert "samesite=lax" in refresh_hdr.lower()
+    assert "; secure" in csrf_hdr.lower()
+    assert "httponly" not in csrf_hdr.lower()
+    assert "path=/" in csrf_hdr.lower()
+    assert "samesite=lax" in csrf_hdr.lower()
+
+    # 2. GET /api/auth/google/login sets sagedawn_oauth_state with Secure, HttpOnly, SameSite=lax
+    login_resp = client.get(
+        "/api/auth/google/login",
+        headers={"X-Forwarded-Host": "sagedawn.onrender.com"},
+        follow_redirects=False,
+    )
+    assert login_resp.status_code == 302
+    state_cookies = login_resp.headers.get_list("set-cookie")
+    state_hdr = next((h for h in state_cookies if h.startswith(f"{auth_service.OAUTH_STATE_COOKIE_NAME}=")), "")
+    assert state_hdr
+    assert "; secure" in state_hdr.lower()
+    assert "httponly" in state_hdr.lower()
+    assert "path=/api/auth" in state_hdr.lower()
+    assert "samesite=lax" in state_hdr.lower()
+
+    # 3. POST /api/auth/logout clears both auth cookies with Secure
+    raw_rt = refresh_hdr.split(";", 1)[0].split("=", 1)[1]
+    raw_csrf = csrf_hdr.split(";", 1)[0].split("=", 1)[1]
+    client.cookies.clear()
+    logout_resp = client.post(
+        "/api/auth/logout",
+        headers={
+            "Cookie": f"{auth_service.REFRESH_COOKIE_NAME}={raw_rt}; {auth_service.CSRF_COOKIE_NAME}={raw_csrf}",
+            "X-CSRF-Token": raw_csrf,
+        },
+    )
+    assert logout_resp.status_code == 200
+    logout_cookies = logout_resp.headers.get_list("set-cookie")
+    cleared_rt = next((h for h in logout_cookies if h.startswith(f"{auth_service.REFRESH_COOKIE_NAME}=")), "")
+    cleared_csrf = next((h for h in logout_cookies if h.startswith(f"{auth_service.CSRF_COOKIE_NAME}=")), "")
+    assert cleared_rt and "; secure" in cleared_rt.lower()
+    assert cleared_csrf and "; secure" in cleared_csrf.lower()
+
+    # 4. clear_oauth_state_cookie emits Secure + SameSite=lax
+    clear_state_resp = Response()
+    auth_service.clear_oauth_state_cookie(clear_state_resp)
+    clear_state_cookies = [
+        v.decode("latin-1").lower() for k, v in clear_state_resp.raw_headers if k.lower() == b"set-cookie"
+    ]
+    assert len(clear_state_cookies) == 1
+    assert clear_state_cookies[0].startswith(f"{auth_service.OAUTH_STATE_COOKIE_NAME}=")
+    assert "; secure" in clear_state_cookies[0]
+    assert "samesite=lax" in clear_state_cookies[0]
+    client.cookies.clear()
+
+
 # ---------------------------------------------------------------------------
 # V11: Demoting an admin revokes active access JWT & refresh tokens + audits
 # ---------------------------------------------------------------------------
