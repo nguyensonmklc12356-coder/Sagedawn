@@ -403,6 +403,100 @@ def test_br04_run_seed_on_boot_truthiness_parity(
     assert "SEED_ON_STARTUP=false" in stub_log.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    ("flag_value", "helper_body", "expected_rc", "expected_stderr"),
+    [
+        (
+            None,
+            'echo "ImportError: cannot import name is_env_truthy" >&2; exit 1',
+            1,
+            "ImportError",
+        ),
+        (
+            "true",
+            'echo "ImportError: cannot import name is_env_truthy" >&2; exit 1',
+            1,
+            "ImportError",
+        ),
+        (
+            "true",
+            'echo "SyntaxError: simulated syntax error" >&2; exit 2',
+            2,
+            "SyntaxError",
+        ),
+        (
+            "true",
+            'echo "maybe"; exit 0',
+            1,
+            "Unexpected RUN_SEED_ON_BOOT evaluation output.",
+        ),
+    ],
+)
+def test_br04_entrypoint_fails_closed_on_boot_flag_helper_error(
+    tmp_path: Path,
+    backend_dir: Path,
+    flag_value: str | None,
+    helper_body: str,
+    expected_rc: int,
+    expected_stderr: str,
+):
+    db_file = tmp_path / "boot_helper_fail.db"
+    stub_dir = tmp_path / "stub_bin"
+    uvicorn_log = tmp_path / "uvicorn.log"
+    seed_log = tmp_path / "seed.log"
+    alembic_log = tmp_path / "alembic.log"
+    _install_uvicorn_stub(stub_dir, uvicorn_log)
+
+    alembic_stub = stub_dir / "alembic"
+    alembic_stub.write_text(
+        f'#!/usr/bin/env sh\necho "ALEMBIC_RAN $*" > "{alembic_log.as_posix()}"\nexit 0\n',
+        encoding="utf-8",
+    )
+    alembic_stub.chmod(0o755)
+
+    python_stub = stub_dir / "python"
+    python_stub.write_text(
+        "#!/usr/bin/env sh\n"
+        'case "$*" in\n'
+        "    *is_env_truthy*)\n"
+        f"        {helper_body}\n"
+        "        ;;\n"
+        '    *"-m app.seed"*)\n'
+        f'        echo "SEED_RAN" > "{seed_log.as_posix()}"\n'
+        "        exit 0\n"
+        "        ;;\n"
+        "esac\n"
+        f'exec "{sys.executable}" "$@"\n',
+        encoding="utf-8",
+    )
+    python_stub.chmod(0o755)
+
+    env = _base_env(
+        backend_dir,
+        db_file,
+        APP_ENV="production",
+        AUTO_CREATE_TABLES="false",
+        RUN_SEED_ON_BOOT=flag_value,
+        JWT_SECRET_KEY="w" * 40,
+        COOKIE_SECURE="true",
+        FRONTEND_URL="https://sagedawn-edu.vercel.app",
+        CORS_ORIGINS="https://sagedawn-edu.vercel.app",
+        PATH=f"{stub_dir}:{backend_dir / '.venv/bin'}:{os.environ['PATH']}",
+    )
+    proc = subprocess.run(
+        ["sh", str(backend_dir / "entrypoint.sh")],
+        cwd=str(backend_dir),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == expected_rc
+    assert expected_stderr in proc.stderr
+    assert alembic_log.exists(), "Expected validate_production_security and alembic to run before boot flag check"
+    assert not seed_log.exists(), "python -m app.seed must not run when RUN_SEED_ON_BOOT evaluation fails"
+    assert not uvicorn_log.exists(), "uvicorn must not start when RUN_SEED_ON_BOOT evaluation fails"
+
+
 # ---------------------------------------------------------------------------
 # BR-03: seed.py __main__ respects AUTO_CREATE_TABLES=false
 # ---------------------------------------------------------------------------
@@ -579,7 +673,7 @@ def test_br07_cors_origins_partial_wildcard_and_credential_warnings(monkeypatch,
     monkeypatch.setenv("CORS_ORIGINS", "https://sagedawn-edu.vercel.app,ftp://CANARY_DROP/x,not-a-url")
     auth_service.validate_production_security()
     msg_drop = "\n".join(r.message for r in caplog.records)
-    assert "2 invalid entries" in msg_drop
+    assert "2 invalid entries that were dropped" in msg_drop
     assert "CANARY_DROP" not in msg_drop
     assert "not-a-url" not in msg_drop
 
@@ -605,7 +699,7 @@ def test_br07_cors_origins_partial_wildcard_and_credential_warnings(monkeypatch,
     monkeypatch.setenv("CORS_ORIGINS", "not-a-url,https://*,https://user:CANARY_COMBO@good.com")
     auth_service.validate_production_security()
     msg_combo = "\n".join(r.message for r in caplog.records)
-    assert "1 invalid entry" in msg_combo
+    assert "1 invalid entry that was dropped" in msg_combo
     assert "1 wildcard-host entry" in msg_combo
     assert "1 entry with embedded credentials" in msg_combo
     assert "CANARY_COMBO" not in msg_combo
@@ -1032,6 +1126,115 @@ def test_br11_seed_super_admins_integrity_error_filtering(
             if should_raise:
                 with pytest.raises(IntegrityError, match=error_msg):
                     _seed_super_admins(s)
+                assert injected is True
+                assert s.query(User).filter(User.email == admin_email).count() == 0
+            else:
+                _seed_super_admins(s)
+                assert injected is True
+    finally:
+        eng.dispose()
+
+
+@pytest.mark.parametrize(
+    ("admin_email", "statement", "orig_msg", "should_raise"),
+    [
+        (
+            "unique@users.email",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            "NOT NULL constraint failed: users.email",
+            True,
+        ),
+        (
+            "unique@users.email",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            "CHECK constraint failed: users.email",
+            True,
+        ),
+        (
+            "unique@users.email",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            "NOT NULL constraint failed: users.full_name",
+            True,
+        ),
+        (
+            "duplicate@example.com",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            "NOT NULL constraint failed: users.email",
+            True,
+        ),
+        (
+            "duplicate@example.com",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            "CHECK constraint failed: users.email",
+            True,
+        ),
+        (
+            "duplicate@example.com",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            "NOT NULL constraint failed: users.full_name",
+            True,
+        ),
+        (
+            "race-check@sagedawn.local",
+            "INSERT INTO users (id, email) -- unique users.email",
+            None,
+            True,
+        ),
+        (
+            "race-check@sagedawn.local",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            "NOT NULL constraint failed: users.email; see duplicate row",
+            True,
+        ),
+        (
+            "race-check@sagedawn.local",
+            "INSERT INTO users (id, email, full_name) VALUES (?, ?, ?)",
+            'duplicate key value violates unique constraint "ix_users_email"',
+            False,
+        ),
+    ],
+)
+def test_br11_seed_super_admins_integrity_error_ignores_params_stmt_and_bare_duplicate(
+    tmp_path: Path,
+    monkeypatch,
+    admin_email: str,
+    statement: str,
+    orig_msg: str | None,
+    should_raise: bool,
+):
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models import User
+    from app.seed import _seed_super_admins
+
+    deterministic_id = f"usr-admin-{hashlib.sha256(admin_email.encode('utf-8')).hexdigest()[:12]}"
+    display_name = admin_email.split("@")[0]
+    params = (deterministic_id, admin_email, display_name)
+    monkeypatch.setenv("ADMIN_EMAILS", admin_email)
+    db_file = tmp_path / "br11_integrity_pollution.db"
+    eng, Sess = _create_empty_sqlite_session(db_file)
+    try:
+        with Sess() as s:
+            real_flush = s.flush
+            injected = False
+
+            def nested_only_flush(*args, **kwargs):
+                nonlocal injected
+                if not injected and s.in_nested_transaction():
+                    injected = True
+                    orig = Exception(orig_msg) if orig_msg is not None else None
+                    raise IntegrityError(statement, params, orig)
+                return real_flush(*args, **kwargs)
+
+            monkeypatch.setattr(s, "flush", nested_only_flush)
+            if should_raise:
+                with pytest.raises(IntegrityError) as exc_info:
+                    _seed_super_admins(s)
+                if orig_msg is None:
+                    assert exc_info.value.orig is None
+                    assert "unique users.email" in str(exc_info.value)
+                else:
+                    assert orig_msg in str(exc_info.value.orig)
                 assert injected is True
                 assert s.query(User).filter(User.email == admin_email).count() == 0
             else:

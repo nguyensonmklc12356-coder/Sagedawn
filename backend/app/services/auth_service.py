@@ -181,9 +181,10 @@ def validate_production_security() -> None:
                     credentialed_count += 1
             if dropped_count:
                 logger.warning(
-                    "CORS_ORIGINS contained %d invalid entr%s that were dropped in APP_ENV=%s; check origin format.",
+                    "CORS_ORIGINS contained %d invalid entr%s that %s dropped in APP_ENV=%s; check origin format.",
                     dropped_count,
                     "y" if dropped_count == 1 else "ies",
+                    "was" if dropped_count == 1 else "were",
                     env,
                 )
             if wildcard_host_count:

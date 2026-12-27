@@ -521,8 +521,8 @@ def _seed_super_admins(db: Session, commit: bool = True) -> None:
                 raise RuntimeError(
                     f"Super-admin bootstrap ID collision for {deterministic_id}: existing row has a different email."
                 ) from exc
-            err_msg = str(exc).lower()
-            is_unique_violation = "unique" in err_msg or "duplicate" in err_msg
+            err_msg = str(exc.orig).lower() if exc.orig is not None else ""
+            is_unique_violation = "unique" in err_msg or "duplicate key" in err_msg
             if is_unique_violation and (
                 "users.email" in err_msg
                 or "users.id" in err_msg
