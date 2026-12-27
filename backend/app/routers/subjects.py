@@ -1,5 +1,6 @@
-from typing import List, Optional, Set
+from typing import Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import case, func, literal
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import Lesson, Subject, User, UserLessonProgress
@@ -9,33 +10,33 @@ from ..services.auth_service import get_client_session_id, get_optional_user
 router = APIRouter(prefix="/api/subjects", tags=["subjects"])
 
 
-def _completed_lesson_ids(
+def _completed_subquery(
     db: Session,
     user: Optional[User],
     client_session_id: Optional[str],
-) -> Set[str]:
+):
     if user is not None:
-        rows = (
+        return (
             db.query(UserLessonProgress.lesson_id)
             .filter(
                 UserLessonProgress.user_id == user.id,
                 UserLessonProgress.is_completed.is_(True),
             )
-            .all()
+            .distinct()
+            .subquery()
         )
-        return {row[0] for row in rows}
     if client_session_id is not None:
-        rows = (
+        return (
             db.query(UserLessonProgress.lesson_id)
             .filter(
                 UserLessonProgress.user_id.is_(None),
                 UserLessonProgress.client_session_id == client_session_id,
                 UserLessonProgress.is_completed.is_(True),
             )
-            .all()
+            .distinct()
+            .subquery()
         )
-        return {row[0] for row in rows}
-    return set()
+    return None
 
 
 @router.get("", response_model=List[SubjectSummary])
@@ -47,20 +48,40 @@ def list_subjects(
     db: Session = Depends(get_db),
 ):
     subjects = db.query(Subject).order_by(Subject.sort_order.asc()).all()
-    completed_ids = _completed_lesson_ids(db, user, client_session_id)
+    completed_subq = _completed_subquery(db, user, client_session_id)
+
+    lab_expr = func.coalesce(func.sum(case((Lesson.has_lab.is_(True), 1), else_=0)), 0)
+    if completed_subq is not None:
+        stats_q = (
+            db.query(
+                Lesson.subject_id,
+                func.count(Lesson.id),
+                lab_expr,
+                func.count(completed_subq.c.lesson_id),
+            )
+            .outerjoin(completed_subq, Lesson.id == completed_subq.c.lesson_id)
+        )
+    else:
+        stats_q = db.query(
+            Lesson.subject_id,
+            func.count(Lesson.id),
+            lab_expr,
+            literal(0),
+        )
+
+    if grade is not None:
+        stats_q = stats_q.filter(Lesson.grade == grade)
+    if book and book != "ALL":
+        stats_q = stats_q.filter((Lesson.book_series == book) | (Lesson.book_series == "ALL"))
+
+    stats_by_subject: Dict[str, Tuple[int, int, int]] = {
+        subject_id: (int(total or 0), int(labs or 0), int(completed or 0))
+        for subject_id, total, labs, completed in stats_q.group_by(Lesson.subject_id).all()
+    }
+
     results: List[SubjectSummary] = []
-
     for sub in subjects:
-        q = db.query(Lesson).filter(Lesson.subject_id == sub.id)
-        if grade is not None:
-            q = q.filter(Lesson.grade == grade)
-        if book and book != "ALL":
-            q = q.filter((Lesson.book_series == book) | (Lesson.book_series == "ALL"))
-
-        lessons = q.all()
-        total = len(lessons)
-        labs = sum(1 for l in lessons if l.has_lab)
-        completed = sum(1 for l in lessons if l.id in completed_ids)
+        total, labs, completed = stats_by_subject.get(sub.id, (0, 0, 0))
         pct = round((completed / total) * 100) if total > 0 else 0
 
         results.append(

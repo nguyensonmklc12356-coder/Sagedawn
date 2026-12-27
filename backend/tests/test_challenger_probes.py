@@ -349,18 +349,30 @@ def test_jwt_expired_and_tampered_tokens_rejected_401(client: TestClient):
         == 401
     )
 
-    # Expired refresh token -> 401 on /refresh
+    # Expired refresh JWT or invalid opaque cookie -> 401 on /refresh
+    client.cookies.clear()
     expired_refresh = jwt.encode(
         {
             "sub": user_id,
             "type": "refresh",
+            "iss": "sagedawn-api",
+            "aud": "sagedawn-web",
             "iat": int(time.time()) - 3600,
             "exp": int(time.time()) - 10,
         },
         secret,
         algorithm=alg,
     )
-    assert client.post("/api/auth/refresh", json={"refresh_token": expired_refresh}).status_code == 401
+    client.cookies.clear()
+    client.cookies.set("sagedawn_refresh", expired_refresh)
+    client.cookies.set("sd_csrf", "c1")
+    assert (
+        client.post(
+            "/api/auth/refresh",
+            headers={"X-CSRF-Token": "c1"},
+        ).status_code
+        == 401
+    )
 
     # Tampered signature on valid access token -> 401
     parts = login_data["access_token"].split(".")
@@ -369,14 +381,17 @@ def test_jwt_expired_and_tampered_tokens_rejected_401(client: TestClient):
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {tampered_access}"}).status_code == 401
 
     # Wrong token type cross-check
+    client.cookies.clear()
+    client.cookies.set("sagedawn_refresh", login_data["access_token"])
+    client.cookies.set("sd_csrf", "c2")
     assert (
-        client.get(
-            "/api/auth/me",
-            headers={"Authorization": f"Bearer {login_data['refresh_token']}"},
+        client.post(
+            "/api/auth/refresh",
+            headers={"X-CSRF-Token": "c2"},
         ).status_code
         == 401
     )
-    assert client.post("/api/auth/refresh", json={"refresh_token": login_data["access_token"]}).status_code == 401
+    client.cookies.clear()
     assert client.post("/api/auth/oauth-exchange", json={"code": login_data["access_token"]}).status_code == 401
 
 
@@ -422,7 +437,7 @@ def test_oauth_callback_and_exchange_malformed_or_expired(client: TestClient, mo
 
     # Expired state -> 401
     expired_state = jwt.encode(
-        {"type": "oauth_state", "nonce": "n1", "iat": int(time.time()) - 600, "exp": int(time.time()) - 10},
+        {"type": "oauth_state", "nonce": "n1", "iss": "sagedawn-api", "aud": "sagedawn-web", "iat": int(time.time()) - 600, "exp": int(time.time()) - 10},
         secret,
         algorithm=alg,
     )
@@ -436,21 +451,29 @@ def test_oauth_callback_and_exchange_malformed_or_expired(client: TestClient, mo
 
     # Expired oauth_exchange code -> 401
     expired_exchange = jwt.encode(
-        {"sub": "usr-fake", "type": "oauth_exchange", "iat": int(time.time()) - 300, "exp": int(time.time()) - 10},
+        {"sub": "usr-fake", "type": "oauth_exchange", "iss": "sagedawn-api", "aud": "sagedawn-web", "iat": int(time.time()) - 300, "exp": int(time.time()) - 10},
         secret,
         algorithm=alg,
     )
     assert client.post("/api/auth/oauth-exchange", json={"code": expired_exchange}).status_code == 401
 
-    # Valid state + configured Google creds + rejected Google token -> 401
+    # Valid state + missing state cookie -> 401 (Login CSRF protection)
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-client-secret")
     valid_state = jwt.encode(
-        {"type": "oauth_state", "nonce": "n2", "iat": int(time.time()), "exp": int(time.time()) + 300},
+        {"type": "oauth_state", "nonce": "n2-cookie-check", "iss": "sagedawn-api", "aud": "sagedawn-web", "iat": int(time.time()), "exp": int(time.time()) + 300},
         secret,
         algorithm=alg,
     )
+    assert (
+        client.get(
+            "/api/auth/google/callback",
+            params={"code": "invalid-google-code", "state": valid_state},
+        ).status_code
+        == 401
+    )
 
+    # Valid state + matching state cookie + configured Google creds + rejected Google token -> 401
     class _FakeResp:
         status_code = 400
         def json(self):
@@ -458,11 +481,14 @@ def test_oauth_callback_and_exchange_malformed_or_expired(client: TestClient, mo
 
     with patch("app.services.auth_service.httpx.Client") as mock_http:
         mock_http.return_value.__enter__.return_value.post.return_value = _FakeResp()
+        client.cookies.clear()
+        client.cookies.set("sagedawn_oauth_state", "n2-cookie-check")
         cb_resp = client.get(
             "/api/auth/google/callback",
             params={"code": "invalid-google-code", "state": valid_state},
         )
         assert cb_resp.status_code == 401
+        client.cookies.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -538,7 +564,7 @@ def test_cross_user_and_cross_guest_isolation_and_claim_safety(client: TestClien
     user_b = dev_login_user(client, email=f"iso-b-{uuid.uuid4().hex[:8]}@sagedawn.local")
     headers_b = {"Authorization": f"Bearer {user_b['access_token']}"}
 
-    shared_browser_cid = f"shared-cid-{uuid.uuid4()}"
+    shared_browser_cid = str(uuid.uuid4())
 
     # 1. User A creates attempt (even with shared client session header) -> User B cannot GET/PATCH/submit or claim
     att_a = client.post(
@@ -575,8 +601,8 @@ def test_cross_user_and_cross_guest_isolation_and_claim_safety(client: TestClien
     assert client.get(f"/api/exam-attempts/{att_a}", headers=headers_a).status_code == 200
 
     # 2. Guest A creates attempt with X-Client-Session -> Guest B with different X-Client-Session gets 403
-    cid_a = f"guest-a-{uuid.uuid4()}"
-    cid_b = f"guest-b-{uuid.uuid4()}"
+    cid_a = str(uuid.uuid4())
+    cid_b = str(uuid.uuid4())
     guest_att = client.post(
         f"/api/exams/{exam_id}/attempts",
         headers={"X-Client-Session": cid_a},

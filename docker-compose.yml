@@ -35,12 +35,13 @@ services:
       FRONTEND_URL: http://localhost:5173
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-insecure-secret-change-in-production}
       JWT_ALGORITHM: HS256
-      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "15"
       REFRESH_TOKEN_EXPIRE_DAYS: "7"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8000/api/auth/google/callback}
-      DEV_AUTH_ENABLED: ${DEV_AUTH_ENABLED:-true}
+      DEV_AUTH_ENABLED: ${DEV_AUTH_ENABLED:-false}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes:
       - sagedawn_uploads:/app/uploads

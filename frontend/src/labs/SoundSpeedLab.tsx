@@ -117,8 +117,11 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
     if (!audioOn) {
       try {
         const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ctx = audioCtxRef.current || new AudioCtx();
-        if (ctx.state === "suspended") void ctx.resume();
+        const ctx =
+          audioCtxRef.current && audioCtxRef.current.state !== "closed"
+            ? audioCtxRef.current
+            : new AudioCtx();
+        if (ctx.state === "suspended") void ctx.resume().catch(() => {});
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
@@ -161,10 +164,15 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
         oscRef.current?.stop();
         oscRef.current?.disconnect();
         gainRef.current?.disconnect();
-        void audioCtxRef.current?.close();
       } catch {
         // ignore cleanup error
       }
+      oscRef.current = null;
+      gainRef.current = null;
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        audioCtxRef.current.close().catch(() => {});
+      }
+      audioCtxRef.current = null;
     };
   }, []);
 

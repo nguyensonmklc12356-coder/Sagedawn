@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Eye, EyeOff, RotateCcw, Sparkles, Tag } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, RotateCcw, Sparkles, Tag } from "lucide-react";
 import { parseGeometryProblem } from "../api/client";
 import { MathText } from "../components/MathText";
 import { GeometryParseResponse } from "../types";
 import { MobileLabShell } from "./MobileLabShell";
 import { LegendItem, SimulationLegend } from "./SimulationLegend";
+import {
+  attachWebGLContextListeners,
+  clearSceneObjects,
+  disposeThreeScene,
+} from "./threeCleanup";
 
 interface Geometry3DLabProps {
   initialConfig: Record<string, unknown>;
@@ -66,9 +71,25 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
   const [faceOpacity, setFaceOpacity] = useState(0.22);
   const [showSteps, setShowSteps] = useState(true);
   const [labels2D, setLabels2D] = useState<ProjectedLabel[]>([]);
+  const [webglError, setWebglError] = useState<"unavailable" | "lost" | null>(null);
 
   const parseSeqRef = useRef(0);
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const faceOpacityRef = useRef(faceOpacity);
+  faceOpacityRef.current = faceOpacity;
+
+  const runtimeRef = useRef<{
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    renderer: THREE.WebGLRenderer;
+    controls: OrbitControls;
+    scheduleRender: (frames?: number) => void;
+    stopLoop: () => void;
+    setFrameCallback: (cb: (() => boolean) | null) => void;
+    setOnResize: (cb: (() => void) | null) => void;
+    setOnContextRestored: (cb: (() => void) | null) => void;
+  } | null>(null);
+
   const sceneCtxRef = useRef<{
     camera: THREE.PerspectiveCamera;
     controls: OrbitControls;
@@ -123,10 +144,10 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
     }
   }, [faceOpacity]);
 
-  // Build & animate Three.js scene when `data` changes
+  // Initialize reusable Three.js renderer/camera/controls once per mount
   useEffect(() => {
     const container = mountRef.current;
-    if (!container || !data) return;
+    if (!container) return;
 
     const width = container.clientWidth || 560;
     const height = container.clientHeight || 360;
@@ -137,7 +158,14 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.set(6.2, 4.8, 7.2);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    } catch {
+      setWebglError("unavailable");
+      return;
+    }
+    setWebglError(null);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     container.innerHTML = "";
@@ -151,6 +179,135 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
     controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     controls.target.set(0, 1.5, 0);
     controls.update();
+
+    let animId = 0;
+    let settleFrames = 12;
+    let isContextLost = false;
+    let onFrame: (() => boolean) | null = null;
+    let onResizeCb: (() => void) | null = null;
+    let onContextRestoredCb: (() => void) | null = null;
+
+    const stopLoop = () => {
+      if (animId !== 0) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+
+    const animate = () => {
+      if (isContextLost) {
+        animId = 0;
+        return;
+      }
+      controls.update();
+      const camMoved = onFrame ? onFrame() : false;
+      renderer.render(scene, camera);
+      if (camMoved) {
+        settleFrames = 18;
+      } else {
+        settleFrames -= 1;
+      }
+      if (settleFrames > 0) {
+        animId = requestAnimationFrame(animate);
+      } else {
+        animId = 0;
+      }
+    };
+
+    const scheduleRender = (frames = 25) => {
+      if (isContextLost) return;
+      settleFrames = Math.max(settleFrames, frames);
+      if (animId === 0) {
+        animId = requestAnimationFrame(animate);
+      }
+    };
+
+    const onControlChange = () => scheduleRender(25);
+    controls.addEventListener("change", onControlChange);
+
+    const detachContextListeners = attachWebGLContextListeners(renderer.domElement, {
+      onLost: () => {
+        isContextLost = true;
+        stopLoop();
+        setWebglError("lost");
+      },
+      onRestored: () => {
+        isContextLost = false;
+        setWebglError(null);
+        onContextRestoredCb?.();
+        scheduleRender(6);
+      },
+    });
+
+    const handleResize = () => {
+      if (!container) return;
+      const nw = container.clientWidth || width;
+      const nh = container.clientHeight || height;
+      if (nw > 0 && nh > 0) {
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+        onResizeCb?.();
+        scheduleRender(4);
+      }
+    };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
+    if (ro) ro.observe(container);
+    window.addEventListener("resize", handleResize);
+
+    runtimeRef.current = {
+      scene,
+      camera,
+      renderer,
+      controls,
+      scheduleRender,
+      stopLoop,
+      setFrameCallback: (cb) => {
+        onFrame = cb;
+      },
+      setOnResize: (cb) => {
+        onResizeCb = cb;
+      },
+      setOnContextRestored: (cb) => {
+        onContextRestoredCb = cb;
+      },
+    };
+    sceneCtxRef.current = { camera, controls, faceMaterials: [], scheduleRender };
+    scheduleRender(2);
+
+    return () => {
+      stopLoop();
+      detachContextListeners();
+      controls.removeEventListener("change", onControlChange);
+      if (ro) ro.disconnect();
+      window.removeEventListener("resize", handleResize);
+      sceneCtxRef.current = null;
+      runtimeRef.current = null;
+      disposeThreeScene(scene, renderer, controls, { forceContextLoss: true, container });
+    };
+  }, []);
+
+  // Build & update Three.js geometry objects when `data` changes
+  useEffect(() => {
+    const container = mountRef.current;
+    const runtime = runtimeRef.current;
+    if (!container || !runtime) return;
+
+    const { scene, camera, controls, scheduleRender, stopLoop } = runtime;
+    clearSceneObjects(scene);
+
+    if (!data) {
+      setLabels2D([]);
+      sceneCtxRef.current = { camera, controls, faceMaterials: [], scheduleRender };
+      runtime.setFrameCallback(null);
+      runtime.setOnResize(null);
+      runtime.setOnContextRestored(null);
+      scheduleRender(2);
+      return;
+    }
+
+    const width = container.clientWidth || 560;
+    const height = container.clientHeight || 360;
 
     // Subtle floor reference grid
     const grid = new THREE.GridHelper(12, 12, 0xcbd5e1, 0xe2e8f0);
@@ -182,6 +339,7 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
       normal: THREE.Vector3;
     }
     const faceInfos: FaceInfo[] = [];
+    const currentOpacity = faceOpacityRef.current;
 
     data.faces.forEach((faceLabels) => {
       const pts = faceLabels.map((l) => vertMap.get(l)).filter((p): p is THREE.Vector3 => !!p);
@@ -216,7 +374,8 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
       const mat = new THREE.MeshBasicMaterial({
         color: 0x3b82f6,
         transparent: true,
-        opacity: faceOpacity,
+        opacity: currentOpacity,
+        visible: currentOpacity > 0.01,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
@@ -339,8 +498,6 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
       scene.add(sphere);
     });
 
-    let animId = 0;
-    let settleFrames = 12;
     let lastCamSig = "";
     const tmpVec = new THREE.Vector3();
     const toCam = new THREE.Vector3();
@@ -391,62 +548,24 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
       return true;
     };
 
-    const scheduleRender = (frames = 25) => {
-      settleFrames = Math.max(settleFrames, frames);
-      if (animId === 0) {
-        animId = requestAnimationFrame(animate);
-      }
+    const resetCamSig = () => {
+      lastCamSig = "";
     };
 
-    const animate = () => {
-      controls.update();
-      const camMoved = updateVisibilityAndLabels();
-      renderer.render(scene, camera);
-      if (camMoved) {
-        settleFrames = 18;
-      } else {
-        settleFrames -= 1;
-      }
-      if (settleFrames > 0) {
-        animId = requestAnimationFrame(animate);
-      } else {
-        animId = 0;
-      }
-    };
-    const onControlChange = () => scheduleRender(25);
     sceneCtxRef.current = { camera, controls, faceMaterials, scheduleRender };
-    controls.addEventListener("change", onControlChange);
+    runtime.setFrameCallback(updateVisibilityAndLabels);
+    runtime.setOnResize(resetCamSig);
+    runtime.setOnContextRestored(resetCamSig);
     scheduleRender(12);
 
-    const handleResize = () => {
-      if (!container) return;
-      const nw = container.clientWidth || width;
-      const nh = container.clientHeight || height;
-      if (nw > 0 && nh > 0) {
-        camera.aspect = nw / nh;
-        camera.updateProjectionMatrix();
-        renderer.setSize(nw, nh);
-        lastCamSig = "";
-        scheduleRender(4);
-      }
-    };
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
-    if (ro) ro.observe(container);
-    window.addEventListener("resize", handleResize);
-
     return () => {
-      cancelAnimationFrame(animId);
-      controls.removeEventListener("change", onControlChange);
-      if (ro) ro.disconnect();
-      window.removeEventListener("resize", handleResize);
-      controls.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      stopLoop();
+      runtime.setFrameCallback(null);
+      runtime.setOnResize(null);
+      runtime.setOnContextRestored(null);
+      clearSceneObjects(scene);
     };
-  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data]);
 
   const resetCamera = () => {
     if (sceneCtxRef.current) {
@@ -543,7 +662,8 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
         <div className="relative w-full h-full flex-1 bg-[#F8FAFC] overflow-hidden touch-none">
           <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-none" />
 
-          {showLabels &&
+          {!webglError &&
+            showLabels &&
             labels2D.map(
               (lbl) =>
                 lbl.visible && (
@@ -564,6 +684,29 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
                   </div>
                 )
             )}
+
+          {webglError && (
+            <div
+              role="alert"
+              className="absolute inset-0 z-20 flex items-center justify-center bg-slate-50/95 p-4"
+            >
+              <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-5 text-center shadow-sm space-y-2">
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <div className="font-display text-sm font-bold text-slate-900">
+                  {webglError === "lost"
+                    ? "Bối cảnh đồ họa WebGL 3D tạm thời bị gián đoạn"
+                    : "Không thể khởi tạo chế độ hiển thị 3D (WebGL)"}
+                </div>
+                <p className="text-xs leading-relaxed text-slate-600">
+                  {webglError === "lost"
+                    ? "Trình duyệt vừa tạm thu hồi tài nguyên GPU. Hình học sẽ tự động khôi phục khi bối cảnh đồ họa sẵn sàng."
+                    : "Thiết bị hoặc trình duyệt hiện không hỗ trợ hoặc đã tắt WebGL. Bạn vẫn có thể xem phần phân tích và các bước giải bên dưới."}
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="absolute bottom-3 left-3 bg-white/90 backdrop-blur border border-slate-200 rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-sm">
             <span className="text-[11px] font-semibold text-slate-600">Độ mờ mặt:</span>

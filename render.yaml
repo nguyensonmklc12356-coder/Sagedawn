@@ -21,9 +21,17 @@ services:
       - key: JWT_ALGORITHM
         value: HS256
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
-        value: "30"
+        value: "15"
       - key: REFRESH_TOKEN_EXPIRE_DAYS
         value: "7"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_DOMAIN
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
       - key: CORS_ORIGINS
         sync: false
       - key: FRONTEND_URL
@@ -32,6 +40,8 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # Same-origin Vercel callback when VITE_API_BASE_URL is empty (keeps host-only sagedawn_oauth_state cookie).
+      # Example: https://sagedawn-edu.vercel.app/api/auth/google/callback
       - key: GOOGLE_REDIRECT_URI
         sync: false
       - key: GEMINI_API_KEY
@@ -49,4 +59,10 @@ services:
       - key: S3_SECRET_ACCESS_KEY
         sync: false
       - key: S3_PUBLIC_BASE_URL
+        sync: false
+      # Trusted reverse-proxy IP/CIDR for uvicorn --forwarded-allow-ips.
+      # Do NOT use '*' blindly in production (allows X-Forwarded-For spoofing).
+      # Leaving unset defaults to fail-closed 127.0.0.1, which blocks spoofing but
+      # groups all clients behind a PaaS LB into one rate-limit bucket until set.
+      - key: FORWARDED_ALLOW_IPS
         sync: false

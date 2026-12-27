@@ -57,7 +57,7 @@ interface LessonListViewProps {
     difficulty?: StudyDifficulty,
     practiceTab?: PracticeTabMode
   ) => void;
-  onOpenAddModal: () => void;
+  onOpenAddModal?: () => void;
   onOpenSandbox?: () => void;
   onOpenAchievements?: () => void;
   onBack: () => void;
@@ -71,6 +71,8 @@ const SUBJECT_META: Record<
     badgeIcon: React.ReactNode;
     shortLabel: string;
     bannerImg: string;
+    bannerWidth: number;
+    bannerHeight: number;
     heroBg: string;
     badgeBg: string;
     quote: string;
@@ -82,7 +84,9 @@ const SUBJECT_META: Record<
     tagline: "Kiến thức vững vàng – Bứt phá điểm số 🚀",
     badgeIcon: <Atom className="w-5 h-5 text-white" />,
     shortLabel: "Vật lí",
-    bannerImg: "/banner-daylight-physics.png",
+    bannerImg: "/banner-daylight-physics.webp",
+    bannerWidth: 1376,
+    bannerHeight: 637,
     heroBg: "from-[#ECF3FF] via-[#D2E4FF] to-[#6395F7]",
     badgeBg: "from-[#3B82F6] to-[#2563EB] shadow-[0_6px_16px_rgba(37,99,235,0.35)]",
     quote: "Tiếp tục học tập để chinh phục những đỉnh cao tri thức nhé!",
@@ -93,7 +97,9 @@ const SUBJECT_META: Record<
     tagline: "Tư duy sắc bén – Chinh phục Không gian 3D & Giải tích 🚀",
     badgeIcon: <Calculator className="w-5 h-5 text-white" />,
     shortLabel: "Toán học",
-    bannerImg: "/banner-daylight-math.png",
+    bannerImg: "/banner-daylight-math.webp",
+    bannerWidth: 1376,
+    bannerHeight: 561,
     heroBg: "from-[#EEF3FF] via-[#D6E2FF] to-[#5C7CFA]",
     badgeBg: "from-[#4F46E5] to-[#2563EB] shadow-[0_6px_16px_rgba(79,70,229,0.35)]",
     quote: "Luyện tập tư duy mỗi ngày để chinh phục mọi bài toán khó nhé!",
@@ -104,7 +110,9 @@ const SUBJECT_META: Record<
     tagline: "Phản ứng trực quan – Làm chủ phương trình & thí nghiệm 🚀",
     badgeIcon: <FlaskConical className="w-5 h-5 text-white" />,
     shortLabel: "Hóa học",
-    bannerImg: "/banner-daylight-chem.png",
+    bannerImg: "/banner-daylight-chem.webp",
+    bannerWidth: 1376,
+    bannerHeight: 568,
     heroBg: "from-[#ECFAFF] via-[#CBEFF9] to-[#2CB1DC]",
     badgeBg: "from-[#0EA5E9] to-[#0D9488] shadow-[0_6px_16px_rgba(14,165,233,0.35)]",
     quote: "Khám phá thế giới phản ứng để làm chủ Hóa học THPT nhé!",
@@ -169,13 +177,13 @@ function getChapterParts(rawTitle: string): { prefix: string; mainTitle: string;
   }
 
   const chuongMatch = title.match(
-    /^(Chương\s+[IVX0-9]+(?:\s*[&–\-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
+    /^(Chương\s+[IVX0-9]+(?:\s*[&–-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
   );
   if (chuongMatch) {
     const prefix = chuongMatch[1].trim();
     const numPart = prefix
       .replace(/^Chương\s+/i, "")
-      .replace(/\s*[&–\-]\s*/g, "–")
+      .replace(/\s*[&–-]\s*/g, "–")
       .toUpperCase();
     return {
       prefix,
@@ -185,13 +193,13 @@ function getChapterParts(rawTitle: string): { prefix: string; mainTitle: string;
   }
 
   const topicMatch = title.match(
-    /^((?:Chủ đề|Chuyên đề)\s+[IVX0-9]+(?:\s*[&–\-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
+    /^((?:Chủ đề|Chuyên đề)\s+[IVX0-9]+(?:\s*[&–-]\s*[IVX0-9]+)?)\s*[:.\-–—]\s*(.+)$/i
   );
   if (topicMatch) {
     const prefix = topicMatch[1].trim();
     const numPart = prefix
       .replace(/^(?:Chủ đề|Chuyên đề)\s+/i, "")
-      .replace(/\s*[&–\-]\s*/g, "–")
+      .replace(/\s*[&–-]\s*/g, "–")
       .toUpperCase();
     return {
       prefix,
@@ -332,6 +340,9 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
         <img
           src={meta.bannerImg}
           alt={meta.name}
+          width={meta.bannerWidth}
+          height={meta.bannerHeight}
+          decoding="async"
           style={{
             WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 28%)",
             maskImage: "linear-gradient(to right, transparent 0%, black 28%)",
@@ -497,15 +508,17 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onOpenAddModal}
-            title="Thêm bài học mới"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#635BFF] to-[#4F46E5] hover:brightness-105 text-white text-xs font-bold shadow-[0_6px_16px_rgba(99,91,255,0.38)] transition-all shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm bài</span>
-          </button>
+          {onOpenAddModal && (
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              title="Thêm bài học mới"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#635BFF] to-[#4F46E5] hover:brightness-105 text-white text-xs font-bold shadow-[0_6px_16px_rgba(99,91,255,0.38)] transition-all shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Thêm bài</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -698,8 +711,12 @@ export const LessonListView: React.FC<LessonListViewProps> = ({
                 </p>
               </div>
               <img
-                src="/mascot-squirrel-study.png"
+                src="/mascot-squirrel-study.webp"
                 alt="Linh vật Sagedawn"
+                width={148}
+                height={148}
+                loading="lazy"
+                decoding="async"
                 className="w-[74px] h-[74px] object-contain shrink-0 rounded-xl mix-blend-multiply select-none pointer-events-none"
               />
             </div>

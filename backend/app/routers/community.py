@@ -1,9 +1,9 @@
 import re
 import uuid
-from datetime import datetime
 from typing import Dict, List, Literal, Optional, Set, Tuple
+from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
@@ -36,6 +36,7 @@ from ..schemas import (
     ExamExtractOut,
     StoredFileOut,
 )
+from ..security import enforce_rate_limit, validate_safe_attachment_url
 from ..services.auth_service import (
     get_client_session_id,
     get_current_user,
@@ -43,14 +44,35 @@ from ..services.auth_service import (
 )
 from ..services.exam_extractor import extract_exam_draft
 from ..services.storage_service import (
+    EXT_MIME_FALLBACK,
     MAX_UPLOAD_BYTES,
     delete_stored_file,
     save_uploaded_bytes,
 )
+from ..utils.text import normalize_vn
+from ..utils.time import utc_now
 from .exams import _exam_to_detail
-from .lessons import normalize_vn
 
 router = APIRouter(prefix="/api", tags=["community"])
+_ALLOWED_ATTACHMENT_MIMES = frozenset(EXT_MIME_FALLBACK.values())
+
+
+def _resolve_safe_attachment_mime(
+    safe_url: Optional[str],
+    raw_mime: Optional[str],
+) -> Optional[str]:
+    """Derive attachment MIME from extension allowlist (local) or safe allowlist (external)."""
+    if not safe_url:
+        return None
+    parsed_path = urlparse(safe_url).path.lower()
+    dot_idx = parsed_path.rfind(".")
+    ext = parsed_path[dot_idx:] if dot_idx != -1 else ""
+    if safe_url.startswith("/uploads/"):
+        return EXT_MIME_FALLBACK.get(ext, "application/octet-stream")
+    if ext in EXT_MIME_FALLBACK:
+        return EXT_MIME_FALLBACK[ext]
+    cleaned = (raw_mime or "").split(";", 1)[0].strip().lower()
+    return cleaned if cleaned in _ALLOWED_ATTACHMENT_MIMES else None
 
 
 def _slugify(text: str) -> str:
@@ -138,7 +160,11 @@ def _resource_to_summary(
         if res.resource_kind in ("exam", "question_set", "document", "lab_preset")
         else "document"
     )
-    linked_exam_slug = res.linked_exam.slug if res.linked_exam is not None else None
+    linked_exam_slug = (
+        res.linked_exam.slug
+        if res.linked_exam is not None and res.linked_exam.is_published
+        else None
+    )
     return CommunityResourceSummaryOut(
         id=res.id,
         slug=res.slug,
@@ -243,6 +269,7 @@ def _assert_visible(res: CommunityResource, user: Optional[User]) -> None:
 # ---------------------------------------------------------------------------
 @router.get("/community/resources", response_model=CommunityListResponse)
 def list_community_resources(
+    response: Response,
     kind: Optional[str] = Query(default=None),
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
@@ -251,63 +278,57 @@ def list_community_resources(
     sort: Literal["newest", "top_rated", "most_saved", "most_remixed"] = Query(
         default="newest"
     ),
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
-    query = (
-        db.query(CommunityResource)
-        .options(joinedload(CommunityResource.linked_exam))
-        .filter(CommunityResource.is_published.is_(True))
-    )
+    base_query = db.query(CommunityResource).filter(CommunityResource.is_published.is_(True))
     if kind and kind != "all":
-        query = query.filter(CommunityResource.resource_kind == kind)
+        base_query = base_query.filter(CommunityResource.resource_kind == kind)
     if subject and subject != "all":
-        query = query.filter(CommunityResource.subject_id == subject)
+        base_query = base_query.filter(CommunityResource.subject_id == subject)
     if grade is not None:
-        query = query.filter(CommunityResource.grade == grade)
+        base_query = base_query.filter(CommunityResource.grade == grade)
     if book and book.upper() != "ALL":
-        query = query.filter(
+        base_query = base_query.filter(
             (CommunityResource.book_series == book)
             | (CommunityResource.book_series == "ALL")
         )
+    if min_rating is not None and min_rating > 0:
+        base_query = base_query.filter(CommunityResource.avg_rating >= min_rating)
 
+    ordered_query = base_query.options(joinedload(CommunityResource.linked_exam))
     if sort == "top_rated":
-        query = query.order_by(
+        ordered_query = ordered_query.order_by(
             CommunityResource.avg_rating.desc(),
             CommunityResource.rating_count.desc(),
             CommunityResource.created_at.desc(),
         )
     elif sort == "most_saved":
-        query = query.order_by(
+        ordered_query = ordered_query.order_by(
             CommunityResource.saves_count.desc(),
             CommunityResource.created_at.desc(),
         )
     elif sort == "most_remixed":
-        query = query.order_by(
+        ordered_query = ordered_query.order_by(
             CommunityResource.remix_count.desc(),
             CommunityResource.created_at.desc(),
         )
     else:
-        query = query.order_by(CommunityResource.created_at.desc())
+        ordered_query = ordered_query.order_by(CommunityResource.created_at.desc())
 
-    resources = query.all()
-
-    # Apply min_rating and accent-insensitive search BEFORE total & offset/limit slicing
-    if min_rating is not None and min_rating > 0:
-        resources = [
-            r for r in resources if float(r.avg_rating or 0.0) >= min_rating
-        ]
-
+    # Accent-insensitive Vietnamese multi-token search runs over pre-filtered SQL rows;
+    # otherwise paginate and count directly in SQL.
     if q and q.strip():
         norm_q = normalize_vn(q)
-        tokens = [tok for tok in norm_q.split(" ") if tok]
+        tokens = [tok for tok in norm_q.split(" ") if tok][:12]
         if tokens:
+            candidates = ordered_query.all()
             filtered: List[CommunityResource] = []
-            for r in resources:
+            for r in candidates:
                 tags_str = " ".join(str(t) for t in (r.tags_json or []))
                 haystack = normalize_vn(
                     f"{r.title} {r.description} {r.chapter} {r.author_name} "
@@ -315,11 +336,16 @@ def list_community_resources(
                 )
                 if all(tok in haystack for tok in tokens):
                     filtered.append(r)
-            resources = filtered
+            total = len(filtered)
+            sliced = filtered[offset : offset + limit]
+        else:
+            total = base_query.count()
+            sliced = ordered_query.offset(offset).limit(limit).all()
+    else:
+        total = base_query.count()
+        sliced = ordered_query.offset(offset).limit(limit).all()
 
-    total = len(resources)
-    sliced = resources[offset : offset + limit]
-
+    response.headers["X-Total-Count"] = str(total)
     saved_ids, rating_map = _get_saved_and_rating_maps(
         db, [r.id for r in sliced], user, client_session_id
     )
@@ -378,27 +404,47 @@ def list_my_collections(
 
 @router.post("/community/upload", response_model=StoredFileOut, status_code=201)
 async def upload_community_file(
+    request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
 ):
+    enforce_rate_limit(request, "community_upload", max_requests=15, window_seconds=60, subject_key=current_user.id)
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     return save_uploaded_bytes(
         data,
         filename=file.filename or "upload",
-        mime_type=file.content_type,
+        mime_type=None,
         subdir="community",
     )
 
 
 @router.post("/ai/extract-exam", response_model=ExamExtractOut)
 async def ai_extract_exam(
+    request: Request,
     file: Optional[UploadFile] = File(default=None),
     raw_text: Optional[str] = Form(default=None),
-    subject_id: str = Form(default="math"),
+    subject_id: Literal["math", "physics", "chemistry"] = Form(default="math"),
     grade: int = Form(default=12),
     title: Optional[str] = Form(default=None),
     current_user: User = Depends(get_current_user),
 ):
+    enforce_rate_limit(request, "ai_extract_exam", max_requests=5, window_seconds=60, subject_key=current_user.id)
+    if grade not in (10, 11, 12):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Khối lớp phải là 10, 11 hoặc 12.",
+        )
+    if raw_text and len(raw_text) > 100_000:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Nội dung văn bản đề thi quá dài (tối đa 100.000 ký tự).",
+        )
+    if title and len(title) > 255:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Tiêu đề đề thi tối đa 255 ký tự.",
+        )
+
     file_bytes: Optional[bytes] = None
     filename: Optional[str] = None
     mime_type: Optional[str] = None
@@ -409,7 +455,7 @@ async def ai_extract_exam(
         stored = save_uploaded_bytes(
             file_bytes,
             filename=file.filename,
-            mime_type=file.content_type,
+            mime_type=None,
             subdir="community",
         )
         filename = stored.file_name
@@ -439,6 +485,8 @@ def publish_community_resource(
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
+    safe_attachment_url = validate_safe_attachment_url(payload.attachment_url)
+
     src_res: Optional[CommunityResource] = None
     if payload.remixed_from_id:
         src_res = (
@@ -460,15 +508,28 @@ def publish_community_resource(
             .filter(SavedSimulation.id == payload.linked_simulation_id)
             .first()
         )
-        if sim is not None:
-            valid_sim_id = sim.id
+        if not sim:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Không tìm thấy cấu hình mô phỏng liên kết",
+            )
+        if not sim.is_system and sim.user_id != current_user.id and current_user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Không có quyền liên kết cấu hình mô phỏng của người dùng khác",
+            )
+        valid_sim_id = sim.id
 
     valid_remixed_exam_id: Optional[str] = None
     if payload.remixed_from_exam_id:
         rem_ex = (
             db.query(Exam).filter(Exam.id == payload.remixed_from_exam_id).first()
         )
-        if rem_ex is not None:
+        if rem_ex is not None and (
+            rem_ex.is_published
+            or rem_ex.author_id == current_user.id
+            or current_user.role == "admin"
+        ):
             valid_remixed_exam_id = rem_ex.id
 
     created_exam_id: Optional[str] = None
@@ -501,7 +562,7 @@ def publish_community_resource(
             source_type="community",
             book_series=payload.book_series,
             remixed_from_exam_id=valid_remixed_exam_id,
-            source_file_url=payload.attachment_url,
+            source_file_url=safe_attachment_url,
             source_file_name=payload.attachment_name,
         )
         db.add(exam_obj)
@@ -529,7 +590,7 @@ def publish_community_resource(
             )
         created_exam_id = exam_id
 
-    now = datetime.utcnow()
+    now = utc_now()
     res_id = f"cres-{uuid.uuid4().hex[:10]}"
     res_slug = f"{_slugify(payload.title)}-{uuid.uuid4().hex[:6]}"
     res = CommunityResource(
@@ -543,16 +604,18 @@ def publish_community_resource(
         book_series=payload.book_series,
         chapter=payload.chapter.strip(),
         difficulty=payload.difficulty,
-        tags_json=[t.strip() for t in payload.tags if t and t.strip()],
+        tags_json=[t.strip()[:64] for t in payload.tags if t and t.strip()],
         author_id=current_user.id,
         author_name=current_user.full_name,
         author_role=current_user.role,
         linked_exam_id=created_exam_id,
         linked_simulation_id=valid_sim_id,
         content_markdown=payload.content_markdown or "",
-        attachment_url=payload.attachment_url,
+        attachment_url=safe_attachment_url,
         attachment_name=payload.attachment_name,
-        attachment_mime=payload.attachment_mime,
+        attachment_mime=_resolve_safe_attachment_mime(
+            safe_attachment_url, payload.attachment_mime
+        ),
         remixed_from_id=src_res.id if src_res is not None else None,
         avg_rating=0.0,
         rating_count=0,
@@ -678,7 +741,7 @@ def rate_community_resource(
         raise HTTPException(status_code=404, detail="Không tìm thấy học liệu")
     _assert_visible(res, current_user)
 
-    now = datetime.utcnow()
+    now = utc_now()
     existing = (
         db.query(CommunityRating)
         .filter(
@@ -726,11 +789,13 @@ def rate_community_resource(
     status_code=201,
 )
 def post_community_comment(
+    request: Request,
     resource_id: str,
     payload: CommunityCommentIn,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limit(request, "community_comment", max_requests=20, window_seconds=60, subject_key=current_user.id)
     res = _find_resource(db, resource_id)
     if not res:
         raise HTTPException(status_code=404, detail="Không tìm thấy học liệu")
@@ -739,7 +804,7 @@ def post_community_comment(
     cleaned_body = payload.body_markdown.strip()
     if not cleaned_body:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Nội dung bình luận không được để trống",
         )
 
@@ -753,7 +818,7 @@ def post_community_comment(
         question_ref=payload.question_ref.strip() if payload.question_ref else None,
         body_markdown=cleaned_body,
         status="open",
-        created_at=datetime.utcnow(),
+        created_at=utc_now(),
     )
     db.add(comment)
     db.commit()
@@ -814,7 +879,7 @@ def toggle_save_community_resource(
                     resource_id=res.id,
                     user_id=user.id if user is not None else None,
                     client_session_id=None if user is not None else client_session_id,
-                    created_at=datetime.utcnow(),
+                    created_at=utc_now(),
                 )
             )
             db.flush()
@@ -864,6 +929,11 @@ def remix_community_resource(
 
     if res.linked_exam is not None:
         ex = res.linked_exam
+        if not ex.is_published and ex.author_id != current_user.id and current_user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Đề thi gốc chưa được xuất bản nên không thể remix.",
+            )
         ex_subj: Literal["math", "physics", "chemistry"] = (
             ex.subject_id
             if ex.subject_id in ("math", "physics", "chemistry")

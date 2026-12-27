@@ -22,6 +22,7 @@ import {
 import { fetchUserDashboard, resolveMediaUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { DashboardOut, GradeFilter, SimType, SubjectId } from "../types";
+import { ModalFrame } from "./ModalFrame";
 
 interface AuthProfileModalProps {
   isOpen: boolean;
@@ -76,7 +77,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
 
   // Dev login form state
   const [devName, setDevName] = useState("Học sinh Sagedawn");
-  const [devEmail, setDevEmail] = useState("student@sagedawn.local");
+  const [devEmail, setDevEmail] = useState("");
   const [devRole, setDevRole] = useState<"student" | "teacher">("student");
   const [devGrade, setDevGrade] = useState<10 | 11 | 12>(12);
 
@@ -85,7 +86,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
   const [grade, setGrade] = useState<10 | 11 | 12 | "">("");
   const [school, setSchool] = useState("");
   const [province, setProvince] = useState("");
-  const [role, setRole] = useState<"student" | "teacher">("student");
 
   const [busy, setBusy] = useState(false);
   const [localMsg, setLocalMsg] = useState<string | null>(null);
@@ -97,7 +97,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
       setGrade(user.grade ?? "");
       setSchool(user.school || "");
       setProvince(user.province || "");
-      setRole(user.role === "teacher" ? "teacher" : "student");
     }
     setLocalMsg(null);
     setLocalErr(null);
@@ -135,8 +134,11 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isDevLoginVisible = Boolean(import.meta.env.DEV && authConfig.dev_login_enabled);
+
   const handleDevSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isDevLoginVisible) return;
     setBusy(true);
     setLocalErr(null);
     setLocalMsg(null);
@@ -175,7 +177,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
         grade: grade === "" ? null : grade,
         school: school.trim() || null,
         province: province.trim() || null,
-        ...(user?.role === "admin" ? {} : { role }),
       });
       if (updated.grade && onGradeSync) {
         onGradeSync(updated.grade);
@@ -209,45 +210,52 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
         .join("") || "SD"
     : "HS";
 
+  const avatarSrc = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
+  const roleLabel =
+    user?.role === "admin"
+      ? "Quản trị viên"
+      : user?.role === "teacher"
+      ? "Giáo viên"
+      : "Học sinh";
+
   const streakDays = dashboard?.streak.current_streak ?? 0;
   const longestStreak = dashboard?.streak.longest_streak ?? 0;
   const overview = dashboard?.overview;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalFrame
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="auth-profile-modal-title"
+      backdropClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      panelClassName={`w-full ${
+        user ? "max-w-xl" : "max-w-md"
+      } max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0`}
     >
-      <div
-        className={`w-full ${
-          user ? "max-w-xl" : "max-w-md"
-        } max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0`}
-      >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {user?.avatar_url ? (
-              <img
-                src={user.avatar_url}
-                alt={user.full_name}
-                className="w-11 h-11 rounded-2xl object-cover border border-indigo-200 shrink-0"
-              />
-            ) : (
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-md shrink-0">
-                {initials}
-              </div>
-            )}
-            <div className="min-w-0">
-              <h3 className="font-display font-extrabold text-lg text-slate-900 truncate">
-                {user ? "Hồ sơ học tập" : "Đăng nhập Sagedawn"}
-              </h3>
-              <p className="text-xs text-slate-500 truncate">
-                {user ? user.email : "Lưu tiến độ học & lịch sử luyện đề THPTQG"}
-              </p>
+      {/* Modal Header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {avatarSrc ? (
+            <img
+              src={avatarSrc}
+              alt={user?.full_name || "Avatar"}
+              referrerPolicy="no-referrer"
+              className="w-11 h-11 rounded-2xl object-cover border border-indigo-200 shrink-0"
+            />
+          ) : (
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-md shrink-0">
+              {initials}
             </div>
+          )}
+          <div className="min-w-0">
+            <h3 id="auth-profile-modal-title" className="font-display font-extrabold text-lg text-slate-900 truncate">
+              {user ? "Hồ sơ học tập" : "Đăng nhập Sagedawn"}
+            </h3>
+            <p className="text-xs text-slate-500 truncate">
+              {user ? user.email : "Lưu tiến độ học & lịch sử luyện đề THPTQG"}
+            </p>
           </div>
+        </div>
 
           <button
             type="button"
@@ -296,12 +304,14 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
               </button>
               {!authConfig.google_enabled && (
                 <p className="text-[11px] text-slate-500 text-center">
-                  Google OAuth chưa cấu hình credentials trên môi trường này — hãy dùng đăng nhập thử (Dev) bên dưới.
+                  {import.meta.env.DEV && authConfig.dev_login_enabled
+                    ? "Google OAuth chưa cấu hình credentials trên môi trường này — hãy dùng đăng nhập thử (Dev) bên dưới."
+                    : "Google OAuth hiện chưa sẵn sàng trên môi trường này."}
                 </p>
               )}
             </div>
 
-            {authConfig.dev_login_enabled && (
+            {import.meta.env.DEV && authConfig.dev_login_enabled && (
               <form onSubmit={handleDevSubmit} className="pt-3 border-t border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-700">
@@ -371,34 +381,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                   <LogIn className="w-4 h-4" />
                   {busy ? "Đang đăng nhập..." : "Đăng nhập Dev & Đồng bộ dữ liệu"}
                 </button>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setLocalErr(null);
-                    setLocalMsg(null);
-                    clearAuthError();
-                    try {
-                      await loginDev({
-                        email: "nguyensonmklc12356@gmail.com",
-                        full_name: "Nguyễn Sơn (Admin)",
-                        grade: 11,
-                      });
-                      setActiveTab("profile");
-                      setLocalMsg("Đã đăng nhập với quyền Super Admin!");
-                    } catch (err) {
-                      setLocalErr(err instanceof Error ? err.message : "Đăng nhập Admin thất bại");
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-50"
-                >
-                  <Shield className="w-3.5 h-3.5 text-amber-600" />
-                  Đăng nhập nhanh Super Admin (nguyensonmklc12356@gmail.com)
-                </button>
               </form>
             )}
           </div>
@@ -434,10 +416,10 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold">
                     <Shield className="w-3 h-3" />
-                    {user.auth_provider === "google" ? "Google Account" : "Tài khoản Dev"}
+                    {user.auth_provider === "google" ? "Google Account" : "Tài khoản cục bộ"}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
-                    {user.role === "teacher" ? "Giáo viên" : user.role === "admin" ? "Quản trị" : "Học sinh"}
+                    {roleLabel}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
                     <Flame className="w-3 h-3 text-orange-500" />
@@ -479,17 +461,15 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                     </select>
                   </label>
 
-                  <label className="block space-y-1">
+                  <div className="block space-y-1">
                     <span className="text-[11px] font-bold text-slate-600">Vai trò</span>
-                    <select
-                      value={role}
-                      onChange={(e) => setRole(e.target.value as "student" | "teacher")}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold"
-                    >
-                      <option value="student">Học sinh</option>
-                      <option value="teacher">Giáo viên</option>
-                    </select>
-                  </label>
+                    <div className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-indigo-700">
+                      {roleLabel}
+                    </div>
+                    <p className="text-[10.5px] text-slate-500">
+                      Vai trò giáo viên được cấp bởi quản trị viên.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -784,17 +764,20 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            {res.file_url && (
-                              <a
-                                href={resolveMediaUrl(res.file_url)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1"
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                                Tải
-                              </a>
-                            )}
+                            {res.file_url && (() => {
+                              const safeFileUrl = resolveMediaUrl(res.file_url);
+                              return safeFileUrl ? (
+                                <a
+                                  href={safeFileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  Tải
+                                </a>
+                              ) : null;
+                            })()}
                             {onOpenLesson && (
                               <button
                                 type="button"
@@ -821,7 +804,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
             )}
           </div>
         )}
-      </div>
-    </div>
+    </ModalFrame>
   );
 };

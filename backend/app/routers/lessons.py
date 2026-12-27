@@ -1,23 +1,26 @@
+import hashlib
+import json
 import math
-import os
 import re
+import threading
 import unicodedata
 import uuid
+from collections import OrderedDict
 from datetime import datetime
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile, status
-from sqlalchemy import func, or_
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from sqlalchemy import false, func, or_
 from sqlalchemy.orm import Session, joinedload
 
-from ..database import BASE_DIR, get_db
+from ..database import get_db
 from ..models import (
     Lesson,
     LessonResource,
     QuizAttempt,
     QuizQuestion,
     SavedSimulation,
+    Subject,
     User,
     UserLessonProgress,
 )
@@ -38,13 +41,16 @@ from ..schemas import (
     SearchHitItem,
     SgkExerciseOut,
 )
-from ..services.auth_service import get_client_session_id, get_optional_user
+from ..security import enforce_rate_limit, validate_safe_http_url
+from ..services.auth_service import get_client_session_id, get_optional_user, require_admin
 from ..services.exam_grader import TRUE_FALSE_MULTIPLIER, _normalize_short_answer
 from ..services.storage_service import (
     MAX_UPLOAD_BYTES,
     delete_stored_file,
     save_uploaded_bytes,
 )
+from ..utils.text import normalize_vn  # re-exported for backwards compatibility
+from ..utils.time import utc_now
 
 router = APIRouter(prefix="/api", tags=["lessons"])
 
@@ -86,10 +92,7 @@ def _apply_quiz_attempt_owner_filter(query, user: Optional[User], client_session
             QuizAttempt.user_id.is_(None),
             QuizAttempt.client_session_id == client_session_id,
         )
-    return query.filter(
-        QuizAttempt.user_id.is_(None),
-        QuizAttempt.client_session_id.is_(None),
-    )
+    return query.filter(false())
 
 
 def _apply_resource_visibility(query, user: Optional[User], client_session_id: Optional[str]):
@@ -191,36 +194,59 @@ SIM_SEARCH_META: Dict[str, str] = {
 }
 
 
-def normalize_vn(text: str) -> str:
-    """Fold Vietnamese diacritics & lowercase for fast accent-insensitive search."""
-    if not text:
-        return ""
-    text = text.replace("đ", "d").replace("Đ", "D")
-    nfd = unicodedata.normalize("NFD", text)
-    stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
-    return re.sub(r"\s+", " ", stripped).strip().lower()
-
-
 def _clean_markdown(text: str) -> str:
     cleaned = re.sub(r"[#*`>\[\]()$]", " ", text or "")
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
 def _extract_snippet(raw_text: str, tokens: List[str], max_len: int = 125) -> str:
-    clean = _clean_markdown(raw_text)
+    clean = unicodedata.normalize("NFC", _clean_markdown(raw_text))
     if not clean:
         return ""
-    norm_clean = normalize_vn(clean)
+    norm_chars: List[str] = []
+    src_indices: List[int] = []
+    prev_space = True
+    for i, ch in enumerate(clean):
+        if ch.isspace():
+            if not prev_space:
+                norm_chars.append(" ")
+                src_indices.append(i)
+                prev_space = True
+            continue
+        folded = ch.replace("đ", "d").replace("Đ", "D")
+        for sub in unicodedata.normalize("NFD", folded):
+            if unicodedata.category(sub) != "Mn":
+                norm_chars.append(sub.lower())
+                src_indices.append(i)
+                prev_space = False
+    while norm_chars and norm_chars[-1] == " ":
+        norm_chars.pop()
+        src_indices.pop()
+    norm_clean = "".join(norm_chars)
+
     hit_idx = -1
-    for tok in tokens:
-        idx = norm_clean.find(tok)
-        if idx != -1:
-            hit_idx = idx
-            break
+    if len(tokens) > 1:
+        phrase_idx = norm_clean.find(" ".join(tokens))
+        if phrase_idx != -1:
+            hit_idx = phrase_idx
+    if hit_idx == -1:
+        for tok in tokens:
+            idx = norm_clean.find(tok)
+            if idx != -1:
+                hit_idx = idx
+                break
     if hit_idx == -1:
         return clean[:max_len] + ("..." if len(clean) > max_len else "")
-    start = max(0, hit_idx - 35)
+    orig_idx = src_indices[hit_idx]
+    start = max(0, orig_idx - 35)
     end = min(len(clean), start + max_len)
+    while start > 0 and unicodedata.category(clean[start]) == "Mn":
+        start -= 1
+    while end < len(clean) and unicodedata.category(clean[end]) == "Mn":
+        end += 1
     prefix = "..." if start > 0 else ""
     suffix = "..." if end < len(clean) else ""
     return f"{prefix}{clean[start:end].strip()}{suffix}"
@@ -239,14 +265,41 @@ def _matches_tokens(norm_text: str, patterns: List[re.Pattern]) -> bool:
     return all(pat.search(norm_text) is not None for pat in patterns)
 
 
-_NORM_LESSON_CACHE: Dict[str, tuple] = {}
+_NORM_LESSON_CACHE_MAX_SIZE = 512
+_NORM_LESSON_CACHE: "OrderedDict[Tuple[str, str], tuple]" = OrderedDict()
+_NORM_LESSON_CACHE_LOCK = threading.Lock()
+
+
+def clear_lesson_norm_cache() -> None:
+    """Clear the bounded lesson search normalization LRU cache."""
+    with _NORM_LESSON_CACHE_LOCK:
+        _NORM_LESSON_CACHE.clear()
+
+
+def _lesson_content_hash(lesson: Lesson) -> str:
+    payload = "\x00".join(
+        [
+            lesson.subject_id or "",
+            str(lesson.grade or ""),
+            lesson.book_series or "",
+            lesson.chapter or "",
+            lesson.title or "",
+            lesson.summary or "",
+            lesson.sim_type or "",
+            lesson.theory_markdown or "",
+        ]
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
 def _get_norm_fields(lesson: Lesson) -> tuple:
-    cache_sig = (lesson.title, lesson.summary, len(lesson.theory_markdown or ""))
-    cached = _NORM_LESSON_CACHE.get(lesson.id)
-    if cached and cached[0] == cache_sig:
-        return cached[1]
+    cache_key = (lesson.id, _lesson_content_hash(lesson))
+    with _NORM_LESSON_CACHE_LOCK:
+        cached = _NORM_LESSON_CACHE.get(cache_key)
+        if cached is not None:
+            _NORM_LESSON_CACHE.move_to_end(cache_key)
+            return cached
+
     subject_aliases = {
         "physics": "vat li vat ly ly",
         "math": "toan hoc hinh hoc dai so",
@@ -264,7 +317,11 @@ def _get_norm_fields(lesson: Lesson) -> tuple:
             normalize_vn(lesson.book_series),
         ]),
     )
-    _NORM_LESSON_CACHE[lesson.id] = (cache_sig, fields)
+    with _NORM_LESSON_CACHE_LOCK:
+        _NORM_LESSON_CACHE[cache_key] = fields
+        _NORM_LESSON_CACHE.move_to_end(cache_key)
+        while len(_NORM_LESSON_CACHE) > _NORM_LESSON_CACHE_MAX_SIZE:
+            _NORM_LESSON_CACHE.popitem(last=False)
     return fields
 
 
@@ -273,13 +330,26 @@ def _theory_matches_phrase(norm_theory: str, norm_q: str, tokens: List[str], pat
         return patterns[0].search(norm_theory) is not None
     if norm_q in norm_theory:
         return True
-    # Require query tokens to appear near each other (within 3 words) in long theory texts
-    proximity = re.compile(
-        r"(?<![a-z0-9])"
-        + r"\s+(?:[a-z0-9]+\s+){0,3}".join(re.escape(t) for t in tokens)
-        + r"(?![a-z0-9])"
-    )
-    return proximity.search(norm_theory) is not None
+    # Avoid excessive proximity checks on long queries: fall back to token conjunction when > 8 tokens
+    if len(tokens) > 8 or not all(tok.isalnum() for tok in tokens):
+        return all(pat.search(norm_theory) is not None for pat in patterns)
+    # Linear-time O(n*k) forward scan (zero backtracking): require tokens in order with <= 3 intervening words
+    words = _WORD_RE.findall(norm_theory)
+    if not words:
+        return False
+    k = len(tokens)
+    max_step = 4  # at most 3 intervening words between consecutive query tokens
+    last_pos = [-1] * k
+    for idx, word in enumerate(words):
+        for j in range(k - 1, 0, -1):
+            prev = last_pos[j - 1]
+            if prev != -1 and idx - prev <= max_step and word == tokens[j]:
+                last_pos[j] = idx
+        if word == tokens[0]:
+            last_pos[0] = idx
+        if last_pos[k - 1] == idx:
+            return True
+    return False
 
 
 def _score_lesson_search(lesson: Lesson, norm_q: str, tokens: List[str]) -> Optional[tuple]:
@@ -335,7 +405,8 @@ def _score_lesson_search(lesson: Lesson, norm_q: str, tokens: List[str]) -> Opti
 
 @router.get("/search", response_model=GlobalSearchResponse)
 def global_search(
-    q: str = Query(default=""),
+    request: Request,
+    q: str = Query(default="", max_length=120),
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
     only_lab: bool = Query(default=False),
@@ -344,8 +415,9 @@ def global_search(
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limit(request, "search", max_requests=60, window_seconds=60)
     norm_q = normalize_vn(q)
-    tokens = [tok for tok in norm_q.split(" ") if tok]
+    tokens = [tok for tok in norm_q.split(" ") if tok][:12]
 
     query = db.query(Lesson)
     if subject and subject != "all":
@@ -400,18 +472,16 @@ def global_search(
     ]
     return GlobalSearchResponse(query=q.strip(), total=total, results=results)
 
-UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", (BASE_DIR / "uploads").as_posix()))
-if not UPLOAD_DIR.is_absolute():
-    UPLOAD_DIR = (BASE_DIR / UPLOAD_DIR).resolve()
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
 
 @router.get("/lessons", response_model=List[LessonListItem])
 def list_lessons(
+    response: Response,
     subject: Optional[str] = Query(default=None),
     grade: Optional[int] = Query(default=None, ge=10, le=12),
     book: Optional[str] = Query(default=None),
-    q: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, max_length=120),
+    limit: int = Query(default=200, ge=1, le=500),
+    offset: int = Query(default=0, ge=0, le=100_000),
     user: Optional[User] = Depends(get_optional_user),
     client_session_id: Optional[str] = Depends(get_client_session_id),
     db: Session = Depends(get_db),
@@ -424,27 +494,44 @@ def list_lessons(
     if book and book != "ALL":
         query = query.filter((Lesson.book_series == book) | (Lesson.book_series == "ALL"))
 
-    lessons = query.order_by(
+    ordered_q = query.order_by(
         Lesson.grade.asc(),
         Lesson.sort_order.asc(),
         Lesson.created_at.asc(),
-    ).all()
+    )
 
     if q and q.strip():
         norm_q = normalize_vn(q)
-        tokens = [tok for tok in norm_q.split(" ") if tok]
+        tokens = [tok for tok in norm_q.split(" ") if tok][:12]
         if tokens:
-            lessons = [l for l in lessons if _score_lesson_search(l, norm_q, tokens) is not None]
+            candidates = ordered_q.all()
+            matched = [lesson for lesson in candidates if _score_lesson_search(lesson, norm_q, tokens) is not None]
+            total = len(matched)
+            lessons = matched[offset : offset + limit]
+        else:
+            total = query.count()
+            lessons = ordered_q.offset(offset).limit(limit).all()
+    else:
+        total = query.count()
+        lessons = ordered_q.offset(offset).limit(limit).all()
 
+    response.headers["X-Total-Count"] = str(total)
+    if not lessons:
+        return []
+
+    page_ids = [lesson.id for lesson in lessons]
     completed_ids = _get_completed_lesson_ids(db, user, client_session_id)
     quiz_counts = dict(
         db.query(QuizQuestion.lesson_id, func.count(QuizQuestion.id))
+        .filter(QuizQuestion.lesson_id.in_(page_ids))
         .group_by(QuizQuestion.lesson_id)
         .all()
     )
     resource_counts = dict(
         _apply_resource_visibility(
-            db.query(LessonResource.lesson_id, func.count(LessonResource.id)),
+            db.query(LessonResource.lesson_id, func.count(LessonResource.id)).filter(
+                LessonResource.lesson_id.in_(page_ids)
+            ),
             user,
             client_session_id,
         )
@@ -454,7 +541,9 @@ def list_lessons(
     best_scores = {
         lid: round(float(max_sc), 4)
         for lid, max_sc in _apply_quiz_attempt_owner_filter(
-            db.query(QuizAttempt.lesson_id, func.max(QuizAttempt.score)),
+            db.query(QuizAttempt.lesson_id, func.max(QuizAttempt.score)).filter(
+                QuizAttempt.lesson_id.in_(page_ids)
+            ),
             user,
             client_session_id,
         )
@@ -464,41 +553,50 @@ def list_lessons(
     }
 
     out: List[LessonListItem] = []
-    for l in lessons:
+    for lesson in lessons:
         out.append(
             LessonListItem(
-                id=l.id,
-                subject_id=l.subject_id,
-                grade=l.grade,
-                book_series=l.book_series,
-                chapter=l.chapter,
-                title=l.title,
-                summary=l.summary,
-                has_lab=l.has_lab,
-                sim_type=l.sim_type,
-                is_completed=(l.id in completed_ids),
-                resource_count=int(resource_counts.get(l.id, 0)),
-                best_score=best_scores.get(l.id),
-                quiz_count=int(quiz_counts.get(l.id, 0)),
+                id=lesson.id,
+                subject_id=lesson.subject_id,
+                grade=lesson.grade,
+                book_series=lesson.book_series,
+                chapter=lesson.chapter,
+                title=lesson.title,
+                summary=lesson.summary,
+                has_lab=lesson.has_lab,
+                sim_type=lesson.sim_type,
+                is_completed=(lesson.id in completed_ids),
+                resource_count=int(resource_counts.get(lesson.id, 0)),
+                best_score=best_scores.get(lesson.id),
+                quiz_count=int(quiz_counts.get(lesson.id, 0)),
             )
         )
     return out
 
 
 @router.post("/lessons", response_model=LessonListItem, status_code=201)
-def create_lesson(payload: LessonCreateIn, db: Session = Depends(get_db)):
+def create_lesson(
+    payload: LessonCreateIn,
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    subject = db.query(Subject).filter(Subject.id == payload.subject_id).first()
+    if not subject:
+        raise HTTPException(status_code=404, detail="Môn học không tồn tại")
+
+    sim_type = (payload.sim_type or "none").strip() or "none"
     lesson_id = f"{payload.subject_id}-{payload.grade}-{uuid.uuid4().hex[:8]}"
-    has_lab = payload.sim_type != "none"
+    has_lab = sim_type != "none"
     lesson = Lesson(
         id=lesson_id,
         subject_id=payload.subject_id,
         grade=payload.grade,
         book_series=payload.book_series,
-        chapter=payload.chapter,
-        title=payload.title,
-        summary=payload.summary or f"Bài học mới thuộc {payload.chapter}",
+        chapter=payload.chapter.strip(),
+        title=payload.title.strip(),
+        summary=(payload.summary or f"Bài học mới thuộc {payload.chapter}").strip(),
         has_lab=has_lab,
-        sim_type=payload.sim_type,
+        sim_type=sim_type,
         sim_config={},
         theory_markdown=payload.theory_markdown or f"## {payload.title}\n\nNội dung đang được giáo viên cập nhật.",
         sort_order=99,
@@ -670,6 +768,7 @@ def get_lesson_detail(
 
 @router.post("/lessons/{lesson_id}/resources", response_model=LessonResourceOut, status_code=201)
 async def add_lesson_resource(
+    request: Request,
     lesson_id: str,
     resource_type: str = Form(...),
     title: str = Form(...),
@@ -686,21 +785,55 @@ async def add_lesson_resource(
     if resource_type not in ("link", "note", "file"):
         raise HTTPException(status_code=400, detail="resource_type phải là link, note hoặc file")
 
+    has_file = file is not None and bool(file.filename)
+    if (resource_type == "file" or has_file) and user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Vui lòng đăng nhập để tải lên tệp đính kèm.",
+        )
+    if user is None and not client_session_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cần đăng nhập hoặc cung cấp X-Client-Session hợp lệ để lưu tài nguyên.",
+        )
+
+    cleaned_title = title.strip()
+    if not cleaned_title or len(cleaned_title) > 255:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Tiêu đề tài nguyên phải từ 1 đến 255 ký tự.",
+        )
+    cleaned_content = content.strip()
+    if len(cleaned_content) > 20_000:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Nội dung tài nguyên vượt quá giới hạn 20.000 ký tự.",
+        )
+    if resource_type == "link" and cleaned_content:
+        cleaned_content = validate_safe_http_url(cleaned_content, https_only=False) or ""
+
     file_url: Optional[str] = None
     file_name: Optional[str] = None
 
-    if file is not None and file.filename:
+    if has_file and file is not None:
+        enforce_rate_limit(
+            request,
+            "lesson_upload",
+            max_requests=15,
+            window_seconds=60,
+            subject_key=user.id if user is not None else None,
+        )
         data = await file.read(MAX_UPLOAD_BYTES + 1)
         stored = save_uploaded_bytes(
             data,
-            filename=file.filename,
-            mime_type=file.content_type,
+            filename=file.filename or "upload",
+            mime_type=None,
             subdir="lessons",
         )
         file_url = stored.file_url
         file_name = stored.file_name
-        if not content:
-            content = f"Tệp đính kèm: {file.filename}"
+        if not cleaned_content:
+            cleaned_content = f"Tệp đính kèm: {stored.file_name}"
 
     resource = LessonResource(
         id=f"res-{uuid.uuid4().hex[:10]}",
@@ -709,8 +842,8 @@ async def add_lesson_resource(
         client_session_id=None if user is not None else client_session_id,
         is_system=False,
         resource_type=resource_type,
-        title=title.strip(),
-        content=content.strip(),
+        title=cleaned_title,
+        content=cleaned_content,
         file_url=file_url,
         file_name=file_name,
     )
@@ -741,40 +874,45 @@ def delete_resource(
     if not resource:
         raise HTTPException(status_code=404, detail="Không tìm thấy tài nguyên")
 
-    if resource.is_system and not (user is not None and user.role == "admin"):
+    is_admin = user is not None and user.role == "admin"
+    if resource.is_system and not is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Không thể xóa tài liệu hệ thống mặc định",
         )
     if resource.user_id is not None:
-        if user is None or (user.id != resource.user_id and user.role != "admin"):
+        if user is None or (user.id != resource.user_id and not is_admin):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Không có quyền xóa tài nguyên này",
             )
     elif resource.client_session_id is not None:
-        if client_session_id != resource.client_session_id and not (user is not None and user.role == "admin"):
+        if client_session_id != resource.client_session_id and not is_admin:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Không có quyền xóa tài nguyên này",
             )
     else:
-        if user is not None and user.role != "admin":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Không có quyền xóa tài nguyên này",
-            )
-        if client_session_id is not None and not (user is not None and user.role == "admin"):
+        # Fail closed on orphan rows (only admin may delete)
+        if not is_admin:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Không có quyền xóa tài nguyên này",
             )
 
-    if resource.file_url:
-        delete_stored_file(resource.file_url)
-
+    file_url = resource.file_url
     db.delete(resource)
     db.commit()
+
+    if file_url:
+        other_refs = (
+            db.query(LessonResource)
+            .filter(LessonResource.file_url == file_url)
+            .count()
+        )
+        if other_refs == 0:
+            delete_stored_file(file_url)
+
     return {"ok": True, "deleted_id": res_id}
 
 
@@ -790,7 +928,7 @@ def record_lesson_progress(
     if not lesson:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài học")
 
-    now = datetime.utcnow()
+    now = utc_now()
     if user is None and client_session_id is None:
         return LessonProgressOut(
             lesson_id=lesson_id,
@@ -952,33 +1090,43 @@ def submit_quiz(
     if not questions:
         raise HTTPException(status_code=400, detail="Bài học chưa có câu hỏi trắc nghiệm")
 
+    if len(json.dumps(payload.answers, ensure_ascii=False).encode("utf-8")) > 64 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Dữ liệu câu trả lời vượt quá giới hạn 64 KB.",
+        )
+
     raw_score = 0.0
     breakdown: List[QuizBreakdownItem] = []
+    filtered_answers: Dict[str, Any] = {}
 
     for q in questions:
-        item = _grade_quiz_question(q, payload.answers.get(q.id))
+        q_ans = payload.answers.get(q.id)
+        if q.id in payload.answers:
+            filtered_answers[q.id] = q_ans
+        item = _grade_quiz_question(q, q_ans)
         raw_score += item.earned_points
         breakdown.append(item)
 
     score = round(raw_score, 4)
     total = float(len(questions))
     pct = round((score / total) * 100) if total > 0 else 0
-    now = datetime.utcnow()
-
-    attempt = QuizAttempt(
-        id=f"att-{uuid.uuid4().hex[:10]}",
-        lesson_id=lesson_id,
-        user_id=user.id if user is not None else None,
-        client_session_id=None if user is not None else client_session_id,
-        score=score,
-        total=total,
-        answers_json=payload.answers,
-        submitted_at=now,
-    )
-    db.add(attempt)
+    now = utc_now()
 
     completed = pct >= 50 or math.isclose(score, total, abs_tol=1e-4)
     if user is not None or client_session_id is not None:
+        attempt_id = f"att-{uuid.uuid4().hex[:10]}"
+        attempt = QuizAttempt(
+            id=attempt_id,
+            lesson_id=lesson_id,
+            user_id=user.id if user is not None else None,
+            client_session_id=None if user is not None else client_session_id,
+            score=score,
+            total=total,
+            answers_json=filtered_answers,
+            submitted_at=now,
+        )
+        db.add(attempt)
         progress = _upsert_lesson_progress(
             db,
             lesson_id=lesson_id,
@@ -988,13 +1136,14 @@ def submit_quiz(
             now=now,
         )
         result_completed = bool(progress.is_completed)
+        db.commit()
     else:
+        # Do not persist orphan QuizAttempt rows without an owner or X-Client-Session
+        attempt_id = f"ephem-{uuid.uuid4().hex[:10]}"
         result_completed = completed
 
-    db.commit()
-
     return QuizSubmitOut(
-        attempt_id=attempt.id,
+        attempt_id=attempt_id,
         score=score,
         total=total,
         percentage=pct,

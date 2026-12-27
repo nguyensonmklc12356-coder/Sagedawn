@@ -200,12 +200,90 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
     return { srcX, barrierX, screenX, centerY, slitHalfGap, f1Y, f2Y, screenHalfH, probeY };
   };
 
-  // Animation loop driving all 3 canvases at 60 FPS + optional auto-sweep
+  const liveRef = useRef({
+    running,
+    animSpeed,
+    sweepMode,
+    lightNm,
+    slitAMm,
+    screenDM,
+    screenXMm,
+    isWhiteLight,
+    fringeI,
+    showWaveField,
+    showWaves,
+    showRays,
+    showRuler,
+    showLabels,
+    diagramSize,
+    oscSize,
+    screenSize,
+    setLightNm,
+    setSlitAMm,
+    setScreenDM,
+    setScreenXMm,
+    setIsWhiteLight,
+    getDiagramGeometry,
+  });
+  liveRef.current = {
+    running,
+    animSpeed,
+    sweepMode,
+    lightNm,
+    slitAMm,
+    screenDM,
+    screenXMm,
+    isWhiteLight,
+    fringeI,
+    showWaveField,
+    showWaves,
+    showRays,
+    showRuler,
+    showLabels,
+    diagramSize,
+    oscSize,
+    screenSize,
+    setLightNm,
+    setSlitAMm,
+    setScreenDM,
+    setScreenXMm,
+    setIsWhiteLight,
+    getDiagramGeometry,
+  };
+
+  // Animation loop driving all 3 canvases at 60 FPS + optional auto-sweep.
+  // Reads live physics parameters/setters from liveRef so auto-sweep does not tear down rAF every frame.
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
 
     const drawAll = (now: number) => {
+      const {
+        running,
+        animSpeed,
+        sweepMode,
+        lightNm,
+        slitAMm,
+        screenDM,
+        screenXMm,
+        isWhiteLight,
+        fringeI,
+        showWaveField,
+        showWaves,
+        showRays,
+        showRuler,
+        showLabels,
+        diagramSize,
+        oscSize,
+        screenSize,
+        setLightNm,
+        setSlitAMm,
+        setScreenDM,
+        setScreenXMm,
+        setIsWhiteLight,
+        getDiagramGeometry,
+      } = liveRef.current;
+
       const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
 
@@ -872,33 +950,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
 
     rafId = requestAnimationFrame(drawAll);
     return () => cancelAnimationFrame(rafId);
-  }, [
-    running,
-    animSpeed,
-    sweepMode,
-    lightNm,
-    slitAMm,
-    screenDM,
-    screenXMm,
-    isWhiteLight,
-    fringeI,
-    showWaveField,
-    showWaves,
-    showRays,
-    showRuler,
-    showLabels,
-    diagramSize.width,
-    diagramSize.height,
-    oscSize.width,
-    oscSize.height,
-    screenSize.width,
-    screenSize.height,
-    setLightNm,
-    setSlitAMm,
-    setScreenDM,
-    setScreenXMm,
-    setIsWhiteLight,
-  ]);
+  }, []);
 
   const handleDiagramPointer = (clientY: number) => {
     const c = diagramCanvasRef.current;

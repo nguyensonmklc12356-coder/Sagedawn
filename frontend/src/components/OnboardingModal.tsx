@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { GraduationCap, MapPin, School, Sparkles, UserCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { GradeFilter } from "../types";
+import { ModalFrame } from "./ModalFrame";
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -83,9 +84,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       : 12;
 
   const [selectedGrade, setSelectedGrade] = useState<10 | 11 | 12>(resolvedDefaultGrade);
-  const [role, setRole] = useState<"student" | "teacher">(
-    user?.role === "teacher" ? "teacher" : "student"
-  );
   const [school, setSchool] = useState(user?.school || "");
   const [province, setProvince] = useState(user?.province || "");
   const [busy, setBusy] = useState(false);
@@ -100,13 +98,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         ? defaultGrade
         : 12
     );
-    setRole(user?.role === "teacher" ? "teacher" : "student");
     setSchool(user?.school || "");
     setProvince(user?.province || "");
     setErr(null);
   }, [isOpen, user, defaultGrade]);
 
   if (!isOpen || !user) return null;
+
+  const roleLabel =
+    user.role === "admin"
+      ? "Quản trị viên"
+      : user.role === "teacher"
+      ? "Giáo viên"
+      : "Học sinh";
 
   const handleComplete = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +119,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     try {
       const updated = await updateProfile({
         grade: selectedGrade,
-        role,
         school: school.trim() || null,
         province: province.trim() || null,
         onboarding_completed: true,
@@ -147,24 +150,28 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div
-      data-testid="onboarding-modal"
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+    <ModalFrame
+      isOpen={Boolean(isOpen && user)}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      ariaLabelledBy="onboarding-modal-title"
+      backdropTestId="onboarding-modal"
+      backdropClassName="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      panelClassName="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0"
     >
-      <div className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl p-4 sm:p-6 text-slate-900 space-y-5 my-auto min-w-0">
-        <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-md shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="font-display font-extrabold text-lg text-slate-900 leading-tight">
-              Chào mừng {user.full_name} đến với Sagedawn!
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Chọn nhanh thông tin học tập để cá nhân hóa lộ trình Toán – Lý – Hóa GDPT 2018.
-            </p>
-          </div>
+      <div className="flex items-start gap-3">
+        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-md shrink-0">
+          <Sparkles className="w-5 h-5" />
         </div>
+        <div className="min-w-0">
+          <h3 id="onboarding-modal-title" className="font-display font-extrabold text-lg text-slate-900 leading-tight">
+            Chào mừng {user.full_name} đến với Sagedawn!
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            Chọn nhanh thông tin học tập để cá nhân hóa lộ trình Toán – Lý – Hóa GDPT 2018.
+          </p>
+        </div>
+      </div>
 
         {err && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
@@ -202,27 +209,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
               Vai trò
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(
-                [
-                  { id: "student", label: "Học sinh" },
-                  { id: "teacher", label: "Giáo viên" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setRole(item.id)}
-                  className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
-                    role === item.id
-                      ? "bg-indigo-50 text-indigo-700 border-indigo-400"
-                      : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-indigo-700">{roleLabel}</span>
+              <span className="text-[11px] text-slate-500">
+                Vai trò giáo viên được cấp bởi quản trị viên.
+              </span>
             </div>
           </div>
 
@@ -280,7 +271,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalFrame>
   );
 };

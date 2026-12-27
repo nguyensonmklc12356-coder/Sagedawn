@@ -24,6 +24,8 @@ import { resolveMediaUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { DashboardOut, LeaderboardEntryOut } from "../types";
+import { safeMediaUrl } from "../utils/safeUrl";
+import { resolvePresetAssetUrl } from "../utils/assetUrls";
 
 interface ProfileViewProps {
   dashboard: DashboardOut | null;
@@ -33,22 +35,30 @@ interface ProfileViewProps {
   onOpenAchievements: () => void;
 }
 
-const PRESET_BANNERS = [
-  { label: "Sagedawn Lab Ngập Nắng", url: "/hero-daylight-home.png" },
-  { label: "Vũ trụ Sagedawn", url: "/sagedawn-hero-bg.png" },
-  { label: "Vật lí Hiện đại", url: "/banner-daylight-physics.png" },
-  { label: "Toán học 3D", url: "/banner-daylight-math.png" },
-  { label: "Hóa học Trực quan", url: "/banner-daylight-chem.png" },
-  { label: "Sóng & Quang học", url: "/banner-physics-hero.png" },
+interface PresetMediaOption {
+  label: string;
+  url: string;
+  thumbUrl: string;
+  thumbWidth: number;
+  thumbHeight: number;
+}
+
+const PRESET_BANNERS: PresetMediaOption[] = [
+  { label: "Sagedawn Lab Ngập Nắng", url: "/hero-daylight-home.webp", thumbUrl: "/hero-daylight-home-thumb.webp", thumbWidth: 320, thumbHeight: 129 },
+  { label: "Vũ trụ Sagedawn", url: "/sagedawn-hero-bg.webp", thumbUrl: "/sagedawn-hero-bg-thumb.webp", thumbWidth: 320, thumbHeight: 179 },
+  { label: "Vật lí Hiện đại", url: "/banner-daylight-physics.webp", thumbUrl: "/banner-daylight-physics-thumb.webp", thumbWidth: 320, thumbHeight: 148 },
+  { label: "Toán học 3D", url: "/banner-daylight-math.webp", thumbUrl: "/banner-daylight-math-thumb.webp", thumbWidth: 320, thumbHeight: 130 },
+  { label: "Hóa học Trực quan", url: "/banner-daylight-chem.webp", thumbUrl: "/banner-daylight-chem-thumb.webp", thumbWidth: 320, thumbHeight: 132 },
+  { label: "Sóng & Quang học", url: "/banner-physics-hero.webp", thumbUrl: "/banner-physics-hero-thumb.webp", thumbWidth: 320, thumbHeight: 136 },
 ];
 
-const PRESET_AVATARS = [
-  { label: "Sóc Sagedawn", url: "/icons/icon-512.png" },
-  { label: "Vật lí Lượng tử", url: "/card-physics-glow.png" },
-  { label: "Toán Hình học 3D", url: "/card-math-3d.png" },
-  { label: "Hóa học Pha lê", url: "/card-chem-glow.png" },
-  { label: "Phòng Lab Vật lí", url: "/card-physics-lab.png" },
-  { label: "Con lắc Thủy tinh", url: "/thumb-pendulum-glass.png" },
+const PRESET_AVATARS: PresetMediaOption[] = [
+  { label: "Sóc Sagedawn", url: "/icons/icon-512.png", thumbUrl: "/icons/icon-512.png", thumbWidth: 512, thumbHeight: 512 },
+  { label: "Vật lí Lượng tử", url: "/card-physics-glow.webp", thumbUrl: "/card-physics-glow-thumb.webp", thumbWidth: 320, thumbHeight: 320 },
+  { label: "Toán Hình học 3D", url: "/card-math-3d.webp", thumbUrl: "/card-math-3d-thumb.webp", thumbWidth: 320, thumbHeight: 215 },
+  { label: "Hóa học Pha lê", url: "/card-chem-glow.webp", thumbUrl: "/card-chem-glow-thumb.webp", thumbWidth: 320, thumbHeight: 417 },
+  { label: "Phòng Lab Vật lí", url: "/card-physics-lab.webp", thumbUrl: "/card-physics-lab-thumb.webp", thumbWidth: 320, thumbHeight: 215 },
+  { label: "Con lắc Thủy tinh", url: "/thumb-pendulum-glass.webp", thumbUrl: "/thumb-pendulum-glass-thumb.webp", thumbWidth: 320, thumbHeight: 179 },
 ];
 
 function getInitials(name: string): string {
@@ -70,9 +80,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [bio, setBio] = useState(user?.bio || "");
   const [grade, setGrade] = useState<10 | 11 | 12 | "">(user?.grade || "");
-  const [role, setRole] = useState<"student" | "teacher">(
-    user?.role === "teacher" ? "teacher" : "student"
-  );
   const [school, setSchool] = useState(user?.school || "");
   const [province, setProvince] = useState(user?.province || "");
 
@@ -104,10 +111,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setFullName(user.full_name || "");
     setBio(user.bio || "");
     setGrade(user.grade || "");
-    setRole(user.role === "teacher" ? "teacher" : "student");
     setSchool(user.school || "");
     setProvince(user.province || "");
   }, [user]);
+
+  const roleLabel =
+    user?.role === "admin"
+      ? "Quản trị viên"
+      : user?.role === "teacher"
+      ? "Giáo viên"
+      : "Học sinh";
 
   const streakDays = dashboard?.streak?.current_streak ?? 0;
   const overview = dashboard?.overview;
@@ -126,7 +139,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         full_name: fullName.trim() || user.full_name,
         bio: bio.trim() || null,
         grade: grade === "" ? null : grade,
-        role,
         school: school.trim() || null,
         province: province.trim() || null,
         onboarding_completed: true,
@@ -143,12 +155,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (!user || !pickerKind) return;
     const cleaned = targetUrl.trim();
     if (!cleaned) return;
+    const validatedUrl = safeMediaUrl(cleaned, { allowBlob: false });
+    if (!validatedUrl) {
+      setErrorMsg("Đường dẫn ảnh không hợp lệ. Chỉ chấp nhận http://, https:// hoặc đường dẫn nội bộ /.");
+      return;
+    }
     setSaving(true);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
       await updateProfile(
-        pickerKind === "avatar" ? { avatar_url: cleaned } : { banner_url: cleaned }
+        pickerKind === "avatar" ? { avatar_url: validatedUrl } : { banner_url: validatedUrl }
       );
       setStatusMsg(
         pickerKind === "avatar" ? "Đã cập nhật Avatar mới!" : "Đã cập nhật Ảnh bìa mới!"
@@ -183,9 +200,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const bannerSrc = user?.banner_url
-    ? resolveMediaUrl(user.banner_url)
-    : "/hero-daylight-home.png";
-  const avatarSrc = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
+    ? resolvePresetAssetUrl(resolveMediaUrl(user.banner_url))
+    : "/hero-daylight-home.webp";
+  const avatarSrc = user?.avatar_url
+    ? resolvePresetAssetUrl(resolveMediaUrl(user.avatar_url))
+    : "";
 
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
@@ -219,6 +238,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <img
             src={bannerSrc}
             alt="Ảnh bìa hồ sơ"
+            decoding="async"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent" />
@@ -250,6 +270,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     src={avatarSrc}
                     alt={user?.full_name || "Avatar"}
                     referrerPolicy="no-referrer"
+                    decoding="async"
                     className="w-full h-full rounded-full object-cover bg-white ring-4 ring-white shadow-xl"
                   />
                 ) : (
@@ -282,7 +303,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {user && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold">
                       <Shield className="w-3 h-3" />
-                      {user.role === "teacher" ? "Giáo viên" : "Học sinh"}
+                      {roleLabel}
                     </span>
                   )}
                 </div>
@@ -431,17 +452,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </select>
                 </label>
 
-                <label className="block space-y-1.5">
+                <div className="block space-y-1.5">
                   <span className="text-xs font-bold text-slate-700">Vai trò</span>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as "student" | "teacher")}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs font-bold"
-                  >
-                    <option value="student">Học sinh</option>
-                    <option value="teacher">Giáo viên</option>
-                  </select>
-                </label>
+                  <div className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-indigo-700">
+                    {roleLabel}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Vai trò giáo viên được cấp bởi quản trị viên.
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -631,8 +650,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     className="group rounded-xl overflow-hidden border border-slate-200 hover:border-indigo-500 text-left transition-all"
                   >
                     <img
-                      src={preset.url}
+                      src={preset.thumbUrl}
                       alt={preset.label}
+                      width={preset.thumbWidth}
+                      height={preset.thumbHeight}
+                      loading="lazy"
+                      decoding="async"
                       className={`w-full object-cover group-hover:scale-105 transition-transform ${
                         pickerKind === "avatar" ? "h-20" : "h-16"
                       }`}

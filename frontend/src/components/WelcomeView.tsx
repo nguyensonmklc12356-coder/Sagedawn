@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { DashboardOut, GradeFilter, SubjectId, SubjectSummary } from "../types";
 import { useLanguage } from "../context/LanguageContext";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { HeroAmbientCanvas } from "./HeroAmbientCanvas";
 import { MobileHomeView } from "./MobileHomeView";
 import {
@@ -76,6 +77,8 @@ interface TopLabCard {
   title: string;
   desc: string;
   thumb: string;
+  thumbWidth: number;
+  thumbHeight: number;
   actionLabel: string;
   onOpen: () => void;
 }
@@ -96,6 +99,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
   onQuickGeometry3D,
 }) => {
   const { t } = useLanguage();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const totalDone =
     dashboard?.overview.total_completed_lessons ??
     subjects.reduce((s, item) => s + item.completed_lessons, 0);
@@ -130,7 +134,9 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
       badge: "Vật lí 11 · 2D + 3D",
       title: "Con lắc lò xo & Đường tròn pha",
       desc: "Quan sát dao động điều hòa, đồ thị x-v-a và vector quay thời gian thực.",
-      thumb: "/thumb-pendulum-glass.png",
+      thumb: "/thumb-pendulum-glass.webp",
+      thumbWidth: 896,
+      thumbHeight: 500,
       actionLabel: "Mở Lab Dao động",
       onOpen: () => onOpenLesson(FLAGSHIP_LESSON_ID, "lab"),
     },
@@ -139,7 +145,9 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
       badge: "Quang học · 2D + 3D",
       title: "Giao thoa khe Young",
       desc: "Điều chỉnh bước sóng λ, khoảng khe a, màn D và đo khoảng vân i trực quan.",
-      thumb: "/card-physics-glow.png",
+      thumb: "/card-physics-glow.webp",
+      thumbWidth: 768,
+      thumbHeight: 768,
       actionLabel: "Mở Lab Giao thoa",
       onOpen: () => onOpenLesson("phys-11-kntt-bai-12", "lab"),
     },
@@ -148,14 +156,16 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
       badge: "Toán 11 · WebGL 3D",
       title: "Hình học không gian 3D",
       desc: "Dựng hình chóp, thiết diện và xoay 360° trực tiếp với cảm ứng mượt mà.",
-      thumb: "/card-math-3d.png",
+      thumb: "/card-math-3d.webp",
+      thumbWidth: 896,
+      thumbHeight: 601,
       actionLabel: "Mở 3D Lab",
       onOpen: onQuickGeometry3D,
     },
   ];
 
-  return (
-    <>
+  if (!isDesktop) {
+    return (
       <MobileHomeView
         userName={userName}
         subjects={subjects}
@@ -169,12 +179,21 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
         onOpenAchievements={onOpenAchievements}
         onQuickGeometry3D={onQuickGeometry3D}
       />
-      <div className="hidden lg:flex flex-col min-h-screen desktop-stem-aurora">
+    );
+  }
+
+  return (
+    <div className="hidden lg:flex flex-col min-h-screen desktop-stem-aurora">
       {/* BLOCK 1: COMPACT DYNAMIC SUNLIT HERO + 4 QUICK-ACTION ENTRY CARDS */}
       <section className="relative overflow-hidden bg-[#EEF5FF] min-h-[300px] sm:min-h-[340px] lg:min-h-[390px] flex items-center pt-[calc(72px+env(safe-area-inset-top))] pb-12 px-4 sm:px-9">
         <img
-          src="/hero-daylight-home.png"
+          src="/hero-daylight-home.webp"
           alt="Sagedawn Robot trong phòng thí nghiệm ngập nắng"
+          width={1376}
+          height={553}
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
           className="absolute inset-0 w-full h-full object-cover object-center lg:object-right select-none pointer-events-none"
         />
         <div
@@ -522,8 +541,12 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                   className="group relative block w-full aspect-[16/10] rounded-2xl overflow-hidden bg-slate-900 border border-white/90 shadow-[0_6px_0_#C2D2FA,0_14px_28px_-6px_rgba(52,85,204,0.28)]"
                 >
                   <img
-                    src="/thumb-pendulum-glass.png"
+                    src="/thumb-pendulum-glass.webp"
                     alt="Mô phỏng Dao động điều hoà"
+                    width={896}
+                    height={500}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover brightness-105 group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/10 to-transparent flex items-end justify-between p-3.5">
@@ -572,7 +595,10 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
                       <img
                         src={lab.thumb}
                         alt={lab.title}
+                        width={lab.thumbWidth}
+                        height={lab.thumbHeight}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/75 backdrop-blur-sm border border-white/25 text-[11px] font-bold text-cyan-200">
@@ -680,6 +706,5 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
         </section>
       </div>
     </div>
-    </>
   );
 };

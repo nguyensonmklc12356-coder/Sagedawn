@@ -21,6 +21,7 @@ import {
   resolveMediaUrl,
   toggleSaveCommunityResource,
 } from "../api/client";
+import { safeHref } from "../utils/safeUrl";
 import {
   CommunityResourceSummaryOut,
   DashboardOut,
@@ -175,8 +176,11 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
         return;
       }
       if (detail.attachment_url) {
-        window.open(resolveMediaUrl(detail.attachment_url), "_blank", "noopener,noreferrer");
-        return;
+        const safeUrl = resolveMediaUrl(detail.attachment_url);
+        if (safeUrl) {
+          window.open(safeUrl, "_blank", "noopener,noreferrer");
+          return;
+        }
       }
     } catch {
       // fall through to community marketplace
@@ -186,11 +190,17 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
   const handleOpenPersonalResource = (res: LessonResource) => {
     if (res.resource_type === "file" && res.file_url) {
-      window.open(resolveMediaUrl(res.file_url), "_blank", "noopener,noreferrer");
+      const safeUrl = resolveMediaUrl(res.file_url);
+      if (safeUrl) {
+        window.open(safeUrl, "_blank", "noopener,noreferrer");
+      }
       return;
     }
-    if (res.resource_type === "link" && res.content?.startsWith("http")) {
-      window.open(res.content, "_blank", "noopener,noreferrer");
+    if (res.resource_type === "link" && res.content) {
+      const safeUrl = safeHref(res.content);
+      if (safeUrl) {
+        window.open(safeUrl, "_blank", "noopener,noreferrer");
+      }
       return;
     }
     onOpenLesson(res.lesson_id);

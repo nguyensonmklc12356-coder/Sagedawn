@@ -1,0 +1,25 @@
+[project]
+name = "sagedawn-backend"
+version = "2.1.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+force-exclude = true
+extend-exclude = [
+    ".venv",
+    "alembic/versions",
+    "uploads",
+    "generate_*.py",
+    "app/curriculum_*.py",
+    "app/exam_data/*.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "DTZ003"]
+ignore = [
+    "E501",  # Vietnamese copy/SQL/URLs occasionally exceed 120 chars
+    "E741",  # Existing short loop variable names in list comprehensions
+    "B008",  # FastAPI uses Depends/Query/Body/File/Form in default args
+]

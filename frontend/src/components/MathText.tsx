@@ -2,11 +2,46 @@ import React, { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { resolveMediaUrl } from "../api/client";
+import { safeMarkdownImageUrl } from "../utils/safeUrl";
 
 interface MathTextProps {
   text: string;
   className?: string;
   inline?: boolean;
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function createSentinelPrefix(source: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const bytes = new Uint8Array(8);
+      crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      const prefix = `\uE000SD_${hex}_`;
+      if (!source.includes(prefix)) {
+        return prefix;
+      }
+    }
+  }
+  let counter = 0;
+  let prefix = `\uE000SD_FB_${counter}_`;
+  while (source.includes(prefix)) {
+    counter += 1;
+    prefix = `\uE000SD_FB_${counter}_`;
+  }
+  return prefix;
 }
 
 function renderKatex(tex: string, displayMode: boolean): string {
@@ -15,18 +50,13 @@ function renderKatex(tex: string, displayMode: boolean): string {
       displayMode,
       throwOnError: false,
       strict: false,
+      trust: false,
+      maxSize: 10,
+      maxExpand: 1000,
     });
   } catch {
-    return tex;
+    return `<span class="font-mono text-rose-700">${escapeHtml(tex)}</span>`;
   }
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function isEscaped(str: string, idx: number): boolean {
@@ -40,12 +70,58 @@ function isEscaped(str: string, idx: number): boolean {
 function formatInlineMarkdown(line: string, inheritColor = false): string {
   if (!line) return "";
 
+  const mathPrefix = createSentinelPrefix(line);
+  const codePrefix = createSentinelPrefix(line + mathPrefix);
   const mathTokens: string[] = [];
+  const codeTokens: string[] = [];
   let tokenized = "";
   let i = 0;
 
   while (i < line.length) {
     const ch = line[i];
+
+    // Extract inline code spans first so math/markdown inside backticks are not parsed
+    if (ch === "`" && !isEscaped(line, i)) {
+      let tickLen = 0;
+      while (i + tickLen < line.length && line[i + tickLen] === "`") {
+        tickLen++;
+      }
+      const closer = "`".repeat(tickLen);
+      let searchIdx = i + tickLen;
+      let endIdx = -1;
+      while (searchIdx <= line.length - tickLen) {
+        const found = line.indexOf(closer, searchIdx);
+        if (found === -1) break;
+        const prevIsTick = found > 0 && line[found - 1] === "`";
+        const nextIsTick =
+          found + tickLen < line.length && line[found + tickLen] === "`";
+        if (!prevIsTick && !nextIsTick) {
+          endIdx = found;
+          break;
+        }
+        searchIdx = found + 1;
+      }
+      if (endIdx !== -1) {
+        let codeContent = line.slice(i + tickLen, endIdx);
+        if (
+          codeContent.length >= 2 &&
+          codeContent.startsWith(" ") &&
+          codeContent.endsWith(" ") &&
+          codeContent.trim().length > 0
+        ) {
+          codeContent = codeContent.slice(1, -1);
+        }
+        const idx = codeTokens.length;
+        codeTokens.push(
+          `<code class="px-1.5 py-0.5 rounded-md bg-indigo-50/90 border border-indigo-100 text-indigo-900 font-mono text-[0.85em]">${escapeHtml(
+            codeContent
+          )}</code>`
+        );
+        tokenized += `${codePrefix}${idx}\uE001`;
+        i = endIdx + tickLen;
+        continue;
+      }
+    }
 
     // Preserve escaped dollar signs outside math as literal $
     if (ch === "\\" && i + 1 < line.length && line[i + 1] === "$") {
@@ -66,7 +142,7 @@ function formatInlineMarkdown(line: string, inheritColor = false): string {
         const tex = line.slice(i + 1, end);
         const idx = mathTokens.length;
         mathTokens.push(renderKatex(tex, false));
-        tokenized += `@@IMATH_${idx}@@`;
+        tokenized += `${mathPrefix}${idx}\uE001`;
         i = end + 1;
         continue;
       }
@@ -83,12 +159,12 @@ function formatInlineMarkdown(line: string, inheritColor = false): string {
     /\*([^\s*](?:[^*\n]*?[^\s*])?)\*/g,
     '<em class="italic opacity-90">$1</em>'
   );
-  safe = safe.replace(
-    /`([^`]+)`/g,
-    '<code class="px-1.5 py-0.5 rounded-md bg-indigo-50/90 border border-indigo-100 text-indigo-900 font-mono text-[0.85em]">$1</code>'
-  );
 
-  return safe.replace(/@@IMATH_(\d+)@@/g, (_, idxStr) => mathTokens[Number(idxStr)] ?? "");
+  const mathRe = new RegExp(`${escapeRegExp(mathPrefix)}(\\d+)\uE001`, "g");
+  safe = safe.replace(mathRe, (_, idxStr) => mathTokens[Number(idxStr)] ?? "");
+
+  const codeRe = new RegExp(`${escapeRegExp(codePrefix)}(\\d+)\uE001`, "g");
+  return safe.replace(codeRe, (_, idxStr) => codeTokens[Number(idxStr)] ?? "");
 }
 
 function parseTableRow(line: string): string[] {
@@ -298,7 +374,14 @@ function renderDisplayMathBox(tex: string, compact: boolean): string {
   )}</div>`;
 }
 
-function renderCalloutBlock(rawLines: string[], blockTokens: string[]): string {
+interface RenderTokenContext {
+  blockPrefix: string;
+  blockTokens: string[];
+  fencePrefix: string;
+  fenceTokens: string[];
+}
+
+function renderCalloutBlock(rawLines: string[], ctx: RenderTokenContext): string {
   const lines = rawLines.map((l) => l.replace(/^[ \t]*>[ \t]?/, ""));
   const firstNonEmptyIdx = lines.findIndex((l) => l.trim().length > 0);
   if (firstNonEmptyIdx === -1) return "";
@@ -367,13 +450,15 @@ function renderCalloutBlock(rawLines: string[], blockTokens: string[]): string {
       }</div>`
     : "";
 
-  const innerHtml = renderLinesToHtml(bodyLines, blockTokens, true);
+  const innerHtml = renderLinesToHtml(bodyLines, ctx, true);
 
   return `<blockquote class="${theme.cardCls} ${theme.bodyCls} px-4 py-3.5 rounded-2xl rounded-l-lg text-[0.96em] my-4 first:mt-0 last:mb-0 leading-relaxed">${headerHtml}<div class="space-y-2 [&>p]:my-0 [&>ul]:my-1.5 [&>ol]:my-1.5">${innerHtml}</div></blockquote>`;
 }
 
-function renderLinesToHtml(lines: string[], blockTokens: string[], inCallout: boolean): string {
+function renderLinesToHtml(lines: string[], ctx: RenderTokenContext, inCallout: boolean): string {
   const htmlParts: string[] = [];
+  const blockRe = new RegExp(`^${escapeRegExp(ctx.blockPrefix)}(\\d+)\uE001$`);
+  const fenceRe = new RegExp(`^${escapeRegExp(ctx.fencePrefix)}(\\d+)\uE001$`);
   let listType: "ul" | "ol" | null = null;
   let i = 0;
 
@@ -394,55 +479,62 @@ function renderLinesToHtml(lines: string[], blockTokens: string[], inCallout: bo
       continue;
     }
 
+    // Standalone fenced code block
+    const fenceMatch = trimmed.match(fenceRe);
+    if (fenceMatch) {
+      closeList();
+      htmlParts.push(ctx.fenceTokens[Number(fenceMatch[1])] ?? "");
+      i++;
+      continue;
+    }
+
     // Visual Diagram Card: ![caption](url)
     const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
     if (imgMatch) {
       closeList();
       const altText = imgMatch[1].trim();
       const rawUrl = imgMatch[2].trim();
-      const isDiagram = rawUrl.startsWith("/diagrams/") && !rawUrl.includes("..");
-      const isSafe =
-        isDiagram ||
-        (rawUrl.startsWith("/uploads/") && !rawUrl.includes("..")) ||
-        rawUrl.startsWith("https://") ||
-        rawUrl.startsWith("http://");
+      const safeImgUrl = safeMarkdownImageUrl(rawUrl);
 
-      if (isSafe) {
-        const resolvedUrl = isDiagram ? rawUrl : resolveMediaUrl(rawUrl);
-        const escapedUrl = escapeHtml(resolvedUrl);
-        const escapedAlt = escapeHtml(altText);
-        const isSvg = resolvedUrl.toLowerCase().split("?")[0].endsWith(".svg");
-        const imgSizeCls = isSvg
-          ? "w-full max-w-[740px] max-h-[430px] h-auto object-contain"
-          : "max-h-[380px] w-auto max-w-full h-auto object-contain";
+      if (safeImgUrl) {
+        const isDiagram = safeImgUrl.startsWith("/diagrams/");
+        const resolvedUrl = isDiagram ? safeImgUrl : resolveMediaUrl(safeImgUrl);
+        if (resolvedUrl) {
+          const escapedUrl = escapeHtml(resolvedUrl);
+          const escapedAlt = escapeHtml(altText);
+          const isSvg = resolvedUrl.toLowerCase().split("?")[0].endsWith(".svg");
+          const imgSizeCls = isSvg
+            ? "w-full max-w-[740px] max-h-[430px] h-auto object-contain"
+            : "max-h-[380px] w-auto max-w-full h-auto object-contain";
 
-        const capHtml = altText
-          ? `<figcaption class="px-4 py-2.5 border-t border-indigo-100/80 bg-white/95 text-xs sm:text-[13px] text-slate-600 text-center leading-relaxed">${formatInlineMarkdown(
-              altText
-            )}</figcaption>`
-          : "";
+          const capHtml = altText
+            ? `<figcaption class="px-4 py-2.5 border-t border-indigo-100/80 bg-white/95 text-xs sm:text-[13px] text-slate-600 text-center leading-relaxed">${formatInlineMarkdown(
+                altText
+              )}</figcaption>`
+            : "";
 
-        htmlParts.push(
-          `<figure class="my-5 max-w-full rounded-2xl border border-indigo-200/80 bg-gradient-to-b from-white via-[#F9FBFF] to-[#F3F7FF] shadow-[0_8px_24px_-12px_rgba(49,62,130,0.16)] overflow-hidden">` +
-            `<div class="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-indigo-100/90 bg-white/95">` +
-            `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/75 text-[11px] font-bold text-indigo-700">${ICONS.diagram}<span>Sơ đồ trực quan</span></span>` +
-            `<button type="button" data-lightbox-src="${escapedUrl}" data-lightbox-caption="${escapedAlt}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hover:bg-indigo-50 border border-indigo-200/80 text-[11px] font-bold text-indigo-700 transition-colors cursor-pointer">${ICONS.zoomIn}<span>Phóng to</span></button>` +
-            `</div>` +
-            `<div role="button" tabindex="0" aria-label="Phóng to sơ đồ trực quan" data-lightbox-src="${escapedUrl}" data-lightbox-caption="${escapedAlt}" class="relative p-3 sm:p-5 flex items-center justify-center cursor-zoom-in group" style="background-color:#fafcff;background-image:radial-gradient(rgba(79,70,229,0.14) 1px,transparent 1px);background-size:16px 16px;">` +
-            `<img src="${escapedUrl}" alt="${escapedAlt}" loading="lazy" class="${imgSizeCls} rounded-lg transition-transform duration-200 group-hover:scale-[1.01]" />` +
-            `</div>` +
-            `${capHtml}</figure>`
-        );
+          htmlParts.push(
+            `<figure class="my-5 max-w-full rounded-2xl border border-indigo-200/80 bg-gradient-to-b from-white via-[#F9FBFF] to-[#F3F7FF] shadow-[0_8px_24px_-12px_rgba(49,62,130,0.16)] overflow-hidden">` +
+              `<div class="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-indigo-100/90 bg-white/95">` +
+              `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/75 text-[11px] font-bold text-indigo-700">${ICONS.diagram}<span>Sơ đồ trực quan</span></span>` +
+              `<button type="button" data-lightbox-src="${escapedUrl}" data-lightbox-caption="${escapedAlt}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hover:bg-indigo-50 border border-indigo-200/80 text-[11px] font-bold text-indigo-700 transition-colors cursor-pointer">${ICONS.zoomIn}<span>Phóng to</span></button>` +
+              `</div>` +
+              `<div role="button" tabindex="0" aria-label="Phóng to sơ đồ trực quan" data-lightbox-src="${escapedUrl}" data-lightbox-caption="${escapedAlt}" class="relative p-3 sm:p-5 flex items-center justify-center cursor-zoom-in group" style="background-color:#fafcff;background-image:radial-gradient(rgba(79,70,229,0.14) 1px,transparent 1px);background-size:16px 16px;">` +
+              `<img src="${escapedUrl}" alt="${escapedAlt}" loading="lazy" class="${imgSizeCls} rounded-lg transition-transform duration-200 group-hover:scale-[1.01]" />` +
+              `</div>` +
+              `${capHtml}</figure>`
+          );
+        }
       }
       i++;
       continue;
     }
 
     // Standalone display math block
-    const blockMatch = trimmed.match(/^@@MATH_BLOCK_(\d+)@@$/);
+    const blockMatch = trimmed.match(blockRe);
     if (blockMatch) {
       closeList();
-      htmlParts.push(blockTokens[Number(blockMatch[1])] ?? "");
+      htmlParts.push(ctx.blockTokens[Number(blockMatch[1])] ?? "");
       i++;
       continue;
     }
@@ -455,7 +547,7 @@ function renderLinesToHtml(lines: string[], blockTokens: string[], inCallout: bo
         quoteLines.push(lines[i]);
         i++;
       }
-      const renderedCallout = renderCalloutBlock(quoteLines, blockTokens);
+      const renderedCallout = renderCalloutBlock(quoteLines, ctx);
       if (renderedCallout) {
         htmlParts.push(renderedCallout);
       }
@@ -599,38 +691,161 @@ function renderLinesToHtml(lines: string[], blockTokens: string[], inCallout: bo
   return htmlParts.join("");
 }
 
+function extractFencedCodeBlocks(
+  input: string,
+  fencePrefix: string,
+  fenceTokens: string[]
+): string {
+  const lines = input.split(/\r?\n/);
+  const out: string[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const openMatch = line.match(/^[ \t]*(`{3,}|~{3,})([^`~]*)$/);
+    if (openMatch) {
+      const marker = openMatch[1];
+      const markerChar = marker[0];
+      const markerLen = marker.length;
+      const closeRe = new RegExp(`^[ \\t]*${escapeRegExp(markerChar)}{${markerLen},}[ \\t]*$`);
+      let closeIdx = -1;
+      for (let j = i + 1; j < lines.length; j++) {
+        if (closeRe.test(lines[j])) {
+          closeIdx = j;
+          break;
+        }
+      }
+      if (closeIdx !== -1) {
+        const codeText = lines.slice(i + 1, closeIdx).join("\n");
+        const idx = fenceTokens.length;
+        fenceTokens.push(
+          `<pre class="my-3 overflow-x-auto rounded-xl bg-slate-900 text-slate-100 p-3.5 text-xs font-mono leading-relaxed"><code>${escapeHtml(
+            codeText
+          )}</code></pre>`
+        );
+        out.push(`${fencePrefix}${idx}\uE001`);
+        i = closeIdx + 1;
+        continue;
+      }
+    }
+    out.push(line);
+    i++;
+  }
+
+  return out.join("\n");
+}
+
+function replaceDisplayMathSkippingCodeSpans(
+  input: string,
+  blockPrefix: string,
+  blockTokens: string[]
+): string {
+  let out = "";
+  let i = 0;
+
+  while (i < input.length) {
+    const ch = input[i];
+
+    // Skip inline backtick code spans (single-line) so $$...$$ inside code is preserved
+    if (ch === "`" && !isEscaped(input, i)) {
+      let tickLen = 0;
+      while (i + tickLen < input.length && input[i + tickLen] === "`") {
+        tickLen++;
+      }
+      const closer = "`".repeat(tickLen);
+      const lineEnd = input.indexOf("\n", i + tickLen);
+      const searchLimit = lineEnd === -1 ? input.length : lineEnd;
+      let searchIdx = i + tickLen;
+      let endIdx = -1;
+      while (searchIdx <= searchLimit - tickLen) {
+        const found = input.indexOf(closer, searchIdx);
+        if (found === -1 || found > searchLimit - tickLen) break;
+        const prevIsTick = found > 0 && input[found - 1] === "`";
+        const nextIsTick =
+          found + tickLen < input.length && input[found + tickLen] === "`";
+        if (!prevIsTick && !nextIsTick) {
+          endIdx = found;
+          break;
+        }
+        searchIdx = found + 1;
+      }
+      if (endIdx !== -1) {
+        out += input.slice(i, endIdx + tickLen);
+        i = endIdx + tickLen;
+        continue;
+      }
+      out += input.slice(i, i + tickLen);
+      i += tickLen;
+      continue;
+    }
+
+    if (ch === "$" && input[i + 1] === "$" && !isEscaped(input, i)) {
+      let end = i + 2;
+      while (end < input.length - 1) {
+        if (input[end] === "$" && input[end + 1] === "$" && !isEscaped(input, end)) {
+          break;
+        }
+        end++;
+      }
+      if (end < input.length - 1 && end > i + 2) {
+        const rawTex = input.slice(i + 2, end);
+        const matchLen = end + 2 - i;
+        const lastNl = input.lastIndexOf("\n", i - 1);
+        const linePrefix = input.slice(lastNl + 1, i);
+        const insideQuote = /^[ \t]*>/.test(linePrefix);
+
+        const cleanedTex = rawTex
+          .split(/\r?\n/)
+          .map((l) => l.replace(/^[ \t]*>[ \t]?/, ""))
+          .join("\n")
+          .trim();
+
+        const idx = blockTokens.length;
+        blockTokens.push(renderDisplayMathBox(cleanedTex, insideQuote));
+
+        if (insideQuote) {
+          const onlyQuotePrefix = /^[ \t]*>[ \t]*$/.test(linePrefix);
+          const afterSlice = input.slice(i + matchLen);
+          const hasTrailingInline = /^[^\r\n]*\S/.test(afterSlice);
+          const before = onlyQuotePrefix ? "" : "\n> ";
+          const after = hasTrailingInline ? "\n> " : "";
+          out += `${before}${blockPrefix}${idx}\uE001${after}`;
+        } else {
+          out += `\n${blockPrefix}${idx}\uE001\n`;
+        }
+        i = end + 2;
+        continue;
+      }
+    }
+
+    out += ch;
+    i++;
+  }
+
+  return out;
+}
+
 function renderMarkdownWithMath(input: string): string {
   if (!input) return "";
 
+  const fencePrefix = createSentinelPrefix(input);
+  const blockPrefix = createSentinelPrefix(input + fencePrefix);
+  const fenceTokens: string[] = [];
   const blockTokens: string[] = [];
-  const withPlaceholders = input.replace(/\$\$([\s\S]+?)\$\$/g, (match, tex, offset, fullStr) => {
-    const idx = blockTokens.length;
-    const lastNl = fullStr.lastIndexOf("\n", offset - 1);
-    const linePrefix = fullStr.slice(lastNl + 1, offset);
-    const insideQuote = /^[ \t]*>/.test(linePrefix);
 
-    const cleanedTex = String(tex)
-      .split(/\r?\n/)
-      .map((l) => l.replace(/^[ \t]*>[ \t]?/, ""))
-      .join("\n")
-      .trim();
-
-    blockTokens.push(renderDisplayMathBox(cleanedTex, insideQuote));
-
-    if (insideQuote) {
-      const onlyQuotePrefix = /^[ \t]*>[ \t]*$/.test(linePrefix);
-      const afterSlice = fullStr.slice(offset + match.length);
-      const hasTrailingInline = /^[^\r\n]*\S/.test(afterSlice);
-      const before = onlyQuotePrefix ? "" : "\n> ";
-      const after = hasTrailingInline ? "\n> " : "";
-      return `${before}@@MATH_BLOCK_${idx}@@${after}`;
-    }
-
-    return `\n@@MATH_BLOCK_${idx}@@\n`;
-  });
+  const withoutFences = extractFencedCodeBlocks(input, fencePrefix, fenceTokens);
+  const withPlaceholders = replaceDisplayMathSkippingCodeSpans(
+    withoutFences,
+    blockPrefix,
+    blockTokens
+  );
 
   const lines = withPlaceholders.split(/\r?\n/);
-  return renderLinesToHtml(lines, blockTokens, false);
+  return renderLinesToHtml(
+    lines,
+    { blockPrefix, blockTokens, fencePrefix, fenceTokens },
+    false
+  );
 }
 
 const MATH_HTML_CACHE = new Map<string, string>();

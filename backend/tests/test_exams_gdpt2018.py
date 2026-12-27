@@ -136,7 +136,8 @@ def test_attempt_resume_autosave_ownership_and_no_leakage(client: TestClient):
     assert in_prog_data["status"] == "in_progress"
     assert in_prog_data["answers"] == draft_answers
     assert in_prog_data["flagged_ids"] == [q0["id"]]
-    assert in_prog_data["time_spent_seconds"] == 45
+    # timed_mock enforces server wall-clock elapsed time (ignores spoofed client value 45)
+    assert 0 <= in_prog_data["time_spent_seconds"] < 10
     _assert_no_answer_leakage(in_prog_data["exam"]["questions"])
 
     # User B cannot patch User A's attempt

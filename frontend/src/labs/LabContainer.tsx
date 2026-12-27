@@ -12,6 +12,8 @@ import {
   UserCheck,
 } from "lucide-react";
 import { createSimulation, deleteSimulation, fetchSimulations } from "../api/client";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { useAuth } from "../context/AuthContext";
 import { SavedSimulation, SimType } from "../types";
 
 const CubicFunctionLab = lazy(() =>
@@ -69,48 +71,63 @@ export const LabContainer: React.FC<LabContainerProps> = ({
   initialSavedSims,
   onExpandLesson,
 }) => {
+  const { user } = useAuth();
+  const defaultSaveRole: "teacher" | "student" =
+    user?.role === "admin" || user?.role === "teacher" ? "teacher" : "student";
+
   const [savedSims, setSavedSims] = useState<SavedSimulation[]>(initialSavedSims || []);
   const [localParams, setLocalParams] = useState<Record<string, unknown> | null>(externalParams);
   const [localSyncSeq, setLocalSyncSeq] = useState(syncSeq);
   const liveParamsRef = useRef<Record<string, unknown>>(simConfig);
+  const fetchSimsSeqRef = useRef(0);
 
   const [showSavedDrawer, setShowSavedDrawer] = useState(false);
   const [showSaveForm, setShowSaveForm] = useState(false);
   const [saveTitle, setSaveTitle] = useState("");
-  const [saveRole, setSaveRole] = useState<"teacher" | "student">("teacher");
+  const [saveRole, setSaveRole] = useState<"teacher" | "student">(defaultSaveRole);
   const [saveDesc, setSaveDesc] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (syncSeq > 0 && externalParams) {
-      setLocalParams(externalParams);
-      setLocalSyncSeq((n) => n + 1);
-    }
-  }, [syncSeq, externalParams]);
+    setSaveRole(defaultSaveRole);
+  }, [defaultSaveRole]);
 
   useEffect(() => {
     liveParamsRef.current = simConfig;
     if (syncSeq > 0 && externalParams) {
       setLocalParams(externalParams);
-      setLocalSyncSeq(syncSeq);
+      setLocalSyncSeq((n) => Math.max(n + 1, syncSeq));
     } else {
       setLocalParams(null);
     }
+  }, [lessonId, simType, simConfig, syncSeq, externalParams]);
+
+  useEffect(() => {
     if (initialSavedSims) {
       setSavedSims(initialSavedSims);
     }
-    if (simType !== "none") {
-      void fetchSimulations({ sim_type: simType })
-        .then((list) =>
-          setSavedSims(
-            lessonId
-              ? list.filter((s) => !s.lesson_id || s.lesson_id === lessonId)
-              : list
-          )
-        )
-        .catch(() => {});
-    }
-  }, [lessonId, simType, simConfig, initialSavedSims]);
+    if (simType === "none") return;
+
+    let cancelled = false;
+    const seq = ++fetchSimsSeqRef.current;
+
+    void fetchSimulations({ sim_type: simType })
+      .then((list) => {
+        if (cancelled || seq !== fetchSimsSeqRef.current) return;
+        setSavedSims(
+          lessonId
+            ? list.filter((s) => !s.lesson_id || s.lesson_id === lessonId)
+            : list
+        );
+      })
+      .catch(() => {
+        // Keep existing or initialSavedSims on transient fetch error
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lessonId, simType, initialSavedSims]);
 
   // Store live slider state in ref so rapid dragging never triggers parent React re-renders
   const handleParamsReport = useCallback((params: Record<string, unknown>) => {
@@ -355,15 +372,17 @@ export const LabContainer: React.FC<LabContainerProps> = ({
 
       {/* Actual Lab Component */}
       <div className="flex-1 min-h-0 flex flex-col overflow-y-auto">
-        <Suspense
-          fallback={
-            <div className="flex-1 flex items-center justify-center p-8 text-xs font-semibold text-slate-500">
-              Đang nạp mô phỏng trực quan 2D/3D...
-            </div>
-          }
-        >
-          {labNode}
-        </Suspense>
+        <ErrorBoundary name={`lab-${simType}`} resetKey={labKey} compact>
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-xs font-semibold text-slate-500">
+                Đang nạp mô phỏng trực quan 2D/3D...
+              </div>
+            }
+          >
+            {labNode}
+          </Suspense>
+        </ErrorBoundary>
       </div>
     </div>
   );

@@ -34,6 +34,7 @@ from ..schemas import (
     SubjectSummary,
     WeakChapterOut,
 )
+from ..utils.time import utc_now
 from .auth_service import user_to_out
 
 VN_UTC_OFFSET = timedelta(hours=7)
@@ -72,7 +73,7 @@ def _compute_streak(timestamps: List[Optional[datetime]]) -> StreakStatsOut:
         else:
             run = 1
 
-    today_vn = (datetime.utcnow() + VN_UTC_OFFSET).date()
+    today_vn = (utc_now() + VN_UTC_OFFSET).date()
     studied_today = today_vn in date_set
     yesterday_vn = today_vn - timedelta(days=1)
 
@@ -642,6 +643,12 @@ def build_user_dashboard(
     )
 
 
+def _anonymize_public_user_id(user_id: str) -> str:
+    import hashlib
+
+    return f"pub-{hashlib.sha256(user_id.encode('utf-8')).hexdigest()[:10]}"
+
+
 def build_leaderboard(
     db: Session,
     current_user: Optional[User] = None,
@@ -650,8 +657,17 @@ def build_leaderboard(
     sort_by: str = "xp",
     limit: int = 50,
 ) -> LeaderboardOut:
-    """Compute real-user leaderboard ranked by composite XP or active streak."""
-    users_q = db.query(User).filter(User.is_active.is_(True))
+    """Compute real-user leaderboard ranked by composite XP or active streak with minimized public PII."""
+    users_q = db.query(
+        User.id,
+        User.full_name,
+        User.avatar_url,
+        User.role,
+        User.grade,
+        User.school,
+        User.province,
+        User.created_at,
+    ).filter(User.is_active.is_(True))
     if grade in (10, 11, 12):
         users_q = users_q.filter(User.grade == grade)
     users = users_q.all()
@@ -666,19 +682,34 @@ def build_leaderboard(
         )
 
     user_ids = [u.id for u in users]
+    is_authenticated = current_user is not None
 
     progress_rows = (
-        db.query(UserLessonProgress)
+        db.query(
+            UserLessonProgress.user_id,
+            UserLessonProgress.is_completed,
+            UserLessonProgress.last_studied_at,
+            UserLessonProgress.completed_at,
+        )
         .filter(UserLessonProgress.user_id.in_(user_ids))
         .all()
     )
     quiz_rows = (
-        db.query(QuizAttempt)
+        db.query(
+            QuizAttempt.user_id,
+            QuizAttempt.score,
+            QuizAttempt.submitted_at,
+        )
         .filter(QuizAttempt.user_id.in_(user_ids))
         .all()
     )
     exam_rows = (
-        db.query(ExamAttempt)
+        db.query(
+            ExamAttempt.user_id,
+            ExamAttempt.score,
+            ExamAttempt.submitted_at,
+            ExamAttempt.started_at,
+        )
         .filter(ExamAttempt.user_id.in_(user_ids), ExamAttempt.status == "submitted")
         .all()
     )
@@ -689,22 +720,22 @@ def build_leaderboard(
         .all()
     )
 
-    progress_by_user: Dict[str, List[UserLessonProgress]] = {}
+    progress_by_user: Dict[str, list] = {}
     for row in progress_rows:
         if row.user_id:
             progress_by_user.setdefault(row.user_id, []).append(row)
 
-    quiz_by_user: Dict[str, List[QuizAttempt]] = {}
+    quiz_by_user: Dict[str, list] = {}
     for row in quiz_rows:
         if row.user_id:
             quiz_by_user.setdefault(row.user_id, []).append(row)
 
-    exam_by_user: Dict[str, List[ExamAttempt]] = {}
+    exam_by_user: Dict[str, list] = {}
     for row in exam_rows:
         if row.user_id:
             exam_by_user.setdefault(row.user_id, []).append(row)
 
-    scored_rows: List[Tuple[tuple, User, LeaderboardEntryOut]] = []
+    scored_rows: List[Tuple[tuple, Any, LeaderboardEntryOut]] = []
     for u in users:
         u_prog = progress_by_user.get(u.id, [])
         u_quiz = quiz_by_user.get(u.id, [])
@@ -747,15 +778,16 @@ def build_leaderboard(
             )
         )
 
+        is_self = bool(current_user and current_user.id == u.id)
         entry = LeaderboardEntryOut(
             rank=0,
-            user_id=u.id,
+            user_id=u.id if is_self else _anonymize_public_user_id(u.id),
             full_name=u.full_name,
-            avatar_url=u.avatar_url,
+            avatar_url=u.avatar_url if is_authenticated else None,
             role=u.role or "student",
             grade=u.grade,
-            school=u.school,
-            province=u.province,
+            school=u.school if is_authenticated else None,
+            province=u.province if is_authenticated else None,
             xp=xp,
             current_streak=streak.current_streak,
             longest_streak=streak.longest_streak,
@@ -763,7 +795,7 @@ def build_leaderboard(
             exams_submitted=len(u_exam),
             avg_exam_score=avg_exam_score,
             badges_unlocked=badges_unlocked,
-            is_current_user=bool(current_user and current_user.id == u.id),
+            is_current_user=is_self,
         )
 
         if sort_by == "streak":

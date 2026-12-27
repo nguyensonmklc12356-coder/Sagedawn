@@ -70,7 +70,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       badge: "Vật lí 11 · 2D/3D",
       title: "Dao động điều hòa & Pha",
       desc: "Con lắc lò xo, đồ thị x-v-a và đường tròn pha trực quan.",
-      thumb: "/card-physics-lab.png",
+      thumb: "/card-physics-lab.webp",
+      thumbWidth: 896,
+      thumbHeight: 601,
       onOpen: () => onOpenLesson(FLAGSHIP_LESSON_ID, "lab"),
     },
     {
@@ -78,7 +80,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       badge: "Quang học · 2D/3D",
       title: "Giao thoa khe Young",
       desc: "Điều chỉnh bước sóng λ, khe a, màn D và đo khoảng vân i.",
-      thumb: "/card-physics-glow.png",
+      thumb: "/card-physics-glow.webp",
+      thumbWidth: 768,
+      thumbHeight: 768,
       onOpen: () => onOpenLesson("phys-11-kntt-bai-12", "lab"),
     },
     {
@@ -86,7 +90,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       badge: "Toán 11 · WebGL 3D",
       title: "Hình học không gian 3D",
       desc: "Xoay khối chóp, thiết diện 360° trực tiếp bằng ngón tay.",
-      thumb: "/card-math-3d.png",
+      thumb: "/card-math-3d.webp",
+      thumbWidth: 896,
+      thumbHeight: 601,
       onOpen: onQuickGeometry3D,
     },
     {
@@ -94,7 +100,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       badge: "Hóa học · Lab 2D",
       title: "Chuẩn độ Acid – Base",
       desc: "Nhỏ giọt buret, đổi màu chỉ thị và đồ thị pH trực tiếp.",
-      thumb: "/card-chem-lab.png",
+      thumb: "/card-chem-lab.webp",
+      thumbWidth: 896,
+      thumbHeight: 601,
       onOpen: onOpenSandbox,
     },
   ];
@@ -109,8 +117,13 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       <section className="relative z-10 overflow-hidden rounded-b-[36px] bg-[#0F1E5C] shadow-[0_20px_50px_-14px_rgba(30,41,120,0.45)]">
         <div className="relative h-[calc(305px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] w-full overflow-hidden">
           <img
-            src="/hero-daylight-home.png"
+            src="/hero-daylight-home.webp"
             alt="Robot Sagedawn trong phòng thí nghiệm"
+            width={1376}
+            height={553}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
             className="w-full h-full object-cover object-[98%_22%] scale-[1.06] select-none pointer-events-none"
           />
           <HeroAmbientCanvas className="absolute inset-0 w-full h-full pointer-events-none opacity-85" />
@@ -310,7 +323,10 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 <img
                   src={lab.thumb}
                   alt={lab.title}
+                  width={lab.thumbWidth}
+                  height={lab.thumbHeight}
                   loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/10" />
