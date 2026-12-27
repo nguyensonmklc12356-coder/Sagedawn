@@ -13,10 +13,13 @@ def normalize_database_url(raw_url: str) -> str:
     url = (raw_url or "").strip()
     if not url:
         return f"sqlite:///{(BASE_DIR / 'sagedawn.db').as_posix()}"
-    if url.startswith("postgres://"):
+    lower = url.lower()
+    if lower.startswith("postgres://"):
         return "postgresql+psycopg2://" + url[len("postgres://"):]
-    if url.startswith("postgresql://") and not url.startswith("postgresql+"):
+    if lower.startswith("postgresql://") and not lower.startswith("postgresql+"):
         return "postgresql+psycopg2://" + url[len("postgresql://"):]
+    if lower.startswith("sqlite://"):
+        return "sqlite://" + url[len("sqlite://"):]
     return url
 
 
@@ -24,7 +27,7 @@ DATABASE_URL = normalize_database_url(
     os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'sagedawn.db').as_posix()}")
 )
 
-is_sqlite = DATABASE_URL.startswith("sqlite")
+is_sqlite = DATABASE_URL.lower().startswith("sqlite")
 connect_args = {"check_same_thread": False} if is_sqlite else {"connect_timeout": 10}
 engine_kwargs = {"connect_args": connect_args, "future": True}
 if not is_sqlite:
