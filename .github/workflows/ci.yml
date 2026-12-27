@@ -82,5 +82,9 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Runtime dependency audit (high/critical gate)
-        run: npm audit --omit=dev --audit-level=high
+      - name: Runtime dependency audit (low+ blocking gate)
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Full dependency audit including devDependencies (transparent report)
+        continue-on-error: true
+        run: npm audit --audit-level=low
