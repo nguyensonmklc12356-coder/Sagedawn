@@ -58,6 +58,7 @@ OAUTH_STATE_COOKIE_NAME = "sagedawn_oauth_state"
 
 DEV_ALLOWED_ENVS = frozenset({"development", "test", "local"})
 PROD_LIKE_ENVS = frozenset({"production", "prod", "staging"})
+_TRUTHY_ENV_VALUES = frozenset({"true", "1", "yes", "on"})
 _OAUTH_REPLAY_TTL_SECONDS = 600
 
 
@@ -121,10 +122,7 @@ def validate_production_security() -> None:
             raise RuntimeError(
                 f"FRONTEND_URL must be a valid http(s) origin URL when APP_ENV={env}: {exc.detail}"
             ) from None
-        if get_cookie_samesite() == "none" and not get_cookie_secure():
-            raise RuntimeError(
-                f"COOKIE_SAMESITE=none requires COOKIE_SECURE=true when APP_ENV={env}."
-            )
+        get_cookie_secure()
         raw_dev = (os.getenv("DEV_AUTH_ENABLED") or "").strip().lower()
         if raw_dev in ("true", "1", "yes", "on"):
             logger.warning("DEV_AUTH_ENABLED is forced to false in APP_ENV=%s", env)
@@ -170,11 +168,34 @@ def get_cookie_samesite() -> str:
     return val
 
 
-def get_cookie_secure() -> bool:
+def _parse_cookie_secure_override() -> Optional[bool]:
     raw = os.getenv("COOKIE_SECURE")
     if raw is None or not raw.strip():
-        return get_app_env() in PROD_LIKE_ENVS or get_cookie_samesite() == "none"
-    return raw.strip().lower() in ("true", "1", "yes", "on")
+        return None
+    return raw.strip().lower() in _TRUTHY_ENV_VALUES
+
+
+def _cookie_secure_error_message(env: str, samesite: str) -> str:
+    base = (
+        "COOKIE_SECURE must be true in production-like environments. "
+        f"Set COOKIE_SECURE=true (current APP_ENV={env})."
+    )
+    if samesite == "none":
+        return f"{base} COOKIE_SAMESITE=none requires COOKIE_SECURE=true."
+    return base
+
+
+def get_cookie_secure() -> bool:
+    override = _parse_cookie_secure_override()
+    env = get_app_env()
+    samesite = get_cookie_samesite()
+    if env in PROD_LIKE_ENVS:
+        if override is False:
+            raise RuntimeError(_cookie_secure_error_message(env, samesite))
+        return True
+    if override is None:
+        return samesite == "none"
+    return override
 
 
 def get_cookie_domain() -> Optional[str]:
