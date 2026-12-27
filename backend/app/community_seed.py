@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any, Dict, List
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .utils.time import utc_now
+
+logger = logging.getLogger("sagedawn.seed.community")
 
 
 STARTER_USERS: List[Dict[str, Any]] = [
@@ -1025,7 +1029,7 @@ STARTER_COMMENTS: List[Dict[str, Any]] = [
 ]
 
 
-def seed_community(db: Session, force: bool = False) -> None:
+def seed_community(db: Session, force: bool = False, commit: bool = True) -> None:
     """Idempotently seed starter Community Marketplace resources, exams, ratings, and comments."""
     from .models import (
         CommunityCollection,
@@ -1038,8 +1042,15 @@ def seed_community(db: Session, force: bool = False) -> None:
         SavedSimulation,
         User,
     )
+    from .security import get_app_env_value, is_env_truthy, is_prod_like_env
+
+    is_prod = is_prod_like_env()
 
     if force:
+        if is_prod:
+            raise RuntimeError(
+                f"Refusing destructive seed_community(force=True) in production-like environment (APP_ENV={get_app_env_value()})."
+            )
         db.query(CommunityCollection).delete()
         db.query(CommunityComment).delete()
         db.query(CommunityRating).delete()
@@ -1053,17 +1064,14 @@ def seed_community(db: Session, force: bool = False) -> None:
             db.query(Exam).filter(Exam.id.in_(community_exam_ids)).delete(synchronize_session=False)
         db.flush()
 
-    from .security import get_app_env_value
-
-    is_prod = get_app_env_value() == "production"
-
-    # 1. Starter Users (never seed dev auth accounts in production)
+    # 1. Starter Users (never seed dev auth accounts in production-like environments)
     valid_user_ids: set[str] = set()
     if not is_prod:
         for u_data in STARTER_USERS:
             existing_u = db.query(User).filter(User.id == u_data["id"]).first()
             if existing_u is None:
-                existing_by_email = db.query(User).filter(User.email == u_data["email"]).first()
+                norm_email = u_data["email"].strip().lower()
+                existing_by_email = db.query(User).filter(func.lower(User.email) == norm_email).first()
                 if existing_by_email is None:
                     db.add(User(**u_data))
                     valid_user_ids.add(u_data["id"])
@@ -1081,104 +1089,137 @@ def seed_community(db: Session, force: bool = False) -> None:
             for row in db.query(User.id).filter(User.id.in_(existing_starter_ids)).all()
         }
 
-    # 2. Starter Community Exams (insert if absent)
+    if not is_env_truthy("SEED_COMMUNITY_SHOWCASE", default=True):
+        if commit:
+            db.commit()
+        else:
+            db.flush()
+        return
+
+    # 2. Starter Community Exams (insert only if id and slug absent)
     for ex_data in COMMUNITY_EXAMS:
         ex_id = ex_data["id"]
         existing_ex = db.query(Exam).filter(Exam.id == ex_id).first()
-        if existing_ex is None:
-            ex_author = ex_data["author_id"] if ex_data["author_id"] in valid_user_ids else None
+        if existing_ex is not None:
+            continue
+        slug_owner = db.query(Exam.id).filter(Exam.slug == ex_data["slug"]).first()
+        if slug_owner is not None:
+            logger.warning(
+                "Skipping starter community exam '%s': slug '%s' is already used by exam '%s'.",
+                ex_id,
+                ex_data["slug"],
+                slug_owner[0],
+            )
+            continue
+        ex_author = ex_data["author_id"] if ex_data["author_id"] in valid_user_ids else None
+        db.add(
+            Exam(
+                id=ex_id,
+                slug=ex_data["slug"],
+                title=ex_data["title"],
+                description=ex_data["description"],
+                subject_id=ex_data["subject_id"],
+                grade=ex_data["grade"],
+                exam_type=ex_data["exam_type"],
+                duration_minutes=ex_data["duration_minutes"],
+                total_points=ex_data["total_points"],
+                is_published=True,
+                author_id=ex_author,
+                source_type="community",
+                book_series=ex_data["book_series"],
+            )
+        )
+        db.flush()
+
+        for q_data in ex_data["questions"]:
             db.add(
-                Exam(
-                    id=ex_id,
-                    slug=ex_data["slug"],
-                    title=ex_data["title"],
-                    description=ex_data["description"],
-                    subject_id=ex_data["subject_id"],
-                    grade=ex_data["grade"],
-                    exam_type=ex_data["exam_type"],
-                    duration_minutes=ex_data["duration_minutes"],
-                    total_points=ex_data["total_points"],
-                    is_published=True,
-                    author_id=ex_author,
-                    source_type="community",
-                    book_series=ex_data["book_series"],
+                ExamQuestion(
+                    id=q_data["id"],
+                    exam_id=ex_id,
+                    sort_order=q_data["sort_order"],
+                    question_type=q_data["question_type"],
+                    part_number=q_data["part_number"],
+                    chapter=q_data["chapter"],
+                    difficulty=q_data["difficulty"],
+                    prompt_markdown=q_data["prompt_markdown"],
+                    options_json=q_data["options_json"],
+                    correct_answer_json=q_data["correct_answer_json"],
+                    points=q_data["points"],
+                    explanation_markdown=q_data["explanation_markdown"],
+                    lab_lesson_id=q_data.get("lab_lesson_id"),
+                    lab_sim_type=q_data.get("lab_sim_type"),
+                    lab_preset_json=q_data.get("lab_preset_json"),
                 )
             )
-            db.flush()
-
-            for q_data in ex_data["questions"]:
-                db.add(
-                    ExamQuestion(
-                        id=q_data["id"],
-                        exam_id=ex_id,
-                        sort_order=q_data["sort_order"],
-                        question_type=q_data["question_type"],
-                        part_number=q_data["part_number"],
-                        chapter=q_data["chapter"],
-                        difficulty=q_data["difficulty"],
-                        prompt_markdown=q_data["prompt_markdown"],
-                        options_json=q_data["options_json"],
-                        correct_answer_json=q_data["correct_answer_json"],
-                        points=q_data["points"],
-                        explanation_markdown=q_data["explanation_markdown"],
-                        lab_lesson_id=q_data.get("lab_lesson_id"),
-                        lab_sim_type=q_data.get("lab_sim_type"),
-                        lab_preset_json=q_data.get("lab_preset_json"),
-                    )
-                )
     db.flush()
 
-    # 3. Starter Community Resources
+    # 3. Starter Community Resources (insert only if id and slug absent)
     now = utc_now()
     sim_ids = {s[0] for s in db.query(SavedSimulation.id).all()}
+    exam_ids = {e[0] for e in db.query(Exam.id).all()}
+    newly_created_resource_ids: set[str] = set()
 
     for idx, res_data in enumerate(STARTER_RESOURCES):
         res_id = res_data["id"]
         existing_res = db.query(CommunityResource).filter(CommunityResource.id == res_id).first()
-        if existing_res is None:
-            linked_sim = res_data.get("linked_simulation_id")
-            if linked_sim and linked_sim not in sim_ids:
-                linked_sim = None
-
-            ratings_for_res = [r for r in STARTER_RATINGS if r["resource_id"] == res_id]
-            r_count = len(ratings_for_res) if not is_prod else 0
-            r_avg = round(sum(r["stars"] for r in ratings_for_res) / r_count, 2) if r_count else 0.0
-            res_author = res_data["author_id"] if res_data["author_id"] in valid_user_ids else None
-
-            ts = now - timedelta(hours=(len(STARTER_RESOURCES) - idx) * 6)
-            db.add(
-                CommunityResource(
-                    id=res_id,
-                    slug=res_data["slug"],
-                    title=res_data["title"],
-                    description=res_data["description"],
-                    resource_kind=res_data["resource_kind"],
-                    subject_id=res_data["subject_id"],
-                    grade=res_data["grade"],
-                    book_series=res_data["book_series"],
-                    chapter=res_data["chapter"],
-                    difficulty=res_data["difficulty"],
-                    tags_json=res_data["tags_json"],
-                    author_id=res_author,
-                    author_name=res_data["author_name"],
-                    author_role=res_data["author_role"],
-                    linked_exam_id=res_data.get("linked_exam_id"),
-                    linked_simulation_id=linked_sim,
-                    content_markdown=res_data["content_markdown"],
-                    avg_rating=r_avg,
-                    rating_count=r_count,
-                    saves_count=res_data["saves_count"],
-                    remix_count=res_data["remix_count"],
-                    is_published=True,
-                    created_at=ts,
-                    updated_at=ts,
-                )
+        if existing_res is not None:
+            continue
+        slug_owner = db.query(CommunityResource.id).filter(CommunityResource.slug == res_data["slug"]).first()
+        if slug_owner is not None:
+            logger.warning(
+                "Skipping starter community resource '%s': slug '%s' is already used by resource '%s'.",
+                res_id,
+                res_data["slug"],
+                slug_owner[0],
             )
+            continue
+
+        linked_sim = res_data.get("linked_simulation_id")
+        if linked_sim and linked_sim not in sim_ids:
+            linked_sim = None
+
+        linked_exam = res_data.get("linked_exam_id")
+        if linked_exam and linked_exam not in exam_ids:
+            linked_exam = None
+
+        res_author = res_data["author_id"] if res_data["author_id"] in valid_user_ids else None
+        ts = now - timedelta(hours=(len(STARTER_RESOURCES) - idx) * 6)
+        db.add(
+            CommunityResource(
+                id=res_id,
+                slug=res_data["slug"],
+                title=res_data["title"],
+                description=res_data["description"],
+                resource_kind=res_data["resource_kind"],
+                subject_id=res_data["subject_id"],
+                grade=res_data["grade"],
+                book_series=res_data["book_series"],
+                chapter=res_data["chapter"],
+                difficulty=res_data["difficulty"],
+                tags_json=res_data["tags_json"],
+                author_id=res_author,
+                author_name=res_data["author_name"],
+                author_role=res_data["author_role"],
+                linked_exam_id=linked_exam,
+                linked_simulation_id=linked_sim,
+                content_markdown=res_data["content_markdown"],
+                avg_rating=0.0,
+                rating_count=0,
+                saves_count=res_data["saves_count"],
+                remix_count=res_data["remix_count"],
+                is_published=True,
+                created_at=ts,
+                updated_at=ts,
+            )
+        )
+        newly_created_resource_ids.add(res_id)
     db.flush()
 
-    # 4. Starter Ratings (insert only if resource & user exist and rating id absent)
+    # 4. Starter Ratings (only for newly created starter resources and valid starter users)
     for rat in STARTER_RATINGS:
         if rat["user_id"] not in valid_user_ids:
+            continue
+        if rat["resource_id"] not in newly_created_resource_ids:
             continue
         if db.query(CommunityRating).filter(CommunityRating.id == rat["id"]).first() is None:
             existing_pair = (
@@ -1191,13 +1232,31 @@ def seed_community(db: Session, force: bool = False) -> None:
             )
             if existing_pair is None:
                 db.add(CommunityRating(**rat))
+    db.flush()
 
-    # 5. Starter Comments
+    # Sync rating_count and avg_rating strictly from persisted CommunityRating rows
+    for res_id in newly_created_resource_ids:
+        count_val, avg_val = (
+            db.query(func.count(CommunityRating.id), func.avg(CommunityRating.stars))
+            .filter(CommunityRating.resource_id == res_id)
+            .one()
+        )
+        res_row = db.query(CommunityResource).filter(CommunityResource.id == res_id).first()
+        if res_row is not None:
+            res_row.rating_count = int(count_val or 0)
+            res_row.avg_rating = round(float(avg_val), 2) if count_val else 0.0
+
+    # 5. Starter Comments (only for newly created starter resources to avoid resurrecting deleted comments)
     for com in STARTER_COMMENTS:
+        if com["resource_id"] not in newly_created_resource_ids:
+            continue
         if db.query(CommunityComment).filter(CommunityComment.id == com["id"]).first() is None:
             com_data = dict(com)
             if com_data.get("user_id") and com_data["user_id"] not in valid_user_ids:
                 com_data["user_id"] = None
             db.add(CommunityComment(**com_data))
 
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
