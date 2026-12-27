@@ -33,6 +33,7 @@ from ..models import (
 from ..schemas import AuthTokenResponse, ClaimGuestDataOut, UserOut, UserProfilePatchIn
 from ..utils.time import utc_now
 from ..security import (
+    PROD_LIKE_ENVS,
     extract_cookie_values,
     get_app_env_value,
     get_cors_origins,
@@ -57,7 +58,6 @@ CSRF_COOKIE_NAME = "sd_csrf"
 OAUTH_STATE_COOKIE_NAME = "sagedawn_oauth_state"
 
 DEV_ALLOWED_ENVS = frozenset({"development", "test", "local"})
-PROD_LIKE_ENVS = frozenset({"production", "prod", "staging"})
 _TRUTHY_ENV_VALUES = frozenset({"true", "1", "yes", "on"})
 _OAUTH_REPLAY_TTL_SECONDS = 600
 
@@ -113,9 +113,16 @@ def get_jwt_algorithm() -> str:
 def validate_production_security() -> None:
     get_jwt_algorithm()
     env = get_app_env()
+    if env not in PROD_LIKE_ENVS and env not in DEV_ALLOWED_ENVS:
+        logger.warning(
+            "Unrecognized APP_ENV/ENVIRONMENT value '%s' (expected one of %s); production-like startup checks are skipped.",
+            env,
+            sorted(PROD_LIKE_ENVS | DEV_ALLOWED_ENVS),
+        )
+        return
     if env in PROD_LIKE_ENVS:
         get_jwt_secret()
-        get_cors_origins()
+        cors_origins = get_cors_origins()
         try:
             validate_safe_http_url(get_frontend_url(), https_only=False)
         except HTTPException as exc:
@@ -126,6 +133,76 @@ def validate_production_security() -> None:
         raw_dev = (os.getenv("DEV_AUTH_ENABLED") or "").strip().lower()
         if raw_dev in ("true", "1", "yes", "on"):
             logger.warning("DEV_AUTH_ENABLED is forced to false in APP_ENV=%s", env)
+
+        raw_db_url = os.getenv("DATABASE_URL")
+        if raw_db_url is None or not raw_db_url.strip():
+            logger.warning(
+                "DATABASE_URL is unset or empty in APP_ENV=%s; falling back to local SQLite.",
+                env,
+            )
+        elif raw_db_url.strip().lower().startswith("sqlite"):
+            logger.warning(
+                "DATABASE_URL points to SQLite in APP_ENV=%s; use PostgreSQL for persistent production deployments.",
+                env,
+            )
+
+        raw_cors = os.getenv("CORS_ORIGINS")
+        if raw_cors is None:
+            logger.warning(
+                "CORS_ORIGINS is unset in APP_ENV=%s; falling back to localhost defaults.",
+                env,
+            )
+        elif not raw_cors.strip():
+            logger.warning(
+                "CORS_ORIGINS is empty in APP_ENV=%s; browser Origin/Referer CSRF checks will allow no cross-origin requests.",
+                env,
+            )
+        elif not cors_origins:
+            logger.warning(
+                "CORS_ORIGINS yielded no valid http(s) origins in APP_ENV=%s; check origin format.",
+                env,
+            )
+
+        raw_frontend_url = os.getenv("FRONTEND_URL")
+        if raw_frontend_url is None or not raw_frontend_url.strip():
+            logger.warning(
+                "FRONTEND_URL is unset or empty in APP_ENV=%s; falling back to http://localhost:5173.",
+                env,
+            )
+
+        raw_samesite = os.getenv("COOKIE_SAMESITE")
+        if (
+            raw_samesite is not None
+            and raw_samesite.strip()
+            and raw_samesite.strip().lower() not in ("lax", "strict", "none")
+        ):
+            logger.warning(
+                "Invalid COOKIE_SAMESITE value in APP_ENV=%s; coercing to 'lax'.",
+                env,
+            )
+
+        for ttl_env, ttl_default in (
+            ("ACCESS_TOKEN_EXPIRE_MINUTES", 15),
+            ("REFRESH_TOKEN_EXPIRE_DAYS", 7),
+        ):
+            raw_ttl = os.getenv(ttl_env)
+            if raw_ttl is not None and raw_ttl.strip():
+                try:
+                    parsed_ttl = int(raw_ttl.strip())
+                except ValueError:
+                    logger.warning(
+                        "Invalid integer for %s in APP_ENV=%s; coercing to %d.",
+                        ttl_env,
+                        env,
+                        ttl_default,
+                    )
+                else:
+                    if parsed_ttl < 1:
+                        logger.warning(
+                            "%s must be >= 1 in APP_ENV=%s; coercing to 1.",
+                            ttl_env,
+                            env,
+                        )
 
 
 def get_access_token_expire_minutes() -> int:

@@ -1,7 +1,10 @@
 #!/usr/bin/env sh
 set -eu
 
+python -c "from app.services.auth_service import validate_production_security; validate_production_security()"
 alembic upgrade head
-python -m app.seed
+if [ "${RUN_SEED_ON_BOOT:-true}" = "true" ]; then
+    python -m app.seed
+fi
 
-exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips="${FORWARDED_ALLOW_IPS:-127.0.0.1}"
+exec env SEED_ON_STARTUP=false uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips="${FORWARDED_ALLOW_IPS:-127.0.0.1}"
