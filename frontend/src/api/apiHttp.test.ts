@@ -555,4 +555,52 @@ describe("api/http reliability and security", () => {
       });
     }
   });
+
+  it("forces same-origin proxy on *.vercel.app when VITE_API_BASE_URL points cross-site", async () => {
+    const http = await loadFreshHttp();
+
+    expect(
+      http.resolveRuntimeApiBase("https://sagedawn.onrender.com/", "sagedawn-edu.vercel.app")
+    ).toBe("");
+    expect(
+      http.resolveRuntimeApiBase(
+        "https://sagedawn.onrender.com",
+        "sagedawn-git-branch.vercel.app"
+      )
+    ).toBe("");
+    expect(
+      http.resolveRuntimeApiBase("https://sagedawn-edu.vercel.app/", "sagedawn-edu.vercel.app")
+    ).toBe("https://sagedawn-edu.vercel.app");
+    expect(http.resolveRuntimeApiBase("not-a-valid-url", "sagedawn-edu.vercel.app")).toBe("");
+    expect(http.resolveRuntimeApiBase("http://localhost:8000/", "localhost")).toBe(
+      "http://localhost:8000"
+    );
+    expect(http.resolveRuntimeApiBase("", "sagedawn-edu.vercel.app")).toBe("");
+  });
+
+  it("validates server google_login_url and falls back safely in getGoogleLoginUrl", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://sagedawn.onrender.com");
+    try {
+      vi.resetModules();
+      const { getGoogleLoginUrl } = await import("./auth");
+
+      expect(getGoogleLoginUrl("https://sagedawn.onrender.com/api/auth/google/login")).toBe(
+        "https://sagedawn.onrender.com/api/auth/google/login"
+      );
+      expect(getGoogleLoginUrl("javascript:alert(1)")).toBe(
+        "https://sagedawn.onrender.com/api/auth/google/login"
+      );
+      expect(getGoogleLoginUrl("https://evil.example/phish")).toBe(
+        "https://sagedawn.onrender.com/api/auth/google/login"
+      );
+      expect(getGoogleLoginUrl("https://user:pass@sagedawn.onrender.com/api/auth/google/login")).toBe(
+        "https://sagedawn.onrender.com/api/auth/google/login"
+      );
+      expect(getGoogleLoginUrl(null)).toBe(
+        "https://sagedawn.onrender.com/api/auth/google/login"
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

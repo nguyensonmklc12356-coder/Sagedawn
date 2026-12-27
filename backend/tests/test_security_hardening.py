@@ -1669,3 +1669,44 @@ def test_p7_low_hardening_fixes(client: TestClient, db_session, repo_root, monke
     monkeypatch.setenv("COOKIE_SECURE", "false")
     with pytest.raises(RuntimeError, match="COOKIE_SAMESITE"):
         auth_service.validate_production_security()
+
+
+def test_oauth_config_login_url_and_forwarded_host_alignment(client: TestClient, monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("GOOGLE_REDIRECT_URI", "https://sagedawn.onrender.com/api/auth/google/callback")
+
+    cfg = client.get("/api/auth/config")
+    assert cfg.status_code == 200
+    assert cfg.json()["google_enabled"] is True
+    assert cfg.json()["google_login_url"] == "https://sagedawn.onrender.com/api/auth/google/login"
+
+    # Mismatched X-Forwarded-Host (e.g. Vercel proxy or spoofed evil host) must redirect
+    # strictly to the server-configured GOOGLE_REDIRECT_URI origin, never to the header value.
+    for fwd in ("sagedawn-edu.vercel.app", "evil.example, sagedawn-edu.vercel.app"):
+        r = client.get(
+            "/api/auth/google/login",
+            headers={"X-Forwarded-Host": fwd},
+            follow_redirects=False,
+        )
+        assert r.status_code == 302
+        assert r.headers["location"] == "https://sagedawn.onrender.com/api/auth/google/login"
+        assert "set-cookie" not in {k.lower() for k in r.headers.keys()}
+
+    # Matching host proceeds directly to Google OAuth and sets sagedawn_oauth_state cookie
+    ok = client.get(
+        "/api/auth/google/login",
+        headers={"X-Forwarded-Host": "sagedawn.onrender.com"},
+        follow_redirects=False,
+    )
+    assert ok.status_code == 302
+    assert ok.headers["location"].startswith("https://accounts.google.com/o/oauth2/v2/auth?")
+    assert auth_service.OAUTH_STATE_COOKIE_NAME in ok.headers.get("set-cookie", "")
+
+    # Invalid/disabled config returns google_login_url=None
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "")
+    cfg_disabled = client.get("/api/auth/config")
+    assert cfg_disabled.status_code == 200
+    assert cfg_disabled.json()["google_enabled"] is False
+    assert cfg_disabled.json()["google_login_url"] is None
+

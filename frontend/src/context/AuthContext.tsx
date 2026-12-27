@@ -314,8 +314,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = useCallback(() => {
     setAuthError(null);
-    window.location.href = getGoogleLoginUrl();
-  }, []);
+    window.location.href = getGoogleLoginUrl(authConfig.google_login_url);
+  }, [authConfig.google_login_url]);
 
   const loginWithGoogleIdToken = useCallback(
     async (idToken: string): Promise<UserOut> => {

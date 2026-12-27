@@ -354,9 +354,16 @@ def test_cloud_deploy_configs(repo_root: Path):
 
     vercel_path = repo_root / "frontend" / "vercel.json"
     assert vercel_path.exists(), "frontend/vercel.json is missing"
-    vercel_data = json.loads(vercel_path.read_text(encoding="utf-8"))
+    vercel_text = vercel_path.read_text(encoding="utf-8")
+    assert "sagedawn-api.onrender.com" not in vercel_text, "Stale placeholder backend origin found in frontend/vercel.json"
+    assert "https://sagedawn.onrender.com" in vercel_text, "Expected live Render origin in frontend/vercel.json"
+    vercel_data = json.loads(vercel_text)
     assert isinstance(vercel_data, dict)
     assert "rewrites" in vercel_data
+    assert any(
+        "https://sagedawn.onrender.com/api/:path*" == str(r.get("destination", ""))
+        for r in vercel_data["rewrites"]
+    )
     assert any(
         "/index.html" in str(r.get("destination", ""))
         for r in vercel_data["rewrites"]
