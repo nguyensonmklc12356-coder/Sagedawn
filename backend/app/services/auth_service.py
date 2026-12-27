@@ -7,6 +7,7 @@ import time
 import uuid
 from datetime import timedelta
 from typing import Any, Dict, Optional, Tuple
+from urllib.parse import urlparse
 
 import httpx
 import jwt
@@ -34,6 +35,7 @@ from ..schemas import AuthTokenResponse, ClaimGuestDataOut, UserOut, UserProfile
 from ..utils.time import utc_now
 from ..security import (
     PROD_LIKE_ENVS,
+    _TRUTHY_ENV_VALUES,
     extract_cookie_values,
     get_app_env_value,
     get_cors_origins,
@@ -58,7 +60,6 @@ CSRF_COOKIE_NAME = "sd_csrf"
 OAUTH_STATE_COOKIE_NAME = "sagedawn_oauth_state"
 
 DEV_ALLOWED_ENVS = frozenset({"development", "test", "local"})
-_TRUTHY_ENV_VALUES = frozenset({"true", "1", "yes", "on"})
 _OAUTH_REPLAY_TTL_SECONDS = 600
 
 
@@ -162,6 +163,43 @@ def validate_production_security() -> None:
                 "CORS_ORIGINS yielded no valid http(s) origins in APP_ENV=%s; check origin format.",
                 env,
             )
+        else:
+            dropped_count = 0
+            wildcard_host_count = 0
+            credentialed_count = 0
+            for item in raw_cors.split(","):
+                cleaned = item.strip().rstrip("/")
+                if not cleaned:
+                    continue
+                if not normalize_origin(cleaned):
+                    dropped_count += 1
+                    continue
+                parsed = urlparse(cleaned)
+                if "*" in (parsed.netloc or ""):
+                    wildcard_host_count += 1
+                if parsed.username is not None or parsed.password is not None:
+                    credentialed_count += 1
+            if dropped_count:
+                logger.warning(
+                    "CORS_ORIGINS contained %d invalid entr%s that were dropped in APP_ENV=%s; check origin format.",
+                    dropped_count,
+                    "y" if dropped_count == 1 else "ies",
+                    env,
+                )
+            if wildcard_host_count:
+                logger.warning(
+                    "CORS_ORIGINS contained %d wildcard-host entr%s in APP_ENV=%s; exact http(s) origins are required.",
+                    wildcard_host_count,
+                    "y" if wildcard_host_count == 1 else "ies",
+                    env,
+                )
+            if credentialed_count:
+                logger.warning(
+                    "CORS_ORIGINS contained %d entr%s with embedded credentials in APP_ENV=%s; remove credentials from origins.",
+                    credentialed_count,
+                    "y" if credentialed_count == 1 else "ies",
+                    env,
+                )
 
         raw_frontend_url = os.getenv("FRONTEND_URL")
         if raw_frontend_url is None or not raw_frontend_url.strip():

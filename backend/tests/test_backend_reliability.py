@@ -206,6 +206,31 @@ def test_br02_entrypoint_validates_before_migrating_or_seeding(tmp_path: Path, b
     assert not bad_db.exists(), "Database must not be created/migrated when validation fails"
     assert not stub_log.exists(), "uvicorn must not start when validation fails"
 
+    # Staging with valid JWT secret but COOKIE_SECURE=false must also abort before migration/uvicorn
+    staging_bad_db = tmp_path / "staging_should_not_exist.db"
+    staging_bad_env = _base_env(
+        backend_dir,
+        staging_bad_db,
+        APP_ENV="staging",
+        AUTO_CREATE_TABLES="false",
+        JWT_SECRET_KEY="s" * 40,
+        COOKIE_SECURE="false",
+        FRONTEND_URL="https://sagedawn-edu.vercel.app",
+        CORS_ORIGINS="https://sagedawn-edu.vercel.app",
+        PATH=f"{stub_dir}:{backend_dir / '.venv/bin'}:{os.environ['PATH']}",
+    )
+    proc_staging_bad = subprocess.run(
+        ["sh", str(backend_dir / "entrypoint.sh")],
+        cwd=str(backend_dir),
+        env=staging_bad_env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc_staging_bad.returncode != 0
+    assert "COOKIE_SECURE" in proc_staging_bad.stderr
+    assert not staging_bad_db.exists(), "Database must not be created/migrated when staging COOKIE_SECURE=false"
+    assert not stub_log.exists(), "uvicorn must not start when staging COOKIE_SECURE=false"
+
     # Valid production env: validate -> migrate -> seed (once) -> exec env SEED_ON_STARTUP=false uvicorn
     ok_db = tmp_path / "valid_entrypoint.db"
     ok_env = _base_env(
@@ -323,6 +348,61 @@ def test_br04_run_seed_on_boot_false_and_seed_on_startup_false_and_showcase_flag
     assert proc_sc.returncode == 0, proc_sc.stderr
 
 
+@pytest.mark.parametrize(
+    ("flag_value", "expected_subjects"),
+    [
+        ("true", 3),
+        ("TRUE", 3),
+        (" true ", 3),
+        ("1", 3),
+        ("yes", 3),
+        ("on", 3),
+        ("", 3),
+        ("   ", 3),
+        ("false", 0),
+        ("FALSE", 0),
+        ("0", 0),
+        ("no", 0),
+        ("off", 0),
+    ],
+)
+def test_br04_run_seed_on_boot_truthiness_parity(
+    tmp_path: Path, backend_dir: Path, flag_value: str, expected_subjects: int
+):
+    db_file = tmp_path / "boot_flag.db"
+    stub_dir = tmp_path / "stub_bin"
+    stub_log = tmp_path / "uvicorn.log"
+    _install_uvicorn_stub(stub_dir, stub_log)
+
+    env = _base_env(
+        backend_dir,
+        db_file,
+        APP_ENV="production",
+        AUTO_CREATE_TABLES="false",
+        RUN_SEED_ON_BOOT=flag_value,
+        JWT_SECRET_KEY="w" * 40,
+        COOKIE_SECURE="true",
+        FRONTEND_URL="https://sagedawn-edu.vercel.app",
+        CORS_ORIGINS="https://sagedawn-edu.vercel.app",
+        PATH=f"{stub_dir}:{backend_dir / '.venv/bin'}:{os.environ['PATH']}",
+    )
+    proc = subprocess.run(
+        ["sh", str(backend_dir / "entrypoint.sh")],
+        cwd=str(backend_dir),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "alembic_version" in _sqlite_table_names(db_file)
+    conn = sqlite3.connect(db_file)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] == expected_subjects
+    finally:
+        conn.close()
+    assert "SEED_ON_STARTUP=false" in stub_log.read_text(encoding="utf-8")
+
+
 # ---------------------------------------------------------------------------
 # BR-03: seed.py __main__ respects AUTO_CREATE_TABLES=false
 # ---------------------------------------------------------------------------
@@ -357,6 +437,23 @@ def test_br05_lifespan_disposes_engine_on_shutdown(monkeypatch):
     assert dispose_mock.call_count == 1
 
 
+def test_br05_lifespan_disposes_engine_on_pre_yield_seed_failure(monkeypatch):
+    from app import main as app_main
+
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("AUTO_CREATE_TABLES", "false")
+    monkeypatch.setenv("SEED_ON_STARTUP", "true")
+    dispose_mock = MagicMock()
+    monkeypatch.setattr(app_main.engine, "dispose", dispose_mock)
+    monkeypatch.setattr(app_main, "seed_database", MagicMock(side_effect=RuntimeError("seed boom")))
+
+    with pytest.raises(RuntimeError, match="seed boom"):
+        with TestClient(app_main.app):
+            pytest.fail("lifespan should not yield when seed_database fails")
+
+    assert dispose_mock.call_count == 1
+
+
 def test_br06_health_liveness_unchanged_and_readiness_checks_db(client: TestClient):
     from app import main as app_main
 
@@ -384,6 +481,21 @@ def test_br06_health_liveness_unchanged_and_readiness_checks_db(client: TestClie
         }
         assert "supersecretpw" not in ready_down.text
         assert "RuntimeError" not in ready_down.text
+
+    fake_conn = MagicMock()
+    fake_conn.__enter__.return_value = fake_conn
+    fake_conn.__exit__.return_value = False
+    fake_conn.execute.side_effect = RuntimeError("postgres://u:supersecretpw2@host/db")
+    with patch.object(app_main.engine, "connect", return_value=fake_conn):
+        ready_exec_down = client.get("/api/health/ready")
+        assert ready_exec_down.status_code == 503
+        assert ready_exec_down.json() == {
+            "status": "unavailable",
+            "service": "sagedawn-backend",
+            "database": "error",
+        }
+        assert "supersecretpw2" not in ready_exec_down.text
+        assert "RuntimeError" not in ready_exec_down.text
 
 
 # ---------------------------------------------------------------------------
@@ -437,6 +549,66 @@ def test_br07_validate_production_security_warnings_without_leaking_secrets(monk
     monkeypatch.setenv("CORS_ORIGINS", "not-a-valid-origin")
     auth_service.validate_production_security()
     assert any("yielded no valid http(s) origins" in r.message for r in caplog.records)
+
+
+def test_br07_cors_origins_partial_wildcard_and_credential_warnings(monkeypatch, caplog):
+    caplog.set_level(logging.WARNING, logger="sagedawn.auth")
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("DEV_AUTH_ENABLED", raising=False)
+    monkeypatch.setenv("JWT_SECRET_KEY", "q" * 40)
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost:5432/sagedawn")
+    monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
+    monkeypatch.setenv("COOKIE_SAMESITE", "lax")
+    monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15")
+    monkeypatch.setenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")
+
+    # 1. Valid CORS_ORIGINS emits zero warnings
+    caplog.clear()
+    monkeypatch.setenv("CORS_ORIGINS", "https://sagedawn-edu.vercel.app")
+    auth_service.validate_production_security()
+    assert caplog.records == []
+
+    # 2. Literal '*' still raises RuntimeError
+    monkeypatch.setenv("CORS_ORIGINS", "*")
+    with pytest.raises(RuntimeError, match="CORS_ORIGINS must not contain '\\*'"):
+        auth_service.validate_production_security()
+
+    # 3. Mixed valid + malformed entries warn without leaking dropped value
+    caplog.clear()
+    monkeypatch.setenv("CORS_ORIGINS", "https://sagedawn-edu.vercel.app,ftp://CANARY_DROP/x,not-a-url")
+    auth_service.validate_production_security()
+    msg_drop = "\n".join(r.message for r in caplog.records)
+    assert "2 invalid entries" in msg_drop
+    assert "CANARY_DROP" not in msg_drop
+    assert "not-a-url" not in msg_drop
+
+    # 4. Wildcard-host entry warns without echoing raw origin
+    caplog.clear()
+    monkeypatch.setenv("CORS_ORIGINS", "https://sagedawn-edu.vercel.app,https://*")
+    auth_service.validate_production_security()
+    msg_wc = "\n".join(r.message for r in caplog.records)
+    assert "1 wildcard-host entry" in msg_wc
+    assert "https://*" not in msg_wc
+
+    # 5. Credentialed entry warns without leaking canary credentials
+    caplog.clear()
+    monkeypatch.setenv("CORS_ORIGINS", "https://sagedawn-edu.vercel.app,https://user:CANARY_CORS_PW@good.com")
+    auth_service.validate_production_security()
+    msg_cred = "\n".join(r.message for r in caplog.records)
+    assert "1 entry with embedded credentials" in msg_cred
+    assert "CANARY_CORS_PW" not in msg_cred
+    assert "user" not in msg_cred
+
+    # 6. Combined malformed + wildcard + credentialed (still non-empty cors_origins) emits all 3 warnings
+    caplog.clear()
+    monkeypatch.setenv("CORS_ORIGINS", "not-a-url,https://*,https://user:CANARY_COMBO@good.com")
+    auth_service.validate_production_security()
+    msg_combo = "\n".join(r.message for r in caplog.records)
+    assert "1 invalid entry" in msg_combo
+    assert "1 wildcard-host entry" in msg_combo
+    assert "1 entry with embedded credentials" in msg_combo
+    assert "CANARY_COMBO" not in msg_combo
 
 
 # ---------------------------------------------------------------------------
@@ -823,6 +995,96 @@ def test_br11_seed_super_admins_deterministic_and_concurrent(tmp_path: Path, mon
         eng.dispose()
 
 
+@pytest.mark.parametrize(
+    ("error_msg", "should_raise"),
+    [
+        ("NOT NULL constraint failed: users.email", True),
+        ("NOT NULL constraint failed: users.id", True),
+        ("CHECK constraint failed: users.email", True),
+        ("UNIQUE constraint failed: users.email", False),
+    ],
+)
+def test_br11_seed_super_admins_integrity_error_filtering(
+    tmp_path: Path, monkeypatch, error_msg: str, should_raise: bool
+):
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models import User
+    from app.seed import _seed_super_admins
+
+    admin_email = "race-check@sagedawn.local"
+    monkeypatch.setenv("ADMIN_EMAILS", admin_email)
+    db_file = tmp_path / "br11_integrity.db"
+    eng, Sess = _create_empty_sqlite_session(db_file)
+    try:
+        with Sess() as s:
+            real_flush = s.flush
+            injected = False
+
+            def nested_only_flush(*args, **kwargs):
+                nonlocal injected
+                if not injected and s.in_nested_transaction():
+                    injected = True
+                    raise IntegrityError("INSERT INTO users ...", {}, Exception(error_msg))
+                return real_flush(*args, **kwargs)
+
+            monkeypatch.setattr(s, "flush", nested_only_flush)
+            if should_raise:
+                with pytest.raises(IntegrityError, match=error_msg):
+                    _seed_super_admins(s)
+                assert injected is True
+                assert s.query(User).filter(User.email == admin_email).count() == 0
+            else:
+                _seed_super_admins(s)
+                assert injected is True
+    finally:
+        eng.dispose()
+
+
+def test_br11_seed_super_admins_raises_on_id_collision_different_email(
+    tmp_path: Path, monkeypatch, caplog
+):
+    from app.models import User
+    from app.seed import _seed_super_admins
+
+    caplog.set_level(logging.ERROR, logger="sagedawn.seed")
+    admin_email = "real-admin@example.com"
+    colliding_email = "other-person@evil.example"
+    deterministic_id = f"usr-admin-{hashlib.sha256(admin_email.encode('utf-8')).hexdigest()[:12]}"
+    monkeypatch.setenv("ADMIN_EMAILS", admin_email)
+
+    db_file = tmp_path / "br11_id_collision.db"
+    eng, Sess = _create_empty_sqlite_session(db_file)
+    try:
+        with Sess() as s:
+            s.add(
+                User(
+                    id=deterministic_id,
+                    email=colliding_email,
+                    full_name="Other Person",
+                    role="student",
+                    auth_provider="google",
+                )
+            )
+            s.commit()
+
+        with Sess() as s:
+            with pytest.raises(RuntimeError, match=f"ID collision for {deterministic_id}"):
+                _seed_super_admins(s)
+
+        with Sess() as s:
+            assert s.query(User).filter(User.email == admin_email).first() is None
+            holder = s.query(User).filter(User.id == deterministic_id).one()
+            assert holder.email == colliding_email
+
+        err_logs = "\n".join(r.message for r in caplog.records)
+        assert deterministic_id in err_logs
+        assert colliding_email not in err_logs
+        assert admin_email not in err_logs
+    finally:
+        eng.dispose()
+
+
 # ---------------------------------------------------------------------------
 # BR-12: Case-insensitive email dedup, linked_exam_id check, rating sync
 # ---------------------------------------------------------------------------
@@ -999,6 +1261,8 @@ def test_br14_alembic_uppercase_pg_offline_check_idempotent_and_create_all_upgra
         text=True,
     )
     assert pg_proc.returncode == 0, pg_proc.stderr
+    assert "CREATE TABLE users" in pg_proc.stdout
+    assert "0007_security_hardening" in pg_proc.stdout
 
     # 2. Double upgrade head is idempotent + alembic check reports 0 diffs
     mig_db = tmp_path / "parity.db"

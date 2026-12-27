@@ -3,7 +3,7 @@ set -eu
 
 python -c "from app.services.auth_service import validate_production_security; validate_production_security()"
 alembic upgrade head
-if [ "${RUN_SEED_ON_BOOT:-true}" = "true" ]; then
+if python -c "import sys; from app.security import is_env_truthy; sys.exit(0 if is_env_truthy('RUN_SEED_ON_BOOT', True) else 1)"; then
     python -m app.seed
 fi
 

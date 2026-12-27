@@ -27,10 +27,6 @@ from .services.auth_service import validate_production_security
 logger = logging.getLogger("sagedawn.main")
 
 
-def _is_truthy(val: str) -> bool:
-    return val.strip().lower() in ("true", "1", "yes", "on")
-
-
 def _ensure_admin_columns() -> None:
     """Legacy safety net for dev SQLite DBs created before Alembic 0006/0007."""
     try:
@@ -54,13 +50,13 @@ def _ensure_admin_columns() -> None:
 async def lifespan(_app: FastAPI):
     validate_production_security()
     is_prod_like = is_prod_like_env()
-    if is_env_truthy("AUTO_CREATE_TABLES", default=not is_prod_like):
-        Base.metadata.create_all(bind=engine)
-        _ensure_admin_columns()
-    if is_env_truthy("SEED_ON_STARTUP", default=not is_prod_like):
-        with SessionLocal() as db:
-            seed_database(db, force=False)
     try:
+        if is_env_truthy("AUTO_CREATE_TABLES", default=not is_prod_like):
+            Base.metadata.create_all(bind=engine)
+            _ensure_admin_columns()
+        if is_env_truthy("SEED_ON_STARTUP", default=not is_prod_like):
+            with SessionLocal() as db:
+                seed_database(db, force=False)
         yield
     finally:
         engine.dispose()
