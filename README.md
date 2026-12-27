@@ -86,7 +86,7 @@ npm run build        # Kiểm tra TypeScript & build production tách chunk tố
 ```
 
 #### 3. Kiểm thử, Lint & CI
-Tự động hóa bởi [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (gồm `ruff`, Alembic PostgreSQL offline DDL, `pytest`, `typecheck`, `lint`, `test`, `build`, `npm audit --omit=dev --audit-level=high`):
+Tự động hóa bởi [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (gồm `ruff`, Alembic PostgreSQL offline DDL, `pytest`, `typecheck`, `lint`, `test`, `build`, `npm audit --omit=dev --audit-level=low` [chặn lỗi runtime] và `npm audit --audit-level=low` [báo cáo không chặn cho devDependencies]):
 ```bash
 # Từ thư mục gốc repository:
 backend/.venv/bin/pytest backend/tests/

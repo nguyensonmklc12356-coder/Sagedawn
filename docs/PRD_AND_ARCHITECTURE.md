@@ -56,7 +56,7 @@ flowchart LR
 | **Hình học 3D & AI** | **SymPy 1.14 + Safe AST Evaluator + `google-genai` (tùy chọn)** | Không dùng `sp.sympify()` trên input người dùng; fallback Regex + SymPy cục bộ khi không có `GEMINI_API_KEY` |
 | **Object Storage** | **`storage_service.py` (Local / Cloudflare R2 / S3)** | Kiểm tra magic bytes, bỏ qua MIME do client gửi, xóa file có refcount |
 | **Deployment** | **Vercel (`frontend/vercel.json`) + Render (`render.yaml`) / Railway (`railway.json`)** | Rewrite `/api/:path*` và `/uploads/:path*` cùng origin giúp cookie `SameSite=lax` và PDF/image preview hoạt động dưới `frame-src 'self'` (xác minh domain backend thực tế trước khi deploy production) |
-| **Quality & Lint** | **Pytest + Ruff + Vitest + ESLint + TypeScript `tsc` + GitHub Actions CI** | Tự động kiểm tra qua `.github/workflows/ci.yml` (`typecheck`, `lint`, `test`, `build`, `pytest`, `ruff`, `alembic --sql`, `npm audit`) |
+| **Quality & Lint** | **Pytest + Ruff + Vitest + ESLint + TypeScript `tsc` + GitHub Actions CI** | Tự động kiểm tra qua `.github/workflows/ci.yml` (`typecheck`, `lint`, `test`, `build`, `pytest`, `ruff`, `alembic --sql`, `npm audit --omit=dev --audit-level=low` [blocking], `npm audit --audit-level=low` [báo cáo không chặn cho devDependencies]) |
 
 ---
 
@@ -97,7 +97,7 @@ Sagedawn/
 │   ├── vercel.json               # CSP, HSTS, X-Frame-Options, Permissions-Policy, /api & /uploads rewrites
 │   ├── vite.config.ts
 │   └── package.json
-├── .github/workflows/ci.yml      # GitHub Actions CI (ruff, alembic --sql, pytest, typecheck, lint, test, build, npm audit)
+├── .github/workflows/ci.yml      # GitHub Actions CI (ruff, alembic --sql, pytest, typecheck, lint, test, build, npm audit --omit=dev --audit-level=low [blocking], npm audit --audit-level=low [non-blocking report])
 ├── docs/PRD_AND_ARCHITECTURE.md  # Tài liệu kiến trúc này
 ├── .env.example                  # Mẫu biến môi trường (không chứa secrets thật)
 ├── docker-compose.yml
