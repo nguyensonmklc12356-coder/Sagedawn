@@ -1,6 +1,6 @@
 import hmac
 from typing import List, Optional
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -59,11 +59,23 @@ from ..services.auth_service import (
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
+def _resolve_google_login_url() -> Optional[str]:
+    if not is_google_oauth_enabled():
+        return None
+    parsed = urlsplit(get_google_redirect_uri())
+    scheme = (parsed.scheme or "").lower()
+    netloc = (parsed.netloc or "").strip()
+    if scheme not in ("http", "https") or not netloc or "@" in netloc:
+        return None
+    return f"{scheme}://{netloc}/api/auth/google/login"
+
+
 @router.get("/config", response_model=AuthConfigOut)
 def get_auth_config():
     return AuthConfigOut(
         google_enabled=is_google_oauth_enabled(),
         dev_login_enabled=is_dev_auth_enabled(),
+        google_login_url=_resolve_google_login_url(),
     )
 
 
@@ -74,6 +86,21 @@ def google_login(request: Request):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Google OAuth chưa được cấu hình. Dùng chế độ đăng nhập thử (Dev) trên môi trường local.",
+        )
+    parsed_cb = urlsplit(get_google_redirect_uri())
+    cb_scheme = (parsed_cb.scheme or "").lower()
+    cb_netloc = (parsed_cb.netloc or "").strip().lower()
+    fwd_host = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip().lower()
+    if (
+        cb_scheme in ("http", "https")
+        and cb_netloc
+        and "@" not in cb_netloc
+        and fwd_host
+        and fwd_host != cb_netloc
+    ):
+        return RedirectResponse(
+            url=f"{cb_scheme}://{cb_netloc}/api/auth/google/login",
+            status_code=status.HTTP_302_FOUND,
         )
     state = create_oauth_state_token()
     nonce = str(decode_token(state, expected_type="oauth_state").get("nonce") or "")

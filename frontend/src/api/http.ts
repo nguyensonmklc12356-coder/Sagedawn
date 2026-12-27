@@ -2,7 +2,34 @@ import type { AuthTokenResponse, UserOut } from "../types";
 import { resolvePresetAssetUrl } from "../utils/assetUrls";
 import { safeMediaUrl } from "../utils/safeUrl";
 
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+export const CONFIGURED_API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/$/, "");
+
+export function resolveRuntimeApiBase(
+  configuredBase: string = CONFIGURED_API_BASE,
+  currentHostname?: string
+): string {
+  const cleaned = configuredBase.trim().replace(/\/$/, "");
+  if (!cleaned) return "";
+  const host = (
+    currentHostname ??
+    (typeof window !== "undefined" && window.location ? window.location.hostname : "")
+  )
+    .trim()
+    .toLowerCase();
+  if (host.endsWith(".vercel.app")) {
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.hostname.toLowerCase() !== host) {
+        return "";
+      }
+    } catch {
+      return "";
+    }
+  }
+  return cleaned;
+}
+
+export const API_BASE = resolveRuntimeApiBase();
 
 const LEGACY_CLIENT_SESSION_KEY = "sagedown_client_session";
 const LEGACY_ACCESS_TOKEN_KEY = "sagedown_access_token";

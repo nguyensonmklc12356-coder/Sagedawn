@@ -12,6 +12,7 @@ import {
   API_BASE,
   ApiError,
   ApiRequestOptions,
+  CONFIGURED_API_BASE,
   UPLOAD_TIMEOUT_MS,
   apiFetch,
   broadcastAuthSession,
@@ -20,13 +21,27 @@ import {
   getClientSessionId,
   setAuthSession,
 } from "./http";
+import { safeHref } from "../utils/safeUrl";
 
 // ---------------------------------------------------------------------------
 // Auth & User Profile Endpoints (SPEC.md §2.3)
 // ---------------------------------------------------------------------------
 
-export function getGoogleLoginUrl(): string {
-  return `${API_BASE}/api/auth/google/login`;
+export function getGoogleLoginUrl(serverLoginUrl?: string | null): string {
+  if (serverLoginUrl) {
+    const safe = safeHref(serverLoginUrl);
+    if (safe) {
+      try {
+        const parsed = new URL(safe, "https://sagedawn.local");
+        if (parsed.pathname === "/api/auth/google/login") {
+          return safe;
+        }
+      } catch {
+        // fallback below
+      }
+    }
+  }
+  return `${CONFIGURED_API_BASE || API_BASE}/api/auth/google/login`;
 }
 
 export async function fetchAuthConfig(): Promise<AuthConfigOut> {

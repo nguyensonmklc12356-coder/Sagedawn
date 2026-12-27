@@ -13,7 +13,7 @@ Tài liệu này hướng dẫn từng bước click chuột để đưa nền t
 
 > **Tên miền mặc định (ví dụ) trong hướng dẫn:**
 > - Frontend (Vercel): `https://sagedawn-edu.vercel.app`
-> - Backend (Render): `https://sagedawn-api.onrender.com`
+> - Backend (Render): `https://sagedawn.onrender.com`
 > *(Đây là tên miền minh họa — hãy thay bằng đúng domain Vercel chính thức và URL Render thực tế của bạn ở Bước 4, Bước 5, Bước 6 và Bước 7.)*
 
 ---
@@ -143,7 +143,7 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
 1. Bấm **New +** -> chọn **Web Service**.
 2. Chọn repository `sagedawn` -> bấm **Connect**.
 3. Điền cấu hình dịch vụ:
-   - **Name:** `sagedawn-api` *(để nhận URL `https://sagedawn-api.onrender.com`)*
+   - **Name:** `sagedawn-api` *(để nhận URL `https://sagedawn.onrender.com`)*
    - **Region:** chọn **Singapore** (gần Việt Nam nhất)
    - **Branch:** `main`
    - **Root Directory:** `backend`
@@ -191,7 +191,7 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
 
 5. Bấm **Create Web Service** và đợi **3–5 phút** để Render build Docker image.
    - Khi khởi động, `backend/entrypoint.sh` sẽ tự động chạy `alembic upgrade head` (tạo đầy đủ bảng đến migration `0007_security_hardening`) và `python -m app.seed` (nạp sẵn 97 bài học, 865 câu trắc nghiệm, 12 đề thi, 7 kịch bản mô phỏng và 5 tài liệu cộng đồng mẫu).
-   - Khi log báo `Live`, copy URL Render chính thức ở góc trên (ví dụ: `https://sagedawn-api.onrender.com`).
+   - Khi log báo `Live`, copy URL Render chính thức ở góc trên (ví dụ: `https://sagedawn.onrender.com`).
 
 ---
 
@@ -207,7 +207,7 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
      - **Output Directory:** `dist`
 4. Mở mục **Environment Variables**:
    - **Bắt buộc để trống / KHÔNG đặt biến `VITE_API_BASE_URL`** trên Vercel.
-   - **Cảnh báo:** `frontend/vercel.json` đã cấu hình sẵn proxy rewrite same-origin `/api/:path*` và `/uploads/:path*` về backend Render để cookie HttpOnly `SameSite=lax` hoạt động đúng. Nếu đặt `VITE_API_BASE_URL` sang URL backend cross-site (ví dụ `https://sagedawn-api.onrender.com`), trình duyệt sẽ **không gửi cookie xác thực** trên các request API và làm hỏng đăng nhập/refresh token. *(Nếu URL Render khác `sagedawn-api.onrender.com`, hãy cập nhật `destination` trong `frontend/vercel.json` thay vì đặt `VITE_API_BASE_URL` cross-site.)*
+   - **Cảnh báo:** `frontend/vercel.json` đã cấu hình sẵn proxy rewrite same-origin `/api/:path*` và `/uploads/:path*` về backend Render để cookie HttpOnly `SameSite=lax` hoạt động đúng. Nếu đặt `VITE_API_BASE_URL` sang URL backend cross-site (ví dụ `https://sagedawn.onrender.com`), trình duyệt sẽ **không gửi cookie xác thực** trên các request API và làm hỏng đăng nhập/refresh token. *(Nếu URL Render khác `sagedawn.onrender.com`, hãy cập nhật `destination` trong `frontend/vercel.json` thay vì đặt `VITE_API_BASE_URL` cross-site.)*
 5. Bấm **Deploy** và đợi ~1 phút.
    - *(Ghi chú: File `frontend/vercel.json` đã cấu hình sẵn proxy rewrite same-origin `/api/:path*`, `/uploads/:path*` và SPA rewrite để mọi đường dẫn điều hướng trong app và callback nhận URL fragment `/#oauth_code=...` từ Google OAuth hoạt động đúng — frontend đọc fragment và xóa ngay bằng `history.replaceState` để không lộ mã đổi token vào HTTP log hay header `Referer`.)*
 6. Khi deploy xong, Vercel sẽ cấp URL chính thức (ví dụ `https://sagedawn-edu.vercel.app` hoặc `https://sagedawn-xxxx.vercel.app`).
@@ -229,7 +229,7 @@ Nếu Vercel hoặc Render cấp cho bạn một subdomain hơi khác ví dụ (
    - Cập nhật **Authorized redirect URIs** khớp `<URL_Vercel_thật>/api/auth/google/callback` *(chỉ trỏ thẳng tới `<URL_Render_thật>/api/auth/google/callback` nếu chủ dự án chủ động cấu hình kiến trúc cross-origin riêng với `VITE_API_BASE_URL` tương ứng và xử lý hạn chế third-party cookie / custom same-site subdomains)*.
    - Bấm **Save**.
 3. **Trên Vercel** -> **Project Settings** -> **Environment Variables**:
-   - Đảm bảo `VITE_API_BASE_URL` **vẫn để trống / không được đặt**. Nếu URL Render khác `sagedawn-api.onrender.com`, hãy sửa `destination` của `/api/:path*` và `/uploads/:path*` trong `frontend/vercel.json` (và `connect-src` / `frame-src` trong CSP) rồi deploy lại.
+   - Đảm bảo `VITE_API_BASE_URL` **vẫn để trống / không được đặt**. Nếu URL Render khác `sagedawn.onrender.com`, hãy sửa `destination` của `/api/:path*` và `/uploads/:path*` trong `frontend/vercel.json` (và `connect-src` / `frame-src` trong CSP) rồi deploy lại.
 
 ---
 

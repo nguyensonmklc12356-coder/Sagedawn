@@ -268,6 +268,7 @@ class LogoutIn(BaseModel):
 class AuthConfigOut(BaseModel):
     google_enabled: bool
     dev_login_enabled: bool
+    google_login_url: Optional[str] = None
 
 
 class OAuthExchangeIn(BaseModel):

@@ -40,6 +40,7 @@ export interface AuthTokenResponse {
 export interface AuthConfigOut {
   google_enabled: boolean;
   dev_login_enabled: boolean;
+  google_login_url?: string | null;
 }
 
 export interface DevLoginPayload {
