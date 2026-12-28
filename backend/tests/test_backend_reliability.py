@@ -46,6 +46,9 @@ def _sqlite_table_names(db_path: Path) -> set[str]:
         conn.close()
 
 
+_TEST_PG_URL = "postgresql://testuser:testpass@localhost:5432/sagedawn_test"
+
+
 def _base_env(backend_dir: Path, db_path: Path, **overrides: str | None) -> dict[str, str]:
     env = {
         **os.environ,
@@ -121,11 +124,12 @@ def test_br01_staging_and_prod_skip_create_all_and_dev_starter_users(
     app_env: str | None,
     environment_var: str | None,
 ):
-    # 1. Lifespan leaves AUTO_CREATE_TABLES defaulting to false on empty DB
+    # 1. Lifespan leaves AUTO_CREATE_TABLES defaulting to false in prod-like envs
     empty_db = tmp_path / "empty_prod_like.db"
     env = _base_env(
         backend_dir,
         empty_db,
+        DATABASE_URL=_TEST_PG_URL,
         APP_ENV=app_env,
         ENVIRONMENT=environment_var,
         AUTO_CREATE_TABLES=None,
@@ -136,25 +140,37 @@ def test_br01_staging_and_prod_skip_create_all_and_dev_starter_users(
     )
     proc = _run_py(
         backend_dir,
+        "from unittest.mock import MagicMock\n"
         "from fastapi.testclient import TestClient\n"
-        "from app.main import app\n"
-        "with TestClient(app) as c:\n"
-        "    assert c.get('/api/health').status_code == 200\n",
+        "from app import main as app_main\n"
+        "create_mock = MagicMock()\n"
+        "seed_mock = MagicMock()\n"
+        "app_main.Base.metadata.create_all = create_mock\n"
+        "app_main.seed_database = seed_mock\n"
+        "with TestClient(app_main.app) as c:\n"
+        "    assert c.get('/api/health').status_code == 200\n"
+        "assert create_mock.call_count == 0\n"
+        "assert seed_mock.call_count == 0\n",
         env,
     )
     assert proc.returncode == 0, proc.stderr
-    assert _sqlite_table_names(empty_db) == set()
 
-    # 2. community_seed skips dev STARTER_USERS
+    # 2. community_seed skips dev STARTER_USERS (initialize SQLite in dev, then toggle prod-like env)
     seed_db = tmp_path / "community_prod_like.db"
-    env_seed = _base_env(backend_dir, seed_db, APP_ENV=app_env, ENVIRONMENT=environment_var)
+    env_seed = _base_env(backend_dir, seed_db, APP_ENV="development", ENVIRONMENT=None)
+    target_env_key = "APP_ENV" if app_env is not None else "ENVIRONMENT"
+    target_env_val = app_env if app_env is not None else environment_var
     proc_seed = _run_py(
         backend_dir,
+        "import os\n"
         "from app.database import Base, SessionLocal, engine\n"
         "from app.seed import _seed_core_curriculum\n"
         "from app.community_seed import STARTER_USERS, seed_community\n"
         "from app.models import User\n"
         "Base.metadata.create_all(bind=engine)\n"
+        "os.environ.pop('APP_ENV', None)\n"
+        "os.environ.pop('ENVIRONMENT', None)\n"
+        f"os.environ[{target_env_key!r}] = {target_env_val!r}\n"
         "with SessionLocal() as s:\n"
         "    _seed_core_curriculum(s, force=False)\n"
         "    seed_community(s, force=False)\n"
@@ -179,15 +195,50 @@ def _install_uvicorn_stub(bin_dir: Path, log_file: Path) -> None:
     stub.chmod(0o755)
 
 
+def _install_entrypoint_stubs(bin_dir: Path, order_log: Path) -> None:
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    alembic_stub = bin_dir / "alembic"
+    alembic_stub.write_text(
+        "#!/usr/bin/env sh\n"
+        f'printf "ALEMBIC %s\\n" "$*" >> "{order_log.as_posix()}"\n'
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    alembic_stub.chmod(0o755)
+
+    python_stub = bin_dir / "python"
+    python_stub.write_text(
+        "#!/usr/bin/env sh\n"
+        'case "$*" in\n'
+        '    *"-m app.seed"*)\n'
+        f'        printf "SEED %s\\n" "$*" >> "{order_log.as_posix()}"\n'
+        "        exit 0\n"
+        "        ;;\n"
+        "esac\n"
+        f'exec "{sys.executable}" "$@"\n',
+        encoding="utf-8",
+    )
+    python_stub.chmod(0o755)
+
+    uvicorn_stub = bin_dir / "uvicorn"
+    uvicorn_stub.write_text(
+        "#!/usr/bin/env sh\n"
+        f'printf "UVICORN SEED_ON_STARTUP=%s ARGS=%s\\n" "${{SEED_ON_STARTUP:-<unset>}}" "$*" >> "{order_log.as_posix()}"\n',
+        encoding="utf-8",
+    )
+    uvicorn_stub.chmod(0o755)
+
+
 def test_br02_entrypoint_validates_before_migrating_or_seeding(tmp_path: Path, backend_dir: Path):
     bad_db = tmp_path / "should_not_exist.db"
     stub_dir = tmp_path / "stub_bin"
-    stub_log = tmp_path / "uvicorn.log"
-    _install_uvicorn_stub(stub_dir, stub_log)
+    order_log = tmp_path / "order.log"
+    _install_entrypoint_stubs(stub_dir, order_log)
 
     bad_env = _base_env(
         backend_dir,
         bad_db,
+        DATABASE_URL=_TEST_PG_URL,
         APP_ENV="production",
         AUTO_CREATE_TABLES="false",
         JWT_SECRET_KEY="dev-insecure-secret-change-in-production",
@@ -203,14 +254,14 @@ def test_br02_entrypoint_validates_before_migrating_or_seeding(tmp_path: Path, b
     )
     assert proc_bad.returncode != 0
     assert "JWT_SECRET_KEY" in proc_bad.stderr
-    assert not bad_db.exists(), "Database must not be created/migrated when validation fails"
-    assert not stub_log.exists(), "uvicorn must not start when validation fails"
+    assert not order_log.exists(), "alembic/seed/uvicorn must not run when validation fails"
 
     # Staging with valid JWT secret but COOKIE_SECURE=false must also abort before migration/uvicorn
     staging_bad_db = tmp_path / "staging_should_not_exist.db"
     staging_bad_env = _base_env(
         backend_dir,
         staging_bad_db,
+        DATABASE_URL=_TEST_PG_URL,
         APP_ENV="staging",
         AUTO_CREATE_TABLES="false",
         JWT_SECRET_KEY="s" * 40,
@@ -228,14 +279,13 @@ def test_br02_entrypoint_validates_before_migrating_or_seeding(tmp_path: Path, b
     )
     assert proc_staging_bad.returncode != 0
     assert "COOKIE_SECURE" in proc_staging_bad.stderr
-    assert not staging_bad_db.exists(), "Database must not be created/migrated when staging COOKIE_SECURE=false"
-    assert not stub_log.exists(), "uvicorn must not start when staging COOKIE_SECURE=false"
+    assert not order_log.exists(), "alembic/seed/uvicorn must not run when staging COOKIE_SECURE=false"
 
     # Valid production env: validate -> migrate -> seed (once) -> exec env SEED_ON_STARTUP=false uvicorn
-    ok_db = tmp_path / "valid_entrypoint.db"
-    ok_env = _base_env(
+    prod_ok_env = _base_env(
         backend_dir,
-        ok_db,
+        tmp_path / "unused_prod.db",
+        DATABASE_URL=_TEST_PG_URL,
         APP_ENV="production",
         AUTO_CREATE_TABLES="false",
         JWT_SECRET_KEY="z" * 40,
@@ -243,6 +293,33 @@ def test_br02_entrypoint_validates_before_migrating_or_seeding(tmp_path: Path, b
         FRONTEND_URL="https://sagedawn-edu.vercel.app",
         CORS_ORIGINS="https://sagedawn-edu.vercel.app",
         PATH=f"{stub_dir}:{backend_dir / '.venv/bin'}:{os.environ['PATH']}",
+    )
+    proc_prod_ok = subprocess.run(
+        ["sh", str(backend_dir / "entrypoint.sh")],
+        cwd=str(backend_dir),
+        env=prod_ok_env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc_prod_ok.returncode == 0, proc_prod_ok.stderr
+    steps = order_log.read_text(encoding="utf-8").splitlines()
+    assert len(steps) == 3, steps
+    assert steps[0] == "ALEMBIC upgrade head"
+    assert steps[1] == "SEED -m app.seed"
+    assert steps[2].startswith("UVICORN SEED_ON_STARTUP=false ")
+    assert "--forwarded-allow-ips=127.0.0.1" in steps[2]
+
+    # Real SQLite migrate + seed end-to-end under development env
+    dev_stub_dir = tmp_path / "dev_stub_bin"
+    stub_log = tmp_path / "uvicorn.log"
+    _install_uvicorn_stub(dev_stub_dir, stub_log)
+    ok_db = tmp_path / "valid_entrypoint.db"
+    ok_env = _base_env(
+        backend_dir,
+        ok_db,
+        APP_ENV="development",
+        AUTO_CREATE_TABLES="false",
+        PATH=f"{dev_stub_dir}:{backend_dir / '.venv/bin'}:{os.environ['PATH']}",
     )
     proc_ok = subprocess.run(
         ["sh", str(backend_dir / "entrypoint.sh")],
@@ -266,7 +343,7 @@ def test_br02_entrypoint_validates_before_migrating_or_seeding(tmp_path: Path, b
 def test_br04_run_seed_on_boot_false_and_seed_on_startup_false_and_showcase_flag(
     tmp_path: Path, backend_dir: Path
 ):
-    # RUN_SEED_ON_BOOT=false runs migrations but skips seeding
+    # RUN_SEED_ON_BOOT=false runs migrations but skips seeding (real SQLite in development)
     skip_db = tmp_path / "skip_seed.db"
     stub_dir = tmp_path / "stub_bin"
     stub_log = tmp_path / "uvicorn.log"
@@ -275,13 +352,9 @@ def test_br04_run_seed_on_boot_false_and_seed_on_startup_false_and_showcase_flag
     env_skip = _base_env(
         backend_dir,
         skip_db,
-        APP_ENV="production",
+        APP_ENV="development",
         AUTO_CREATE_TABLES="false",
         RUN_SEED_ON_BOOT="false",
-        JWT_SECRET_KEY="y" * 40,
-        COOKIE_SECURE="true",
-        FRONTEND_URL="https://sagedawn-edu.vercel.app",
-        CORS_ORIGINS="https://sagedawn-edu.vercel.app",
         PATH=f"{stub_dir}:{backend_dir / '.venv/bin'}:{os.environ['PATH']}",
     )
     proc = subprocess.run(
@@ -324,19 +397,22 @@ def test_br04_run_seed_on_boot_false_and_seed_on_startup_false_and_showcase_flag
     assert proc_ls.returncode == 0, proc_ls.stderr
 
     # SEED_COMMUNITY_SHOWCASE=false skips starter community exams/resources/ratings/comments
+    # (initialize SQLite in development, then toggle APP_ENV=production before seeding)
     sc_db = tmp_path / "no_showcase.db"
     env_sc = _base_env(
         backend_dir,
         sc_db,
-        APP_ENV="production",
+        APP_ENV="development",
         SEED_COMMUNITY_SHOWCASE="false",
     )
     proc_sc = _run_py(
         backend_dir,
+        "import os\n"
         "from app.database import Base, SessionLocal, engine\n"
         "from app.seed import seed_database\n"
         "from app.models import CommunityComment, CommunityRating, CommunityResource, Exam\n"
         "Base.metadata.create_all(bind=engine)\n"
+        "os.environ['APP_ENV'] = 'production'\n"
         "with SessionLocal() as s:\n"
         "    seed_database(s, force=False)\n"
         "    assert s.query(Exam).filter(Exam.source_type == 'community').count() == 0\n"
@@ -371,12 +447,13 @@ def test_br04_run_seed_on_boot_truthiness_parity(
 ):
     db_file = tmp_path / "boot_flag.db"
     stub_dir = tmp_path / "stub_bin"
-    stub_log = tmp_path / "uvicorn.log"
-    _install_uvicorn_stub(stub_dir, stub_log)
+    order_log = tmp_path / "order.log"
+    _install_entrypoint_stubs(stub_dir, order_log)
 
     env = _base_env(
         backend_dir,
         db_file,
+        DATABASE_URL=_TEST_PG_URL,
         APP_ENV="production",
         AUTO_CREATE_TABLES="false",
         RUN_SEED_ON_BOOT=flag_value,
@@ -394,13 +471,14 @@ def test_br04_run_seed_on_boot_truthiness_parity(
         text=True,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "alembic_version" in _sqlite_table_names(db_file)
-    conn = sqlite3.connect(db_file)
-    try:
-        assert conn.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] == expected_subjects
-    finally:
-        conn.close()
-    assert "SEED_ON_STARTUP=false" in stub_log.read_text(encoding="utf-8")
+    steps = order_log.read_text(encoding="utf-8").splitlines()
+    assert steps[0] == "ALEMBIC upgrade head"
+    if expected_subjects > 0:
+        assert steps[1] == "SEED -m app.seed"
+        assert steps[2].startswith("UVICORN SEED_ON_STARTUP=false ")
+    else:
+        assert len(steps) == 2, steps
+        assert steps[1].startswith("UVICORN SEED_ON_STARTUP=false ")
 
 
 @pytest.mark.parametrize(
@@ -474,6 +552,7 @@ def test_br04_entrypoint_fails_closed_on_boot_flag_helper_error(
     env = _base_env(
         backend_dir,
         db_file,
+        DATABASE_URL=_TEST_PG_URL,
         APP_ENV="production",
         AUTO_CREATE_TABLES="false",
         RUN_SEED_ON_BOOT=flag_value,
@@ -598,20 +677,38 @@ def test_br06_health_liveness_unchanged_and_readiness_checks_db(client: TestClie
 def test_br07_validate_production_security_warnings_without_leaking_secrets(monkeypatch, caplog):
     caplog.set_level(logging.WARNING, logger="sagedawn.auth")
 
-    # Unrecognized APP_ENV typo warns explicitly
+    # BR-17: Unrecognized APP_ENV typo fails closed without echoing raw value
     monkeypatch.setenv("APP_ENV", "producton")
     monkeypatch.delenv("ENVIRONMENT", raising=False)
-    auth_service.validate_production_security()
-    assert any("Unrecognized APP_ENV/ENVIRONMENT value 'producton'" in r.message for r in caplog.records)
+    with pytest.raises(RuntimeError, match="Invalid APP_ENV value") as exc_env:
+        auth_service.validate_production_security()
+    assert "producton" not in str(exc_env.value)
+    assert "producton" not in caplog.text
 
-    # Prod fallbacks/coercions warn without leaking DB password or JWT secret
+    # BR-15: Unset/empty DATABASE_URL and SQLite DATABASE_URL fail closed in production without leaking secrets
     caplog.clear()
     secret_jwt = "ultra-secret-jwt-value-do-not-log-123456"
     secret_db_pw = "ultra-secret-db-password-do-not-log"
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("JWT_SECRET_KEY", secret_jwt)
     monkeypatch.setenv("COOKIE_SECURE", "true")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(RuntimeError, match="DATABASE_URL must be explicitly configured"):
+        auth_service.validate_production_security()
+
     monkeypatch.setenv("DATABASE_URL", "")
+    with pytest.raises(RuntimeError, match="DATABASE_URL must be explicitly configured"):
+        auth_service.validate_production_security()
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///path/{secret_db_pw}.db")
+    with pytest.raises(RuntimeError, match="SQLite DATABASE_URL is not permitted") as exc_sqlite:
+        auth_service.validate_production_security()
+    assert secret_db_pw not in str(exc_sqlite.value)
+    assert secret_db_pw not in caplog.text
+
+    # Prod fallbacks/coercions warn without leaking DB password or JWT secret
+    caplog.clear()
+    monkeypatch.setenv("DATABASE_URL", f"postgresql://u:{secret_db_pw}@localhost:5432/sagedawn")
     monkeypatch.delenv("CORS_ORIGINS", raising=False)
     monkeypatch.delenv("FRONTEND_URL", raising=False)
     monkeypatch.setenv("COOKIE_SAMESITE", "bogus")
@@ -620,22 +717,20 @@ def test_br07_validate_production_security_warnings_without_leaking_secrets(monk
 
     auth_service.validate_production_security()
     joined = "\n".join(r.message for r in caplog.records)
-    assert "DATABASE_URL is unset or empty" in joined
     assert "CORS_ORIGINS is unset" in joined
     assert "FRONTEND_URL is unset or empty" in joined
     assert "Invalid COOKIE_SAMESITE" in joined
     assert "Invalid integer for ACCESS_TOKEN_EXPIRE_MINUTES" in joined
     assert "REFRESH_TOKEN_EXPIRE_DAYS must be >= 1" in joined
     assert secret_jwt not in joined
+    assert secret_db_pw not in joined
 
-    # SQLite warning + empty/invalid CORS_ORIGINS checks
+    # Empty/invalid CORS_ORIGINS checks
     caplog.clear()
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///path/{secret_db_pw}.db")
     monkeypatch.setenv("CORS_ORIGINS", "   ")
     monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
     auth_service.validate_production_security()
     joined2 = "\n".join(r.message for r in caplog.records)
-    assert "DATABASE_URL points to SQLite" in joined2
     assert "CORS_ORIGINS is empty" in joined2
     assert secret_db_pw not in joined2
 
@@ -727,7 +822,13 @@ def test_br08_force_seed_rejected_in_prod_like_envs(tmp_path: Path, backend_dir:
         cli_proc = subprocess.run(
             [sys.executable, "-m", "app.seed", "--force"],
             cwd=str(backend_dir),
-            env=_base_env(backend_dir, db_file, APP_ENV=prod_env, AUTO_CREATE_TABLES="false"),
+            env=_base_env(
+                backend_dir,
+                db_file,
+                DATABASE_URL=_TEST_PG_URL,
+                APP_ENV=prod_env,
+                AUTO_CREATE_TABLES="false",
+            ),
             capture_output=True,
             text=True,
         )

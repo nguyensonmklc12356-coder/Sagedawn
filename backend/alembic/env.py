@@ -1,3 +1,4 @@
+import os
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -11,7 +12,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.database import Base, DATABASE_URL  # noqa: E402
+from app.database import Base, validate_and_normalize_database_url  # noqa: E402
 from app import models  # noqa: F401, E402
 
 # Transaction-scoped PostgreSQL advisory lock key (safe with PgBouncer transaction pooling)
@@ -22,6 +23,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
+DATABASE_URL = validate_and_normalize_database_url(os.getenv("DATABASE_URL"))
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 target_metadata = Base.metadata

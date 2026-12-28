@@ -136,7 +136,7 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
 ### Cách A — Dùng Blueprint (`render.yaml` có sẵn trong repo)
 1. Bấm **New +** -> chọn **Blueprint**.
 2. Chọn repository `sagedawn` trên GitHub -> bấm **Connect**.
-3. Đặt **Blueprint Name** (VD: `sagedawn`) -> Render sẽ đọc file `render.yaml` để cấu hình sẵn Docker (`rootDir: backend`, `dockerfilePath: ./Dockerfile`, `healthCheckPath: /api/health`) và tự tạo `JWT_SECRET_KEY`.
+3. Đặt **Blueprint Name** (VD: `sagedawn`) -> Render sẽ đọc file `render.yaml` để cấu hình sẵn Docker (`rootDir: backend`, `dockerfilePath: ./Dockerfile`, `healthCheckPath: /api/health/ready`) và tự tạo `JWT_SECRET_KEY`.
 4. Điền các biến còn thiếu (những biến có `sync: false`) theo bảng biến môi trường bên dưới -> bấm **Apply**.
 
 ### Cách B — Tạo thủ công Web Service (Khuyên dùng khi muốn kiểm soát từng biến)
@@ -150,7 +150,7 @@ Truy cập [dashboard.render.com](https://dashboard.render.com) -> đăng nhập
    - **Language / Runtime:** **Docker**
    - **Dockerfile Path:** `./Dockerfile`
    - **Instance Type:** **Free**
-   - Mở mục **Advanced** -> **Health Check Path:** `/api/health`
+   - Mở mục **Advanced** -> **Health Check Path:** `/api/health/ready` *(readiness probe kiểm tra DB qua `SELECT 1`; dùng `/api/health` nếu chỉ cần kiểm tra tiến trình còn sống)*
 4. Trong mục **Environment Variables**, bấm **Add Environment Variable** và nhập đầy đủ bảng sau (khớp 100% mọi key trong `render.yaml` và mọi biến backend trong `.env.example`):
 
 | Key | Giá trị | Ghi chú |
@@ -235,9 +235,9 @@ Nếu Vercel hoặc Render cấp cho bạn một subdomain hơi khác ví dụ (
 
 ### 7.2 Checklist kiểm tra thực tế (Go-Live Checklist)
 
-- [ ] **1. Kiểm tra Backend Health:**
-  Mở trình duyệt truy cập `https://<URL_Render_thật>/api/health`.
-  - Kết quả chuẩn: `{"status":"ok","service":"sagedawn-backend"}`.
+- [ ] **1. Kiểm tra Backend Health (Liveness & Readiness):**
+  - **Liveness:** mở `https://<URL_Render_thật>/api/health` (chỉ kiểm tra tiến trình còn sống, 0 truy vấn DB) -> kết quả chuẩn HTTP `200`: `{"status":"ok","service":"sagedawn-backend"}`.
+  - **Readiness:** mở `https://<URL_Render_thật>/api/health/ready` (kiểm tra kết nối DB `SELECT 1`, dùng cho `healthCheckPath` trên Render/Railway) -> kết quả chuẩn HTTP `200`: `{"status":"ok","service":"sagedawn-backend","database":"ok"}` (HTTP `503` nếu DB không truy cập được).
   - **Lưu ý gói Render Free:** Khi không có người truy cập trong ~15 phút, Render Free sẽ tạm ngủ (sleep). Request đầu tiên đánh thức server sẽ mất khoảng **30–50 giây**; các thao tác ngay sau đó sẽ phản hồi tức thì bình thường.
 
 - [ ] **2. Kiểm tra giao diện & CORS:**

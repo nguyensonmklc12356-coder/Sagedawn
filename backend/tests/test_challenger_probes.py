@@ -258,6 +258,7 @@ def test_production_rejects_default_or_empty_jwt_secret(monkeypatch):
     from app.services import auth_service
 
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://testuser:testpass@localhost:5432/sagedawn_test")
     monkeypatch.setenv("JWT_SECRET_KEY", auth_service.DEFAULT_JWT_SECRET)
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
         auth_service.validate_production_security()
@@ -269,11 +270,10 @@ def test_production_rejects_default_or_empty_jwt_secret(monkeypatch):
 
 def test_production_app_startup_fails_with_default_jwt_secret(tmp_path: Path, backend_dir: Path):
     """Booting FastAPI lifespan in APP_ENV=production with default JWT_SECRET_KEY must fail."""
-    db_file = tmp_path / "prod_fail.db"
     env = {
         **os.environ,
         "APP_ENV": "production",
-        "DATABASE_URL": f"sqlite:///{db_file.as_posix()}",
+        "DATABASE_URL": "postgresql://testuser:testpass@localhost:5432/sagedawn_test",
         "JWT_SECRET_KEY": "dev-insecure-secret-change-in-production",
         "PYTHONPATH": str(backend_dir),
     }

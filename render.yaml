@@ -4,7 +4,9 @@ services:
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /api/health
+    # Readiness probe (runs SELECT 1) so Render routes traffic only when the DB is reachable.
+    # Use /api/health for process-only liveness checks (no DB query).
+    healthCheckPath: /api/health/ready
     envVars:
       - key: APP_ENV
         value: production

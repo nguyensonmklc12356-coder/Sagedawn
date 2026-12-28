@@ -18,7 +18,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..database import get_db
+from ..database import get_db, validate_database_config
 from ..models import (
     CommunityCollection,
     CommunityResource,
@@ -34,13 +34,16 @@ from ..models import (
 from ..schemas import AuthTokenResponse, ClaimGuestDataOut, UserOut, UserProfilePatchIn
 from ..utils.time import utc_now
 from ..security import (
+    DEV_ALLOWED_ENVS,
     PROD_LIKE_ENVS,
+    SUPPORTED_APP_ENVS as SUPPORTED_APP_ENVS,
     _TRUTHY_ENV_VALUES,
     extract_cookie_values,
     get_app_env_value,
     get_cors_origins,
     is_valid_email,
     normalize_origin,
+    validate_app_env,
     validate_safe_http_url,
     validate_safe_profile_url,
     validate_uuid_session_id,
@@ -59,7 +62,6 @@ REFRESH_COOKIE_NAME = "sagedawn_refresh"
 CSRF_COOKIE_NAME = "sd_csrf"
 OAUTH_STATE_COOKIE_NAME = "sagedawn_oauth_state"
 
-DEV_ALLOWED_ENVS = frozenset({"development", "test", "local"})
 _OAUTH_REPLAY_TTL_SECONDS = 600
 
 
@@ -113,14 +115,8 @@ def get_jwt_algorithm() -> str:
 
 def validate_production_security() -> None:
     get_jwt_algorithm()
-    env = get_app_env()
-    if env not in PROD_LIKE_ENVS and env not in DEV_ALLOWED_ENVS:
-        logger.warning(
-            "Unrecognized APP_ENV/ENVIRONMENT value '%s' (expected one of %s); production-like startup checks are skipped.",
-            env,
-            sorted(PROD_LIKE_ENVS | DEV_ALLOWED_ENVS),
-        )
-        return
+    env = validate_app_env()
+    validate_database_config()
     if env in PROD_LIKE_ENVS:
         get_jwt_secret()
         cors_origins = get_cors_origins()
@@ -134,18 +130,6 @@ def validate_production_security() -> None:
         raw_dev = (os.getenv("DEV_AUTH_ENABLED") or "").strip().lower()
         if raw_dev in ("true", "1", "yes", "on"):
             logger.warning("DEV_AUTH_ENABLED is forced to false in APP_ENV=%s", env)
-
-        raw_db_url = os.getenv("DATABASE_URL")
-        if raw_db_url is None or not raw_db_url.strip():
-            logger.warning(
-                "DATABASE_URL is unset or empty in APP_ENV=%s; falling back to local SQLite.",
-                env,
-            )
-        elif raw_db_url.strip().lower().startswith("sqlite"):
-            logger.warning(
-                "DATABASE_URL points to SQLite in APP_ENV=%s; use PostgreSQL for persistent production deployments.",
-                env,
-            )
 
         raw_cors = os.getenv("CORS_ORIGINS")
         if raw_cors is None:

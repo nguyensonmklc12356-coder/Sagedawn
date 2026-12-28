@@ -145,13 +145,39 @@ app.include_router(community.router)
 app.include_router(admin.router)
 
 
-@app.get("/api/health")
+@app.get(
+    "/api/health",
+    summary="Liveness probe",
+    description=(
+        "Liveness probe confirming the FastAPI process is alive and serving HTTP requests. "
+        "Performs zero database queries; use `GET /api/health/ready` for database readiness gating."
+    ),
+)
 def health_check():
-    return {"status": "ok", "service": "sagedawn-backend"}
+    """Liveness probe: reports process availability without querying the database."""
+    return JSONResponse(
+        status_code=200,
+        content={"status": "ok", "service": "sagedawn-backend"},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
-@app.get("/api/health/ready")
+@app.get(
+    "/api/health/ready",
+    summary="Readiness probe",
+    description=(
+        "Readiness probe verifying database connectivity with a lightweight `SELECT 1` query. "
+        "Returns HTTP `200` when the service is ready to receive traffic and HTTP `503` when the database "
+        "is unreachable. Unlike `GET /api/health` (liveness), this endpoint gates deployment traffic routing."
+    ),
+    responses={
+        503: {
+            "description": "Service is running but the database is unreachable.",
+        },
+    },
+)
 def readiness_check():
+    """Readiness probe: checks database reachability via SELECT 1 for traffic gating."""
     try:
         with engine.connect() as conn:
             conn.execute(sa_text("SELECT 1"))
@@ -164,5 +190,10 @@ def readiness_check():
                 "service": "sagedawn-backend",
                 "database": "error",
             },
+            headers={"Cache-Control": "no-store"},
         )
-    return {"status": "ok", "service": "sagedawn-backend", "database": "ok"}
+    return JSONResponse(
+        status_code=200,
+        content={"status": "ok", "service": "sagedawn-backend", "database": "ok"},
+        headers={"Cache-Control": "no-store"},
+    )

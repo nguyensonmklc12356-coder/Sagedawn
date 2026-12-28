@@ -66,7 +66,7 @@ alembic upgrade head  # Áp dụng schema mới nhất (0001 → 0007_security_h
 python -m app.seed    # Tự động nạp dữ liệu Toán – Lý – Hóa 10–12, đề thi & community mẫu
 uvicorn app.main:app --reload --port 8000
 ```
-- Swagger API Docs: `http://localhost:8000/docs` · Healthcheck: `http://localhost:8000/api/health`
+- Swagger API Docs: `http://localhost:8000/docs` · Liveness: `http://localhost:8000/api/health` · Readiness (DB): `http://localhost:8000/api/health/ready`
 - Biến môi trường: Sao chép `.env.example` thành `.env`. Một số thiết lập bảo mật quan trọng:
   - `DEV_AUTH_ENABLED=false` mặc định (chỉ bật `true` trên môi trường `APP_ENV=development|test|local` khi muốn dùng đăng nhập thử local; production luôn khóa).
   - `ACCESS_TOKEN_EXPIRE_MINUTES=15` (access JWT lưu in-memory; refresh token xoay vòng trong cookie `HttpOnly`).
@@ -155,7 +155,8 @@ npm --prefix frontend run build
 
 | Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `GET` | `/api/health` | Kiểm tra trạng thái backend |
+| `GET` | `/api/health` | Liveness probe — kiểm tra tiến trình backend còn sống (không truy vấn DB, `Cache-Control: no-store`) |
+| `GET` | `/api/health/ready` | Readiness probe — kiểm tra kết nối DB (`SELECT 1`; trả `200`/`503`, `Cache-Control: no-store`, dùng cho `healthCheckPath` trên Render/Railway) |
 | `GET` | `/api/subjects` | Danh sách môn học kèm thống kê tiến độ theo khối/bộ sách (truy vấn SQL grouped) |
 | `GET` | `/api/lessons` | Danh sách bài học lọc theo môn, khối, bộ sách, từ khóa tiếng Việt (hỗ trợ `limit`, `offset` & header `X-Total-Count`) |
 | `GET` | `/api/lessons/{lesson_id}` | Chi tiết bài học (lý thuyết, bài tập tự luận, trắc nghiệm, tài nguyên, kịch bản) |
