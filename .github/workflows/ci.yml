@@ -36,7 +36,7 @@ jobs:
           pip install -r requirements.txt ruff
 
       - name: Lint backend with ruff
-        run: ruff check app/ tests/
+        run: ruff check app/ tests/ alembic/env.py
 
       - name: Verify Alembic offline PostgreSQL DDL
         env:
@@ -44,6 +44,13 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/sagedawn_ci
           JWT_SECRET_KEY: ci-only-dummy-secret-value-at-least-32-bytes
         run: alembic upgrade head --sql > /dev/null
+
+      - name: Verify Alembic schema parity (SQLite check)
+        run: |
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          DATABASE_URL="sqlite:///$TMP_DIR/alembic_check.db" AUTO_CREATE_TABLES=false alembic upgrade head
+          DATABASE_URL="sqlite:///$TMP_DIR/alembic_check.db" AUTO_CREATE_TABLES=false alembic check
 
       - name: Run pytest suite
         env:

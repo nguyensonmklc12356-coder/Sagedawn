@@ -17,17 +17,14 @@ from .routers import admin, auth, community, exams, geometry, lessons, simulatio
 from .security import (
     BodySizeLimitMiddleware,
     SecurityHeadersMiddleware,
-    get_app_env_value,
     get_cors_origins,
+    is_env_truthy,
+    is_prod_like_env,
 )
 from .seed import seed_database
 from .services.auth_service import validate_production_security
 
 logger = logging.getLogger("sagedawn.main")
-
-
-def _is_truthy(val: str) -> bool:
-    return val.strip().lower() in ("true", "1", "yes", "on")
 
 
 def _ensure_admin_columns() -> None:
@@ -52,13 +49,17 @@ def _ensure_admin_columns() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     validate_production_security()
-    default_auto_create = "false" if get_app_env_value() == "production" else "true"
-    if _is_truthy(os.getenv("AUTO_CREATE_TABLES", default_auto_create)):
-        Base.metadata.create_all(bind=engine)
-        _ensure_admin_columns()
-    with SessionLocal() as db:
-        seed_database(db, force=False)
-    yield
+    is_prod_like = is_prod_like_env()
+    try:
+        if is_env_truthy("AUTO_CREATE_TABLES", default=not is_prod_like):
+            Base.metadata.create_all(bind=engine)
+            _ensure_admin_columns()
+        if is_env_truthy("SEED_ON_STARTUP", default=not is_prod_like):
+            with SessionLocal() as db:
+                seed_database(db, force=False)
+        yield
+    finally:
+        engine.dispose()
 
 
 app = FastAPI(
@@ -147,3 +148,21 @@ app.include_router(admin.router)
 @app.get("/api/health")
 def health_check():
     return {"status": "ok", "service": "sagedawn-backend"}
+
+
+@app.get("/api/health/ready")
+def readiness_check():
+    try:
+        with engine.connect() as conn:
+            conn.execute(sa_text("SELECT 1"))
+    except Exception as exc:
+        logger.warning("Readiness check failed: database unreachable (%s)", type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unavailable",
+                "service": "sagedawn-backend",
+                "database": "error",
+            },
+        )
+    return {"status": "ok", "service": "sagedawn-backend", "database": "ok"}

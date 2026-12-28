@@ -40,11 +40,26 @@ SAFE_INLINE_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 SANDBOXED_INLINE_EXTS = {".pdf", ".svg"}
 
 
+PROD_LIKE_ENVS: frozenset[str] = frozenset({"production", "prod", "staging"})
+_TRUTHY_ENV_VALUES: frozenset[str] = frozenset({"true", "1", "yes", "on"})
+
+
 def get_app_env_value() -> str:
     raw = os.getenv("APP_ENV")
     if raw is None or not raw.strip():
         raw = os.getenv("ENVIRONMENT", "development")
     return raw.strip().lower() or "development"
+
+
+def is_prod_like_env() -> bool:
+    return get_app_env_value() in PROD_LIKE_ENVS
+
+
+def is_env_truthy(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in _TRUTHY_ENV_VALUES
 
 
 def normalize_origin(raw: Optional[str]) -> Optional[str]:
@@ -454,7 +469,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")
 
-        if get_app_env_value() == "production":
+        if is_prod_like_env():
             response.headers.setdefault(
                 "Strict-Transport-Security",
                 "max-age=31536000; includeSubDomains",

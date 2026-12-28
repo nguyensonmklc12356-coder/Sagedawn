@@ -2,6 +2,7 @@ import sys
 from logging.config import fileConfig
 from pathlib import Path
 
+import sqlalchemy as sa
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
@@ -13,10 +14,13 @@ if str(BACKEND_DIR) not in sys.path:
 from app.database import Base, DATABASE_URL  # noqa: E402
 from app import models  # noqa: F401, E402
 
+# Transaction-scoped PostgreSQL advisory lock key (safe with PgBouncer transaction pooling)
+MIGRATION_LOCK_ID = 7384910265412890123
+
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
@@ -24,13 +28,14 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    url = config.get_main_option("sqlalchemy.url")
+    url = config.get_main_option("sqlalchemy.url") or ""
     context.configure(
         url=url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        render_as_batch=url.startswith("sqlite"),
+        render_as_batch=url.lower().startswith("sqlite"),
+        compare_type=True,
     )
 
     with context.begin_transaction():
@@ -38,21 +43,29 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    url = config.get_main_option("sqlalchemy.url")
+    url = config.get_main_option("sqlalchemy.url") or ""
+    connect_args = {} if url.lower().startswith("sqlite") else {"connect_timeout": 10}
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=connect_args,
     )
 
     with connectable.connect() as connection:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            render_as_batch=url.startswith("sqlite"),
+            render_as_batch=connection.dialect.name == "sqlite",
+            compare_type=True,
         )
 
         with context.begin_transaction():
+            if connection.dialect.name == "postgresql":
+                connection.execute(
+                    sa.text("SELECT pg_advisory_xact_lock(:lock_id)"),
+                    {"lock_id": MIGRATION_LOCK_ID},
+                )
             context.run_migrations()
 
 
