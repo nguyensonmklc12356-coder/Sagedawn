@@ -994,6 +994,7 @@ def test_cookie_secure_invariant_env_matrix(
 ):
     monkeypatch.setenv("APP_ENV", app_env)
     monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://testuser:testpass@localhost:5432/sagedawn_test")
     monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
     monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
     monkeypatch.setenv("COOKIE_SAMESITE", "lax")
@@ -1046,6 +1047,7 @@ def test_cookie_secure_invariant_environment_fallback(
         monkeypatch.delenv("ENVIRONMENT", raising=False)
     else:
         monkeypatch.setenv("ENVIRONMENT", environment_fallback)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://testuser:testpass@localhost:5432/sagedawn_test")
     monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
     monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
     monkeypatch.setenv("COOKIE_SAMESITE", cookie_samesite)
@@ -1070,6 +1072,7 @@ def test_cookie_secure_invariant_samesite_combinations_and_direct_helpers(monkey
 
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://testuser:testpass@localhost:5432/sagedawn_test")
     monkeypatch.setenv("JWT_SECRET_KEY", "s" * 40)
     monkeypatch.setenv("FRONTEND_URL", "https://sagedawn-edu.vercel.app")
     monkeypatch.setenv("COOKIE_SECURE", "false")
@@ -1144,15 +1147,15 @@ def test_cookie_secure_app_startup_subprocess(
     import subprocess
     import sys
 
-    db_file = tmp_path / f"startup_{app_env}_{samesite}_{cookie_secure or 'unset'}.db"
     env = {
         **os.environ,
         "APP_ENV": app_env,
         "COOKIE_SAMESITE": samesite,
-        "DATABASE_URL": f"sqlite:///{db_file.as_posix()}",
+        "DATABASE_URL": "postgresql://testuser:testpass@localhost:5432/sagedawn_test",
         "JWT_SECRET_KEY": "s" * 40,
         "FRONTEND_URL": "https://sagedawn-edu.vercel.app",
-        "AUTO_CREATE_TABLES": "true",
+        "AUTO_CREATE_TABLES": "false",
+        "SEED_ON_STARTUP": "false",
         "PYTHONPATH": str(backend_dir),
     }
     env.pop("ENVIRONMENT", None)
@@ -1972,6 +1975,7 @@ def test_p7_low_hardening_fixes(client: TestClient, db_session, repo_root, monke
     client.cookies.clear()
 
     # 8. validate_production_security rejects javascript: FRONTEND_URL, SameSite=None+Secure=false, and weak staging secret
+    monkeypatch.setenv("DATABASE_URL", "postgresql://testuser:testpass@localhost:5432/sagedawn_test")
     monkeypatch.setenv("APP_ENV", "staging")
     monkeypatch.setenv("JWT_SECRET_KEY", "too-short")
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):

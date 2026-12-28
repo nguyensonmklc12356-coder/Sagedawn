@@ -41,14 +41,37 @@ SANDBOXED_INLINE_EXTS = {".pdf", ".svg"}
 
 
 PROD_LIKE_ENVS: frozenset[str] = frozenset({"production", "prod", "staging"})
+DEV_ALLOWED_ENVS: frozenset[str] = frozenset({"development", "test", "local"})
+SUPPORTED_APP_ENVS: frozenset[str] = PROD_LIKE_ENVS | DEV_ALLOWED_ENVS
 _TRUTHY_ENV_VALUES: frozenset[str] = frozenset({"true", "1", "yes", "on"})
 
 
+def validate_app_env() -> str:
+    """Resolve and validate APP_ENV (falling back to ENVIRONMENT), failing closed without echoing raw values."""
+    supported = ", ".join(sorted(SUPPORTED_APP_ENVS))
+    raw_app_env = os.getenv("APP_ENV")
+    if raw_app_env is not None and raw_app_env.strip():
+        env = raw_app_env.strip().lower()
+        if env not in SUPPORTED_APP_ENVS:
+            raise RuntimeError(
+                f"Invalid APP_ENV value. Expected one of: {supported}."
+            )
+        return env
+
+    raw_environment = os.getenv("ENVIRONMENT")
+    if raw_environment is None or not raw_environment.strip():
+        return "development"
+
+    env = raw_environment.strip().lower()
+    if env not in SUPPORTED_APP_ENVS:
+        raise RuntimeError(
+            f"Invalid ENVIRONMENT value. Expected one of: {supported}."
+        )
+    return env
+
+
 def get_app_env_value() -> str:
-    raw = os.getenv("APP_ENV")
-    if raw is None or not raw.strip():
-        raw = os.getenv("ENVIRONMENT", "development")
-    return raw.strip().lower() or "development"
+    return validate_app_env()
 
 
 def is_prod_like_env() -> bool:

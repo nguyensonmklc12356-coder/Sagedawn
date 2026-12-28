@@ -177,7 +177,7 @@ Sagedawn/
 
 | Nhóm Router | Prefix / Endpoints tiêu biểu | Chức năng chính |
 | :--- | :--- | :--- |
-| **Health** | `GET /api/health` | Kiểm tra trạng thái backend |
+| **Health** | `GET /api/health`, `GET /api/health/ready` | Liveness (`/api/health`: chỉ kiểm tra tiến trình, 0 truy vấn DB) & Readiness (`/api/health/ready`: kiểm tra DB bằng `SELECT 1`, trả `200`/`503`, dùng làm `healthCheckPath` trên Render/Railway; cả hai gắn `Cache-Control: no-store`) |
 | **Subjects** | `GET /api/subjects` | Danh sách 3 môn kèm thống kê tiến độ (1 truy vấn SQL grouped, tránh N+1) |
 | **Lessons & Search** | `GET /api/search`, `GET/POST /api/lessons`, `GET /api/lessons/{id}`, `POST /api/lessons/{id}/resources`, `DELETE /api/resources/{id}`, `POST /api/lessons/{id}/progress`, `POST /api/lessons/{id}/quiz-submit` | Tìm kiếm không dấu tiếng Việt (LRU cache tối đa 512 mục theo `(lesson.id, content_hash)`), CRUD bài học (admin cho `POST`), tài nguyên, tiến độ & chấm trắc nghiệm |
 | **Geometry** | `POST /api/geometry/parse` | Phân tích đề hình học không gian tiếng Việt ra tọa độ, cạnh nét đứt/liền, thiết diện & số đo |
