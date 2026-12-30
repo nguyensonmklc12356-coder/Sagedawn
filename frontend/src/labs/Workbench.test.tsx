@@ -43,7 +43,7 @@ describe("Shared workbench", () => {
     const report = vi.fn();
     const lab = render(<CubicFunctionLab {...props} onParamsChange={report}/>);
     fireEvent.change(screen.getAllByRole("slider")[1],{target:{value:"2"}});
-    const snapshot = report.mock.calls.at(-1)?.[0];
+    const snapshot = report.mock.calls[report.mock.calls.length - 1]?.[0];
     lab.unmount();
     render(<CubicFunctionLab {...props} externalParams={snapshot} syncSeq={1}/>);
     expect(screen.getAllByRole("slider")[1]).toHaveValue("2");
