@@ -63,15 +63,15 @@ export const OscilloscopePanel: React.FC<OscilloscopePanelProps> = ({
   onRecordTrial,
 }) => {
   return (
-    <div
-      className={`${visibleOnMobile ? "block" : "hidden xl:block"} xl:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden`}
+    <section
+      className={`${visibleOnMobile ? "block" : "hidden"}  bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden`}
     >
       <div className="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-xs sm:text-sm font-bold flex items-center gap-1.5">
-            <span>📺</span> Hình 10.2. Màn hình dao động kí điện tử
+            Dao động kí
           </h4>
-          <p className="text-[11px] text-slate-300">Chỉnh VOLTS/DIV, TIME/DIV, nhấn STOP để đo chu kì T bằng con trỏ</p>
+          <p className="text-[11px] text-slate-300">Dừng tín hiệu để đo chu kì bằng con trỏ.</p>
         </div>
         <span
           className={`font-mono text-xs font-bold px-2.5 py-1 rounded ${
@@ -273,7 +273,7 @@ export const OscilloscopePanel: React.FC<OscilloscopePanelProps> = ({
             {/* Cursors */}
             <div className="bg-slate-900/85 p-2 rounded-lg border border-cyan-400/40 space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-bold text-cyan-300">📏 Thước đo 1 chu kì:</span>
+                <span className="font-bold text-cyan-300"> Thước đo 1 chu kì:</span>
                 <button
                   type="button"
                   onClick={() => onSnapCursorsToWave(1)}
@@ -364,6 +364,6 @@ export const OscilloscopePanel: React.FC<OscilloscopePanelProps> = ({
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 };

@@ -930,10 +930,7 @@ STARTER_RESOURCES: List[Dict[str, Any]] = [
         "id": "comm-res-phys-11-lab-01",
         "slug": "kich-ban-lab-giao-thoa-khe-young-anh-sang-do",
         "title": "Kịch bản Lab 2D: Đo bước sóng ánh sáng đỏ qua khe Young",
-        "description": (
-            "Cấu hình sẵn khe $a = 1{,}0\\text{ mm}$, màn $D = 2{,}0\\text{ m}$ và nguồn đơn sắc $\\lambda = 650\\text{ nm}$ "
-            "để học sinh đo khoảng vân $i = 1{,}30\\text{ mm}$ trực tiếp."
-        ),
+        "description": "Đo khoảng vân để suy ra bước sóng của ánh sáng đỏ.",
         "resource_kind": "lab_preset",
         "subject_id": "physics",
         "grade": 11,
@@ -947,6 +944,7 @@ STARTER_RESOURCES: List[Dict[str, Any]] = [
         "linked_exam_id": None,
         "linked_simulation_id": "sim-preset-bai12-young",
         "content_markdown": (
+            "Khe cách nhau $a = 1{,}0\\text{ mm}$, màn cách hai khe $D = 2{,}0\\text{ m}$. Dùng nguồn sáng đỏ có bước sóng chuẩn $\\lambda = 650\\text{ nm}$ để đối chiếu kết quả.\n\n"
             "### Hướng dẫn thực hành trên Sagedawn Lab\n"
             "- Khoảng vân lí thuyết: $i = \\frac{\\lambda D}{a} = \\frac{0{,}65 \\times 2{,}0}{1{,}0} = 1{,}30\\text{ mm}$.\n"
             "- Thử thay đổi $D$ từ $2{,}0\\text{ m}$ lên $3{,}0\\text{ m}$ để kiểm chứng độ rộng hệ vân tăng tỉ lệ thuận."

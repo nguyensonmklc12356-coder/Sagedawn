@@ -89,10 +89,10 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
 
   const scoreTone =
     result.percentage >= 80
-      ? "from-emerald-600 via-teal-600 to-cyan-600"
+      ? "bg-[#daf5ec]"
       : result.percentage >= 50
-        ? "from-indigo-600 via-blue-600 to-sky-500"
-        : "from-amber-500 via-orange-500 to-rose-500";
+        ? "bg-[#e3edff]"
+        : "bg-[#fff1d2]";
 
   const renderQuestionReview = (item: ExamBreakdownItem) => {
     const qType = item.question_type;
@@ -246,50 +246,49 @@ export const ExamResultView: React.FC<ExamResultViewProps> = ({
       </div>
 
       {/* Score Summary Hero */}
-      <section className={`rounded-[26px] bg-gradient-to-br ${scoreTone} text-white p-5 sm:p-7 shadow-xl`}>
+      <section className={`rounded-[24px] ${scoreTone} text-[#182449] p-5 sm:p-7`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 text-xs font-bold">
                 <Award className="w-3.5 h-3.5" />
-                Kết quả bài thi chuẩn GDPT 2018 · Lớp {result.grade}
+                Kết quả · Lớp {result.grade}
               </div>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-900/25 border border-white/25 text-xs font-bold">
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/80 text-xs font-bold">
                 {result.mode === "instant_practice"
-                  ? "Chế độ: Luyện tập tức thì"
-                  : "Chế độ: Thi thử bấm giờ"}
+                  ? "Luyện tập"
+                  : "Thi thử"}
               </span>
             </div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold leading-snug">
               {result.exam_title}
             </h1>
-            <p className="text-xs sm:text-sm text-white/90">
-              Hoàn thành lúc {new Date(result.submitted_at).toLocaleString("vi-VN")} · Thời gian làm bài{" "}
-              <strong className="font-mono-num">{formatDuration(result.time_spent_seconds)}</strong>
+            <p className="text-xs sm:text-sm text-slate-700">
+              Hoàn thành lúc {new Date(result.submitted_at).toLocaleString("vi-VN")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 shrink-0 min-w-0">
-            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center min-w-0">
-              <div className="text-[11px] font-semibold text-white/85">Điểm số</div>
+            <div className="rounded-2xl bg-white/85 border border-white px-3.5 py-3 text-center min-w-0">
+              <div className="text-[11px] font-semibold text-slate-700">Điểm số</div>
               <div className="font-display font-extrabold text-2xl sm:text-3xl font-mono-num mt-0.5">
                 {result.score.toFixed(2)}
               </div>
-              <div className="text-[10px] text-white/80">/ {result.max_score} điểm</div>
+              <div className="text-[10px] text-slate-600">/ {result.max_score} điểm</div>
             </div>
-            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center min-w-0">
-              <div className="text-[11px] font-semibold text-white/85">Đạt trọn câu</div>
+            <div className="rounded-2xl bg-white/85 border border-white px-3.5 py-3 text-center min-w-0">
+              <div className="text-[11px] font-semibold text-slate-700">Câu đúng trọn vẹn</div>
               <div className="font-display font-extrabold text-2xl sm:text-3xl font-mono-num mt-0.5">
                 {result.correct_count}/{result.total_questions}
               </div>
-              <div className="text-[10px] text-white/80">{result.percentage}%</div>
+              <div className="text-[10px] text-slate-600">{result.percentage}% tổng điểm</div>
             </div>
-            <div className="rounded-2xl bg-white/18 backdrop-blur-xs border border-white/25 px-3.5 py-3 text-center min-w-0">
-              <div className="text-[11px] font-semibold text-white/85">Thời gian</div>
+            <div className="rounded-2xl bg-white/85 border border-white px-3.5 py-3 text-center min-w-0">
+              <div className="text-[11px] font-semibold text-slate-700">Thời gian</div>
               <div className="font-display font-extrabold text-xl sm:text-2xl font-mono-num mt-1">
                 {formatDuration(result.time_spent_seconds)}
               </div>
-              <div className="text-[10px] text-white/80 flex items-center justify-center gap-1 mt-0.5">
+              <div className="text-[10px] text-slate-600 flex items-center justify-center gap-1 mt-0.5">
                 <Clock className="w-3 h-3" />
                 đã dùng
               </div>

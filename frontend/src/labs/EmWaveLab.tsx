@@ -1,9 +1,10 @@
+import { LabRange } from "./LabRange";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { AlertTriangle, Box, Layers, Pause, Play, Radio, RotateCcw } from "lucide-react";
+import { AlertTriangle, Layers, Pause, Play, Radio, RotateCcw } from "lucide-react";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
-import { MobileLabShell } from "./MobileLabShell";
+import { MobileLabShell, LabViews } from "./MobileLabShell";
 import { LegendItem, SimulationLegend } from "./SimulationLegend";
 import {
   attachWebGLContextListeners,
@@ -224,6 +225,8 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
   useEffect(() => {
     if (syncSeq > 0 && externalParams) {
       setLogFreq(resolveLogF(externalParams));
+      if (externalParams.speed !== undefined) setSimSpeed(Number(externalParams.speed));
+      if (externalParams.probeXNorm !== undefined) setProbeXNorm(Number(externalParams.probeXNorm));
       if (externalParams.viewDim === "2d" || externalParams.viewDim === "3d") {
         setViewDim(externalParams.viewDim);
       }
@@ -244,9 +247,9 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
       freqHz,
       lambdaM,
       eAmpScale,
-      viewDim,
+      viewDim, speed: simSpeed, probeXNorm,
     });
-  }, [logFreq, freqHz, lambdaM, eAmpScale, viewDim, onParamsChange]);
+  }, [logFreq, freqHz, lambdaM, eAmpScale, viewDim, simSpeed, probeXNorm, onParamsChange]);
 
   // 3D Three.js Stage (E ⊥ B ⊥ v in phase)
   useEffect(() => {
@@ -615,8 +618,9 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
       const w = stageSize.width;
-      const h = stageSize.height;
-      syncCanvasSize(canvas, w, h);
+      const compact = w < 640;
+      const h = compact ? stageSize.height * .55 : stageSize.height;
+      syncCanvasSize(canvas, w, stageSize.height);
 
       const s = stateRef.current;
       const visualCycles = 1.4 + ((s.logFreq - 4) / 17) * 3.2;
@@ -625,22 +629,22 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
         s.phase += dt * visualOmega;
       }
 
-      ctx.fillStyle = "#08101F";
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#101a37";
+      ctx.fillRect(0, 0, w, stageSize.height);
 
-      const splitX = Math.max(300, w * 0.68);
-      const axisL = 46;
+      const splitX = compact ? w : w * 0.65;
+      const axisL = compact ? 22 : 40;
       const axisR = splitX - 24;
       const axisW = axisR - axisL;
       const midE = h * 0.3;
       const midB = h * 0.72;
-      const ampPx = Math.min(72, h * 0.17) * s.eAmpScale;
+      const ampPx = Math.min(72, h * 0.112) * s.eAmpScale;
       const waveK = (Math.PI * 2 * visualCycles) / axisW;
 
       // Top lane: E(x,t) along vertical axis Oy
       ctx.fillStyle = "#94A3B8";
       ctx.font = "bold 11px 'Inter', sans-serif";
-      ctx.fillText("Mặt phẳng dao động Điện trường E (trục Oy) — cùng pha với B", axisL, 24);
+      ctx.fillText("Điện trường E · trục Oy", axisL, 24);
       drawArrow(axisL, midE, axisR + 12, midE, "#FACC15", 1.5);
 
       ctx.strokeStyle = "#F97316";
@@ -664,7 +668,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
 
       // Bottom lane: B(x,t) along Oz (displayed on perpendicular plane)
       ctx.fillStyle = "#94A3B8";
-      ctx.fillText("Mặt phẳng dao động Từ trường B (trục Oz ⊥ Oy) — đạt cực đại & triệt tiêu CÙNG LÚC với E", axisL, h * 0.52);
+      ctx.fillText("Từ trường B · trục Oz", axisL, h * 0.52);
       drawArrow(axisL, midB, axisR + 12, midB, "#FACC15", 1.5);
 
       ctx.strokeStyle = "#38BDF8";
@@ -699,25 +703,27 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
       ctx.setLineDash([]);
 
       // Right card: Tam diện thuận cross-section looking along v
-      const cx = splitX + (w - splitX) / 2;
-      const cy = h * 0.5;
-      const rad = Math.min(82, (w - splitX) * 0.34);
+      const xStart = compact ? 0 : splitX;
+      const yStart = compact ? h : 0;
+      const cx = (xStart + w) / 2;
+      const cy = (stageSize.height + yStart) * .5 + 6;
+      const rad = Math.min(82, (w - xStart) * .31, (stageSize.height - yStart) * .22);
 
       ctx.fillStyle = "#0F172A";
       ctx.strokeStyle = "#1E293B";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(splitX + 8, 20, w - splitX - 24, h - 40, 14);
+      ctx.roundRect(xStart + 8, yStart + 10, w - xStart - 20, stageSize.height-yStart-22, 14);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#E2E8F0";
       ctx.font = "bold 11px 'Inter', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Mặt cắt vuông góc tia truyền v", cx, 46);
+      ctx.fillText("Mặt cắt vuông góc tia truyền v", cx, yStart+32);
       ctx.fillStyle = "#94A3B8";
       ctx.font = "10px 'JetBrains Mono', monospace";
-      ctx.fillText("(v hướng ra ngoài màn hình ⊙)", cx, 62);
+      ctx.fillText("(v hướng ra ngoài màn hình ⊙)", cx, yStart+48);
 
       // Axes Y & Z
       drawArrow(cx, cy + rad, cx, cy - rad, "#475569", 1.2);
@@ -740,7 +746,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
       ctx.fillStyle = "#38BDF8";
       ctx.fillText("B (Oz)", cx + rad - 16, cy - 10);
       ctx.fillStyle = "#E2E8F0";
-      ctx.fillText(`cos(φ) = ${pCos.toFixed(2)}`, cx, h - 42);
+      ctx.fillText(`cos(φ) = ${pCos.toFixed(2)}`, cx, stageSize.height - 26);
       ctx.textAlign = "left";
 
       animId = requestAnimationFrame(render);
@@ -789,55 +795,13 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
   ];
 
   return (
-    <MobileLabShell
-      desktopViewportHeightClass="lg:h-[390px]"
-      toolbar={
-        <div className="p-3 border-b border-slate-200 bg-slate-50/80 space-y-2 shrink-0">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">
-                <Radio className="w-3.5 h-3.5 text-amber-400" />
-                Sóng điện từ 3D · E ⊥ B ⊥ v
-              </span>
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-xs"
-                style={{ backgroundColor: currentBand.color }}
-              >
-                {currentBand.name}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewDim("3d")}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                    viewDim === "3d" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <Box className="w-3 h-3" />
-                  3D Trực quan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewDim("2d")}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                    viewDim === "2d" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <Layers className="w-3 h-3" />
-                  2D Mặt cắt
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPlaying((p) => !p)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-white ${
-                  playing ? "bg-slate-800 hover:bg-slate-700" : "bg-emerald-600 hover:bg-emerald-700"
-                }`}
-              >
+    <MobileLabShell className={viewDim === "2d" ? "lab-em" : ""}
+      toolbar={<>
+        <LabViews view={viewDim} onChange={setViewDim}/>
+        <h3><Radio size={18}/>{currentBand.name}</h3>
+      </>}
+      actions={<>
+        <button type="button" className="sp-primary" onClick={() => setPlaying(p => !p)}>
                 {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                 {playing ? "Tạm dừng" : "Chạy sóng"}
               </button>
@@ -853,28 +817,21 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                   Góc chuẩn
                 </button>
               )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono-num text-slate-700">
+        {viewDim === "3d" && !webglError && <button type="button" onClick={() => setCameraPreset("side")}>Nhìn ngang</button>}
+        <span>E ⊥ B ⊥ v</span>
+      </>}
+      readings={<>
             <span>
-              Tần số f = <strong className="text-orange-600">{formatSci(freqHz, "Hz")}</strong>
+              f = <strong className="text-orange-600">{formatSci(freqHz, "Hz")}</strong>
             </span>
             <span>
-              Bước sóng λ = c/f = <strong className="text-blue-700">{formatWavelengthFriendly(lambdaM)}</strong>
+              λ = <strong className="text-blue-700">{formatWavelengthFriendly(lambdaM)}</strong>
             </span>
             <span>
-              Chu kì T = <strong className="text-slate-800">{formatSci(periodS, "s")}</strong>
+              T = <strong className="text-slate-800">{formatSci(periodS, "s")}</strong>
             </span>
-            <span>c = 3·10⁸ m/s</span>
-          </div>
-        </div>
-      }
-      strip={
-        <div className="px-3.5 py-2 bg-blue-50/80 border-b border-blue-200 text-xs text-blue-950 font-medium shrink-0">
-          <strong>{currentBand.name}:</strong> {currentBand.sourceAndApp} (Dải chuẩn: λ ≈ {currentBand.lambdaText} · f ≈ {currentBand.freqText})
-        </div>
-      }
+      </>}
+      strip={currentBand.sourceAndApp}
       viewport={
         <div className="flex-1 min-h-0 p-1.5 bg-slate-100/60 flex">
           <div ref={stageWrapRef} className="relative flex-1 rounded-xl overflow-hidden bg-[#07101F] border border-slate-200 touch-none">
@@ -883,7 +840,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                 <div ref={threeHostRef} className="absolute inset-0 w-full h-full touch-none" />
                 <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
                   <span className="px-2.5 py-1 rounded-lg bg-slate-900/80 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-white">
-                    3D Three.js · Kéo xoay 360° · Cuộn/chụm zoom
+              Kéo để xoay
                   </span>
                   <span className="px-2 py-1 rounded-lg bg-orange-500/20 border border-orange-400/40 text-[11px] font-bold text-orange-300">
                     E (Oy)
@@ -895,15 +852,6 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                     v = c (Ox)
                   </span>
                 </div>
-                {!webglError && (
-                  <button
-                    type="button"
-                    onClick={() => setCameraPreset("side")}
-                    className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-white/20 text-[11px] font-semibold text-white"
-                  >
-                    Nhìn ngang
-                  </button>
-                )}
                 {webglError && (
                   <div
                     role="alert"
@@ -942,48 +890,27 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
         </div>
       }
       controls={
-        <div className="px-3.5 py-3 border-t border-slate-200 bg-white space-y-2.5 shrink-0">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-xs font-bold text-slate-900">
-              Thang sóng điện từ tương tác (chọn nhanh vùng bức xạ):
-            </span>
-            <span className="text-[11px] font-mono-num text-slate-500">
-              λ giảm dần / f tăng dần →
-            </span>
+        <>
+          <label className="lab-band">Vùng bức xạ
+            <select value={currentBand.id} onChange={e => {
+              const band = EM_BANDS.find(b => b.id === e.target.value);
+              if (band) setLogFreq(band.defaultLogF);
+            }}>
+              {EM_BANDS.map(band => <option key={band.id} value={band.id}>{band.name}</option>)}
+            </select>
+          </label>
+          <div className="lab-spectrum" role="group" aria-label="Phổ điện từ">
+            {EM_BANDS.map(band => <button key={band.id} type="button" style={{ background:band.color }}
+              title={band.name + " · " + band.lambdaText} aria-label={band.name} aria-pressed={band.id === currentBand.id}
+              onClick={() => setLogFreq(band.defaultLogF)}/>)}
           </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 min-w-0">
-            {EM_BANDS.map((band) => {
-              const active = band.id === currentBand.id;
-              return (
-                <button
-                  key={band.id}
-                  type="button"
-                  onClick={() => setLogFreq(band.defaultLogF)}
-                  className={`text-left px-2.5 py-2 rounded-xl border transition-all ${
-                    active
-                      ? "text-white shadow-sm scale-[1.01]"
-                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                  }`}
-                  style={active ? { backgroundColor: band.color, borderColor: band.color } : undefined}
-                >
-                  <div className="text-[11px] font-bold truncate">{band.shortName}</div>
-                  <div className={`text-[10px] font-mono-num truncate ${active ? "text-white/90" : "text-slate-500"}`}>
-                    {band.lambdaText}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 min-w-0">
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num">
-                <span>Tần số f (log₁₀ f)</span>
+                <span>Tần số f</span>
                 <span className="font-bold text-orange-600">{formatSci(freqHz, "Hz")}</span>
               </div>
-              <input
-                type="range"
+              <LabRange
                 min={4}
                 max={20.9}
                 step={0.05}
@@ -998,8 +925,7 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                 <span>Biên độ E₀, B₀ (tỉ lệ)</span>
                 <span className="font-bold text-blue-600">{eAmpScale.toFixed(1)}×</span>
               </div>
-              <input
-                type="range"
+              <LabRange
                 min={0.4}
                 max={1.3}
                 step={0.1}
@@ -1009,14 +935,8 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
               />
             </label>
 
-            <label className="block space-y-1">
-              <div className="flex justify-between text-[11px] font-mono-num">
-                <span>Điểm dò pha x_M &amp; Tốc độ</span>
-                <span className="font-bold text-amber-600">{Math.round(probeXNorm * 100)}% · {simSpeed.toFixed(1)}×</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
-                <input
-                  type="range"
+            <label><div className="flex justify-between"><span>Điểm dò pha</span><b>{Math.round(probeXNorm*100)}%</b></div>
+                <LabRange
                   min={0.05}
                   max={0.95}
                   step={0.02}
@@ -1025,8 +945,9 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                   className="w-full accent-amber-500"
                   title="Vị trí điểm dò pha trên tia truyền"
                 />
-                <input
-                  type="range"
+            </label>
+            <label><div className="flex justify-between"><span>Tốc độ phát</span><b>{simSpeed.toFixed(1)}×</b></div>
+                <LabRange
                   min={0.2}
                   max={2.0}
                   step={0.2}
@@ -1035,10 +956,9 @@ export const EmWaveLab: React.FC<EmWaveLabProps> = ({
                   className="w-full accent-slate-700"
                   title="Tốc độ mô phỏng"
                 />
-              </div>
             </label>
           </div>
-        </div>
+        </>
       }
       extra={
         <SimulationLegend

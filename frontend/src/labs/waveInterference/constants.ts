@@ -129,37 +129,49 @@ export function computeStandingWaveInfo(
   };
 }
 
-export function computeWaterProbeSnapXNorm(params: {
+export function describeWaterProbe(ratio: number, oppositePhase: boolean): string {
+  const halfOrder = Math.round(2 * ratio);
+  const distance = Math.abs(ratio - halfOrder / 2);
+  const maximum = (halfOrder % 2 === 0) !== oppositePhase;
+  if (distance <= 1e-9) return maximum ? "Cực đại" : "Cực tiểu";
+  if (distance < 0.14) return maximum ? "Gần cực đại" : "Gần cực tiểu";
+  return "Trung gian";
+}
+
+export function snapWaterProbePosition(params: {
   target: "max" | "min";
   d1Cm: number;
   d2Cm: number;
   probeMYCm: number;
   srcSepCm: number;
   waterLambdaCm: number;
-  oppositePhase: boolean;
   spanXCm: number;
-}): number {
-  const { target, d1Cm, d2Cm, probeMYCm, srcSepCm, waterLambdaCm, oppositePhase, spanXCm } = params;
-  const signedDelta = d2Cm - d1Cm;
-  const ratioSigned = signedDelta / Math.max(0.2, waterLambdaCm);
-  const wantHalf = (target === "max" && oppositePhase) || (target === "min" && !oppositePhase);
-  let targetRatio = wantHalf ? Math.floor(ratioSigned) + 0.5 : Math.round(ratioSigned);
-  const maxAllowedRatio = (srcSepCm - 0.15) / Math.max(0.2, waterLambdaCm);
-  if (Math.abs(targetRatio) > maxAllowedRatio) {
-    targetRatio =
-      Math.sign(targetRatio || 1) *
-      (wantHalf ? Math.max(0.5, Math.floor(maxAllowedRatio) - 0.5) : Math.floor(maxAllowedRatio));
+  oppositePhase: boolean;
+}): { xNorm: number; centeredY: boolean } | null {
+  const { target, d1Cm, d2Cm, probeMYCm, srcSepCm, waterLambdaCm, spanXCm, oppositePhase } = params;
+  const offset = ((target === "min") !== oppositePhase) ? 0.5 : 0;
+  const edge = 0.45 * spanXCm;
+  const c = srcSepCm / 2;
+  const pathDifference = (x: number, y: number) => Math.hypot(x + c, y) - Math.hypot(x - c, y);
+  // Keep the same row if it crosses a requested fringe within reach of the probe.
+  const centeredY = pathDifference(edge, probeMYCm) < offset * waterLambdaCm;
+  const y = centeredY ? 0 : probeMYCm;
+  const lastOrder = Math.floor(pathDifference(edge, y) / waterLambdaCm - offset + 1e-12);
+  if (lastOrder < 0) return null;
+  const nearestOrder = Math.round(Math.abs(d1Cm - d2Cm) / waterLambdaCm - offset);
+  const delta = (Math.min(lastOrder, Math.max(0, nearestOrder)) + offset) * waterLambdaCm;
+  // At fixed y the path difference increases monotonically from 0 to the edge.
+  // Bisection also covers the limiting fringe on the line through both sources.
+  let low = 0;
+  let high = edge;
+  for (let i = 0; i < 50; i++) {
+    const mid = (low + high) / 2;
+    if (pathDifference(mid, y) < delta) low = mid;
+    else high = mid;
   }
-  const targetDelta = targetRatio * waterLambdaCm;
-  let newXCm = 0;
-  if (Math.abs(targetDelta) > 1e-4) {
-    const aH = Math.abs(targetDelta) * 0.5;
-    const cH = srcSepCm * 0.5;
-    const bH = Math.sqrt(Math.max(1e-4, cH * cH - aH * aH));
-    const sgn = targetDelta > 0 ? -1 : 1;
-    newXCm = sgn * aH * Math.sqrt(1 + (probeMYCm * probeMYCm) / (bH * bH));
-  }
-  return Math.max(0.05, Math.min(0.95, 0.5 + newXCm / spanXCm));
+  const x = (low + high) / 2;
+  const side = d1Cm >= d2Cm ? 1 : -1;
+  return { xNorm: 0.5 + side * x / spanXCm, centeredY };
 }
 
 export function getWaveLegend(mode: WaveMode): { formula: string; items: LegendItem[] } {
@@ -187,12 +199,12 @@ export function getWaveLegend(mode: WaveMode): { formula: string; items: LegendI
   }
   if (mode === "young") {
     return {
-      formula: "i = λD / a · Δd = d₂ − d₁ = ax / D · x_sáng = k·i · x_tối = (k + ½)·i",
+      formula: "i = λD / a · Δd = d₂ − d₁ = ax / D · x sáng = k·i · x tối = (k + ½)·i",
       items: [
         { symbol: "F → F₁, F₂", name: "Nguồn sáng & Hai khe kết hợp", role: "Nguồn F phát sóng ánh sáng tới hai khe F₁, F₂ cách nhau khoảng a tạo ra hai nguồn sóng kết hợp cùng tần số, cùng pha.", colorClass: "bg-violet-600 text-white border-violet-600" },
         { symbol: "d₁, d₂, Δd", name: "Hai tia sáng & Hiệu đường đi tới M", role: "Hai sóng truyền dọc d₁, d₂ tới M giao thoa cùng pha (Δd = kλ → tăng cường 2A) hoặc ngược pha (Δd = (k+½)λ → triệt tiêu).", colorClass: "bg-sky-600 text-white border-sky-600" },
         { symbol: "i = λD/a", name: "Khoảng vân & Ảnh hưởng của λ, a, D", role: "Tăng bước sóng λ hoặc khoảng cách màn D làm vân giãn rộng; tăng khoảng cách hai khe a làm hệ vân khít lại.", colorClass: "bg-emerald-600 text-white border-emerald-600" },
-        { symbol: "I(x) & M", name: "Đồ thị cường độ sáng & Vị trí M", role: "Cực đại sáng I = I_max tại x = k·i; cực tiểu tối I = 0 tại x = (k + 0,5)·i. Kéo điểm M trên màn để đo trực tiếp.", colorClass: "bg-amber-600 text-white border-amber-600" },
+        { symbol: "I(x) & M", name: "Đồ thị cường độ sáng & Vị trí M", role: "Cực đại sáng I = Iₘₐₓ tại x = k·i; cực tiểu tối I = 0 tại x = (k + 0,5)·i. Kéo điểm M trên màn để đo trực tiếp.", colorClass: "bg-amber-600 text-white border-amber-600" },
       ],
     };
   }

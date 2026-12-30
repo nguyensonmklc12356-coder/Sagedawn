@@ -1,3 +1,4 @@
+import { DeskArt } from "./DeskArt";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -15,7 +16,6 @@ import {
   Play,
   Plus,
   Search,
-  Sparkles,
   Star,
   Trash2,
   UserCheck,
@@ -374,95 +374,24 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
   const displayedList = activeTab === "discover" ? items : collections;
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
-      {/* Header Hero */}
-      <div className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#132476] via-[#2740B0] to-[#3B82F6] text-white p-4 sm:p-7 relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-30"
-          style={{ background: "radial-gradient(circle, #38BDF8 0%, transparent 70%)" }}
-        />
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-2 min-w-0">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-100 hover:text-white transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Quay lại Trang chủ
-            </button>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold inline-flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-300" />
-                Chợ Học Liệu Mở · GDPT 2018
-              </span>
-              <span className="text-xs text-sky-100 font-medium">
-                Đề thi 3 phần · Tài liệu KaTeX · Kịch bản Lab 2D/3D
-              </span>
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Cộng đồng Sagedawn
-            </h1>
-            <p className="text-xs sm:text-sm text-sky-100/95 max-w-2xl">
-              Khám phá, lưu trữ, đánh giá và Remix đề thi chuẩn cấu trúc 2025/2026 từ giáo viên và học sinh
-              trên cả nước, hoặc tải PDF/ảnh lên để AI tự động bóc tách thành đề thi tương tác.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              data-testid="open-split-builder-cta"
-              onClick={() => onOpenBuilder(null)}
-              className="btn-3d-white px-4 py-2.5 rounded-2xl bg-white text-[#132476] font-extrabold text-xs sm:text-sm inline-flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Tạo &amp; Bóc tách Đề AI
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Sub-tabs */}
+    <div className="dawn-wrap dawn-inner space-y-5">
+      <header className="explore-hero community-hero">
+        <DeskArt kind="community"/>
+        <button className="study-back" onClick={onBack}><ArrowLeft size={16}/> Trang chủ</button>
+        <h1>Chợ <em>học liệu</em></h1>
+        <button data-testid="open-split-builder-cta" className="explore-action" onClick={()=>onOpenBuilder(null)}>
+          <Plus size={17}/> Tạo đề từ ảnh hoặc PDF
+        </button>
+      </header>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="glass-card-3d inline-flex flex-wrap p-1 rounded-2xl max-w-full">
-          <button
-            type="button"
-            onClick={() => setActiveTab("discover")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-              activeTab === "discover"
-                ? "btn-3d-primary bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Khám phá cộng đồng ({total})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("collections")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-all ${
-              activeTab === "collections"
-                ? "btn-3d-primary bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            Bộ sưu tập của tôi ({collections.length})
+        <div className="study-modes" role="group" aria-label="Học liệu">
+          <button aria-pressed={activeTab==="discover"} onClick={()=>setActiveTab("discover")}>Khám phá ({total})</button>
+          <button aria-pressed={activeTab==="collections"} onClick={()=>setActiveTab("collections")}>
+            <Bookmark size={16}/> Bộ sưu tập ({collections.length})
           </button>
         </div>
-
-        {!user && (
-          <button
-            type="button"
-            onClick={onOpenAuth}
-            className="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5"
-          >
-            <UserCheck className="w-3.5 h-3.5" />
-            Đăng nhập để đánh giá, bình luận &amp; đồng bộ bộ sưu tập
-          </button>
-        )}
+        {!user && <button className="study-link" onClick={onOpenAuth}><UserCheck size={16}/> Đăng nhập để đồng bộ</button>}
       </div>
-
       {/* Filter Bar (Discover Tab) */}
       {activeTab === "discover" && (
         <div className="rounded-2xl bg-white/95 border border-slate-200 p-4 shadow-xs space-y-3">
@@ -473,7 +402,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm theo tiêu đề, tác giả, chương, thẻ (không cần gõ dấu)..."
+                placeholder="Tìm theo tên, tác giả hoặc chương…"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
               />
             </div>
@@ -674,7 +603,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
                   </button>
 
                   <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                    {item.description || item.chapter}
+                    <MathText inline text={item.description || item.chapter} />
                   </p>
 
                   {item.tags.length > 0 && (
@@ -971,7 +900,7 @@ export const CommunityMarketplaceView: React.FC<CommunityMarketplaceViewProps> =
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                 {selectedDetail.description && (
                   <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                    {selectedDetail.description}
+                    <MathText inline text={selectedDetail.description} />
                   </p>
                 )}
                 {selectedDetail.content_markdown && (

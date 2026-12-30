@@ -1,16 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Activity } from "lucide-react";
+import { BookOpen, ChevronDown, Pause, Play, RotateCcw, StepForward, Timer } from "lucide-react";
+import "./springPendulum/spring.css";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
-import { MobileLabShell } from "./MobileLabShell";
 import { Physics3DViewport } from "./Physics3DViewport";
-import { SimulationLegend } from "./SimulationLegend";
 import { renderSpringFrame } from "./springPendulum/canvasRenderer";
 import {
   G_DEFAULT,
-  buildNarrationMessage,
   computeInstantKinematics,
-  computeOmegaPaceMeta,
-  getSpringLegend,
   resolveInitApparatus,
   resolveInitResSubMode,
   resolveInitView,
@@ -55,7 +51,24 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const narrationRef = useRef<HTMLDivElement | null>(null);
+  const clock = useRef<HTMLSpanElement>(null);
+  const energy = useRef<HTMLDivElement>(null);
+  const kinetic = useRef<HTMLSpanElement>(null);
+  const potential = useRef<HTMLSpanElement>(null);
+  const total = useRef<HTMLSpanElement>(null);
+  const [revision, refresh] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setExpanded(false); };
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = old;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [expanded]);
   const readoutXRef = useRef<HTMLSpanElement | null>(null);
   const readoutVRef = useRef<HTMLSpanElement | null>(null);
   const readoutARef = useRef<HTMLSpanElement | null>(null);
@@ -63,18 +76,22 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
   const timeRef = useRef(0);
   const historyRef = useRef<OscillatorSample[]>([]);
 
-  const resetHistory = () => {
+  const resetHistory = React.useCallback(() => {
     timeRef.current = 0;
     historyRef.current = [];
-  };
+    refresh(n => n + 1);
+  }, []);
 
-  const applyConfig = (cfg: Record<string, unknown>) => {
+  const current = useRef({ m, gravityG });
+  useEffect(() => { current.current = { m, gravityG }; }, [m, gravityG]);
+
+  const applyConfig = React.useCallback((cfg: Record<string, unknown>) => {
     if (cfg.focusTopic !== undefined) setFocusTopic(String(cfg.focusTopic));
     const nextApp = resolveInitApparatus(cfg);
     setApparatus(nextApp);
     setViewFocus(resolveInitView(cfg));
-    const nextG = cfg.gravityG !== undefined ? Number(cfg.gravityG) : gravityG;
-    const nextM = cfg.m !== undefined ? Number(cfg.m) : m;
+    const nextG = cfg.gravityG !== undefined ? Number(cfg.gravityG) : current.current.gravityG;
+    const nextM = cfg.m !== undefined ? Number(cfg.m) : current.current.m;
     if (cfg.k !== undefined) setK(Number(cfg.k));
     if (cfg.m !== undefined) setM(nextM);
     if (cfg.amplitude !== undefined) setAmplitude(Number(cfg.amplitude));
@@ -103,18 +120,18 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
     }
     if (cfg.speed !== undefined) setSpeed(Number(cfg.speed));
     resetHistory();
-  };
+  }, [resetHistory]);
 
   useEffect(() => {
     applyConfig(initialConfig);
-  }, [initialConfig]);
+  }, [initialConfig, applyConfig]);
 
   useEffect(() => {
     if (syncSeq > 0 && externalParams) {
       applyConfig(externalParams);
       setRunning(true);
     }
-  }, [syncSeq, externalParams]);
+  }, [syncSeq, externalParams, applyConfig]);
 
   useEffect(() => {
     onParamsChange?.({
@@ -167,7 +184,6 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
   const activePeriod = (2 * Math.PI) / Math.max(0.1, activeOmega);
   const deltaL0 = useMemo(() => (m * 10) / Math.max(1, k), [m, k]);
 
-  const omegaPaceMeta = useMemo(() => computeOmegaPaceMeta(activeOmega), [activeOmega]);
 
   const handleSetOmegaDirect = (newOmega: number) => {
     const wClamped =
@@ -205,17 +221,14 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
   }, [driveFreq, f0, isDampingActive, dampingGamma, amplitude]);
 
   useEffect(() => {
-    if (viewFocus === "model3d") return;
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = syncCanvasSize(canvas, size.width, size.height);
-    if (!ctx) return;
+
 
     let animId = 0;
     let lastTs = performance.now();
 
     const render = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000) * (running ? speed : 0);
+      const dt = Math.max(0, Math.min(0.05, (now - lastTs) / 1000)) * (running ? speed : 0);
       lastTs = now;
       timeRef.current += dt;
 
@@ -234,8 +247,9 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
         resonanceAmp,
       });
 
-      if (running && dt > 0) {
-        historyRef.current.push({
+      const history = historyRef.current;
+      if (history.length && history[history.length - 1].t === kin.t) history.pop();
+      history.push({
           t: kin.t,
           x: kin.x,
           v: kin.v,
@@ -245,32 +259,24 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           wTotal: kin.wTotal,
           curA: kin.curA,
         });
-        if (historyRef.current.length > 260) historyRef.current.shift();
-      }
+      if (history.length > 260) history.shift();
 
-      if (readoutXRef.current) {
-        readoutXRef.current.textContent = `${(kin.x * 100).toFixed(1)} cm`;
-      }
-      if (readoutVRef.current) {
-        readoutVRef.current.textContent = `${kin.v >= 0 ? "+" : ""}${kin.v.toFixed(2)} m/s`;
-      }
-      if (readoutARef.current) {
-        readoutARef.current.textContent = `${kin.aAcc >= 0 ? "+" : ""}${kin.aAcc.toFixed(2)} m/s²`;
-      }
-      if (narrationRef.current) {
-        narrationRef.current.textContent = buildNarrationMessage({
-          running,
-          isDampingActive,
-          isForcedResonance,
-          dampingGamma,
-          kin,
-        });
-      }
+      const write = (el: HTMLSpanElement | null, n: number, digits: number) => {
+        const value = (Number(n.toFixed(digits)) || 0).toFixed(digits).replace(".", ",").replace("-", "−");
+        if (el && el.textContent !== value) el.textContent = value;
+      };
+      write(clock.current, kin.t, 2);
+      write(readoutXRef.current, kin.x * 100, 1);
+      write(readoutVRef.current, kin.v, 2);
+      write(readoutARef.current, kin.aAcc, 2);
+      write(kinetic.current, kin.wKin, 3);
+      write(potential.current, kin.wPot, 3);
+      write(total.current, kin.wTotal, 3);
+      if (energy.current) energy.current.style.transform = "scaleX(" + (kin.wTotal ? kin.wKin / kin.wTotal : 0) + ")";
 
-      const w = size.width;
-      const h = size.height;
-      syncCanvasSize(canvas, w, h);
-      renderSpringFrame(ctx, {
+      const { width: w, height: h } = size;
+      const ctx = canvas && syncCanvasSize(canvas, w, h);
+      if (ctx) renderSpringFrame(ctx, {
         w,
         h,
         viewFocus,
@@ -325,81 +331,31 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
     deltaL0,
     maxLinearAmp,
     resonanceAmp,
-    size.width,
-    size.height,
+    revision,
+    size,
   ]);
 
-  const springLegend = useMemo(() => getSpringLegend(apparatus), [apparatus]);
-
+  const simple = apparatus === "pendulum";
+  const format = (n: number) => n.toFixed(2).replace(".", ",");
   return (
-    <MobileLabShell
-      desktopViewportHeightClass="lg:h-[420px]"
-      toolbar={
-        <SpringToolbar
-          apparatus={apparatus}
-          viewFocus={viewFocus}
-          focusTopic={focusTopic}
-          speed={speed}
-          running={running}
-          showVectors={showVectors}
-          isForcedResonance={isForcedResonance}
-          resSubMode={resSubMode}
-          activeOmega={activeOmega}
-          omega0={omega0}
-          activePeriod={activePeriod}
-          maxLinearAmp={maxLinearAmp}
-          deltaL0={deltaL0}
-          omegaPaceMeta={omegaPaceMeta}
-          onSelectApparatus={(ap) => {
-            setApparatus(ap);
-            resetHistory();
-          }}
-          onSelectViewFocus={setViewFocus}
-          onSetSpeed={setSpeed}
-          onToggleVectors={() => setShowVectors((v) => !v)}
-          onToggleRunning={() => setRunning((r) => !r)}
-          onReset={resetHistory}
-          onApplyConfig={applyConfig}
-          onSelectResSubMode={(mode) => {
-            setResSubMode(mode);
-            if (mode === "damped") setDamping(true);
-            resetHistory();
-          }}
-          onSnapDriveFreq={() => setDriveFreq(Number(f0.toFixed(2)))}
-        />
-      }
-      strip={
-        <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 shrink-0">
-          <div className="flex items-start sm:items-center gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
-            <Activity className="w-4 h-4 text-blue-600 shrink-0" />
-            <div ref={narrationRef} className="font-medium leading-snug text-slate-700">
-              Chế độ chạy liên tục: Vectơ Xanh lá là vận tốc v⃗ · Vectơ Đỏ là gia tốc a⃗ (luôn hướng về O). Nhấn Dừng để phân tích chi tiết.
+    <div className={"sp-lab" + (expanded ? " sp-full" : "")}>
+      <div className="sp-layout">
+        <section className="sp-stage" aria-label="Bàn thí nghiệm">
+          <SpringToolbar viewFocus={viewFocus} onSelectViewFocus={setViewFocus}
+            expanded={expanded} onExpand={() => setExpanded(v => !v)}
+            focusTopic={focusTopic} onApplyConfig={applyConfig}/>
+          <div className="sp-window">
+            <div className="sp-readings">
+              <div><i>{simple ? "s" : "x"}</i><span>Li độ</span><b ref={readoutXRef}/> cm</div>
+              <div><i>v</i><span>Vận tốc</span><b ref={readoutVRef}/> m/s</div>
+              <div><i>a</i><span>{simple ? "Gia tốc tiếp tuyến" : "Gia tốc"}</span><b ref={readoutARef}/> m/s²</div>
             </div>
-          </div>
-          <div className="flex items-center gap-1.5 font-mono-num text-[11px] shrink-0 flex-wrap">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 min-w-[84px] justify-between">
-              <span className="text-slate-400">x</span>
-              <span ref={readoutXRef} className="font-bold text-slate-900 tabular-nums">0.0 cm</span>
-            </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 min-w-[96px] justify-between">
-              <span className="text-emerald-700 font-bold">v</span>
-              <span ref={readoutVRef} className="font-bold text-emerald-900 tabular-nums">+0.00 m/s</span>
-            </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 border border-red-200 min-w-[104px] justify-between">
-              <span className="text-red-700 font-bold">a</span>
-              <span ref={readoutARef} className="font-bold text-red-900 tabular-nums">+0.00 m/s²</span>
-            </span>
-          </div>
-        </div>
-      }
-      viewport={
-        <div className="relative flex-1 min-h-0 p-2 bg-slate-100/50 flex">
-          <div ref={wrapRef} className="relative flex-1 rounded-xl overflow-hidden bg-white border border-slate-200">
-            {viewFocus === "model3d" ? (
-              <div className="absolute inset-0">
+            <div className="sp-scene" ref={wrapRef}>
+              {viewFocus === "model3d" ?
                 <Physics3DViewport
                   params={{
                     scene: "spring",
+                    springClock: timeRef,
                     springMode: apparatus,
                     k,
                     m,
@@ -419,49 +375,39 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
                     speed,
                     showVectors,
                   }}
-                  hudText={`ω = ${activeOmega.toFixed(2)} rad/s (${omegaPaceMeta.label})${isDampingActive ? ` | Ma sát γ = ${dampingGamma.toFixed(2)}/s (Vàng cam: F_ms ngược v)` : ""} | Xanh lá: v | Đỏ: a`}
                 />
+                : <canvas ref={canvasRef} aria-label="Mô phỏng dao động và các vectơ"/>}
+            </div>
+            <div className="sp-play">
+              <button className="sp-primary" type="button" aria-label={running ? "Tạm dừng" : "Chạy tiếp"}
+                onClick={() => setRunning(v => !v)}>
+                {running ? <Pause size={17} fill="currentColor"/> : <Play size={17} fill="currentColor"/>}
+                <span>{running ? "Tạm dừng" : "Chạy tiếp"}</span>
+              </button>
+              <button type="button" aria-label="Về thời điểm ban đầu" title="Về thời điểm ban đầu" onClick={resetHistory}><RotateCcw size={17}/></button>
+              {!running && <button type="button" aria-label="Tiến 0,01 giây" title="Tiến 0,01 giây"
+                onClick={() => { timeRef.current += .01; refresh(n => n + 1); }}><StepForward size={17}/></button>}
+              <div className="sp-time"><Timer size={16}/><span ref={clock}/> s</div>
+              <div className="sp-segment" role="group" aria-label="Tốc độ phát">
+                {[.25, .5, 1].map((v,i) => <button key={v} type="button" aria-pressed={speed === v} onClick={() => setSpeed(v)}>{["¼×","½×","1×"][i]}</button>)}
               </div>
-            ) : (
-              <>
-                <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block touch-pan-y" />
-                {viewFocus === "model2d" && (
-                  <div className="pointer-events-none hidden sm:flex absolute top-3 right-3 items-center gap-3 px-3 py-1.5 rounded-xl bg-white/95 border border-slate-200 text-[11px] font-semibold text-slate-700 shadow-xs flex-wrap max-w-[60%] justify-end">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                      v (Vận tốc)
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-red-600" />
-                      a (Gia tốc)
-                    </span>
-                    {isDampingActive ? (
-                      <span className="inline-flex items-center gap-1.5 text-amber-700 font-bold">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-600" />
-                        {apparatus === "horizontal" || apparatus === "resonance" ? "F_ms (Ma sát)" : "F_cản"}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-                        {apparatus === "pendulum" ? "T, P" : apparatus === "vertical" ? "Fđh" : "F_kv"}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
+              {["model2d","model3d","phase"].includes(viewFocus) &&
+                <label className="sp-switch"><input type="checkbox" checked={showVectors} onChange={e => setShowVectors(e.target.checked)}/><span/>Vectơ</label>}
+            </div>
           </div>
-        </div>
-      }
-      controls={
+          <div className="sp-energy">
+            <div><strong>Cơ năng</strong> <b ref={total}/> J</div>
+            <div>Động năng <b ref={kinetic}/> J</div>
+            <div>Thế năng <b ref={potential}/> J</div>
+            <div className="sp-meter"><div ref={energy}/></div>
+          </div>
+        </section>
         <SpringControls
           apparatus={apparatus}
           isForcedResonance={isForcedResonance}
           isDampingActive={isDampingActive}
-          damping={damping}
           dampingGamma={dampingGamma}
           activeOmega={activeOmega}
-          omega0={omega0}
           f0={f0}
           k={k}
           m={m}
@@ -471,8 +417,6 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           pendulumLen={pendulumLen}
           pendulumAngleDeg={pendulumAngleDeg}
           gravityG={gravityG}
-          maxLinearAmp={maxLinearAmp}
-          omegaPaceMeta={omegaPaceMeta}
           onSetOmegaDirect={handleSetOmegaDirect}
           onPendulumLenChange={setPendulumLen}
           onPendulumAngleChange={setPendulumAngleDeg}
@@ -482,28 +426,25 @@ export const SpringPendulumLab: React.FC<SpringPendulumLabProps> = ({
           onMChange={setM}
           onAmplitudeChange={setAmplitude}
           onDriveFreqChange={setDriveFreq}
-          onTogglePendulumDamping={(checked) => {
-            setDamping(checked);
-            resetHistory();
-          }}
-          onToggleSpringDamping={(checked) => {
-            setDamping(checked);
-            if (!checked && apparatus === "resonance") setResSubMode("forced");
-            resetHistory();
-          }}
-          onDampingGammaChange={(val) => {
-            setDampingGamma(val);
-            resetHistory();
-          }}
+          onApparatus={ap => { setApparatus(ap); resetHistory(); }}
+          onMode={mode => { setResSubMode(mode); setDamping(mode === "damped"); resetHistory(); }}
+          onToggleSpringDamping={checked => { setDamping(checked); resetHistory(); }}
+          onDampingGammaChange={val => { setDampingGamma(val); resetHistory(); }}
         />
-      }
-      extra={
-        <SimulationLegend
-          title="Chú thích đại lượng, màu sắc & vai trò (Dao động cơ)"
-          formula={springLegend.formula}
-          items={springLegend.items}
-        />
-      }
-    />
+      </div>
+      <details className="sp-notes">
+        <summary><BookOpen size={17}/>Ghi chú thí nghiệm
+          <span>T = {format(activePeriod)} s <em>·</em> f = {format(1 / activePeriod)} Hz</span><ChevronDown size={16}/></summary>
+        <div className="sp-facts">
+          <p><b>Chu kì T = {format(activePeriod)} s</b>Mỗi giây vật thực hiện khoảng {format(1 / activePeriod)} dao động.</p>
+          <p><b>ω = {isForcedResonance ? "2πf" : simple ? "√(g/ℓ)" : "√(k/m)"} = {format(activeOmega)} rad/s</b>
+            {isForcedResonance ? "So sánh biên độ khi thay đổi tần số cưỡng bức quanh tần số riêng." :
+              simple ? "Công thức gần đúng khi góc lệch nhỏ." : "Giữ nguyên khối lượng và tăng độ cứng để quan sát chu kì giảm."}</p>
+          <p><b>{simple ? "Chuyển động theo cung tròn" : apparatus === "vertical" ? "Lực đàn hồi" : "Lực kéo về F = −kx"}</b>
+            {simple ? "T là lực căng dây, P là trọng lực." : apparatus === "vertical" ? "Mũi tên F biểu diễn lực đàn hồi. Tại vị trí cân bằng, lực này cân bằng trọng lực." : "Mũi tên F luôn hướng về O. Tại O, lực kéo về bằng 0."}
+            {isDampingActive && " Lực cản ngược chiều vận tốc."}</p>
+        </div>
+      </details>
+    </div>
   );
 };

@@ -1591,7 +1591,7 @@ def test_br14_alembic_uppercase_pg_offline_check_idempotent_and_create_all_upgra
     assert chk.returncode == 0, f"{chk.stdout}\n{chk.stderr}"
     assert "No new upgrade operations detected." in (chk.stdout + chk.stderr)
 
-    # 3. Upgrading a seeded Base.metadata.create_all() DB preserves row counts and stamps 0007_security_hardening
+    # 3. Upgrading a seeded Base.metadata.create_all() DB preserves row counts and stamps the current head
     legacy_db = tmp_path / "create_all_legacy.db"
     legacy_env = _base_env(backend_dir, legacy_db, APP_ENV="development", AUTO_CREATE_TABLES="false")
     seed_proc = _run_py(
@@ -1634,4 +1634,4 @@ def test_br14_alembic_uppercase_pg_offline_check_idempotent_and_create_all_upgra
         ver = conn.execute("SELECT version_num FROM alembic_version").fetchall()
     finally:
         conn.close()
-    assert ver == [("0007_security_hardening",)]
+    assert ver == [("0008_young_lab_description",)]

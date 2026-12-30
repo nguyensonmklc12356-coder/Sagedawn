@@ -4,7 +4,6 @@ import {
   _dirVec,
   _normUnit,
   _tangUnit,
-  _upY,
   createHelixGeometry,
   updateHelixBuffer,
   updateLineEndpoints,
@@ -22,8 +21,8 @@ export function buildSpringScene(dynamicGroup: THREE.Group, cur: Physics3DParams
 
   const matMetal = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.65 });
   const matRail = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
-  const matBlock1 = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.25, metalness: 0.35 });
-  const lineMat1 = new THREE.LineBasicMaterial({ color: 0xe2e8f0 });
+  const matBlock1 = new THREE.MeshStandardMaterial({ color: cur.springMode === "pendulum" ? 0x3b82f6 : 0xffc436, roughness: 0.38, metalness: 0.12 });
+  const lineMat1 = new THREE.LineBasicMaterial({ color: 0xbbc6ff });
 
   if (cur.springMode === "pendulum") {
     // Simple Pendulum 3D stand + pivot + cord + bob
@@ -95,7 +94,7 @@ export function buildSpringScene(dynamicGroup: THREE.Group, cur: Physics3DParams
   // Separate velocity (green), acceleration (red), and restoring/tension force (amber)
   const arrowV = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0x22c55e, 0.22, 0.14);
   const arrowA = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1, 0xef4444, 0.24, 0.15);
-  const arrowF = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1, 0xf97316, 0.2, 0.12);
+  const arrowF = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1, 0x7585ff, 0.2, 0.12);
   const arrowFriction = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1, 0xd97706, 0.22, 0.14);
   arrowFriction.visible = false;
   dynamicGroup.add(arrowV, arrowA, arrowF, arrowFriction);
@@ -114,6 +113,7 @@ export function buildSpringScene(dynamicGroup: THREE.Group, cur: Physics3DParams
         prevDampingKey = curDampKey;
         simTime = 0;
       }
+      if (p.springClock) simTime = p.springClock.current;
       const gamma3D = p.dampingGamma ?? 0.38;
       const isForced3D = p.springMode === "resonance" && p.resSubMode === "forced";
       if (trackMat3D) {
@@ -180,12 +180,12 @@ export function buildSpringScene(dynamicGroup: THREE.Group, cur: Physics3DParams
         const xMeters = A * dampFactor * Math.cos(wEff * simTime + phi0);
         const vMeters = -wEff * A * dampFactor * Math.sin(wEff * simTime + phi0);
         const aMeters = -wEff * wEff * xMeters;
-        const visScale = 14;
+        const visScale = Math.min(14, 3.1 / Math.max(.001, A));
         const disp = xMeters * visScale;
 
         if (p.springMode === "vertical") {
-          const eqY = -(p.deltaL0 ?? 0.08) * 4;
-          const massY = Math.max(-1.45, Math.min(2.1, eqY - disp));
+          const eqY = Math.max(-.45, .35 - (p.deltaL0 ?? 0.08) * 4);
+          const massY = eqY - xMeters * Math.min(visScale, (1.45 + eqY) / Math.max(.001, A));
           block1.position.set(0, massY, 0);
           updateHelixBuffer(springLine1.geometry, 0, 3.15, 0, 0, massY + 0.36, 0, 12, 0.34);
 
@@ -201,10 +201,12 @@ export function buildSpringScene(dynamicGroup: THREE.Group, cur: Physics3DParams
           arrowA.setDirection(_dirVec);
           arrowA.setLength(Math.max(0.28, Math.min(1.7, Math.abs(aMeters) * 0.11)), 0.24, 0.15);
 
-          arrowF.visible = showVec;
-          arrowF.position.set(0, massY + 0.42, 0);
-          arrowF.setDirection(_upY);
-          arrowF.setLength(0.9, 0.2, 0.12);
+          const extension = (p.deltaL0 ?? .08) + xMeters;
+          arrowF.visible = showVec && Math.abs(extension) > .001;
+          arrowF.position.set(-1.14, massY, 0);
+          _dirVec.set(0, extension >= 0 ? 1 : -1, 0);
+          arrowF.setDirection(_dirVec);
+          arrowF.setLength(Math.min(1.4, Math.abs(extension) * 7), .2, .12);
 
           arrowFriction.visible = Boolean(p.damping) && showVec && Math.abs(vMeters) > 0.02;
           arrowFriction.position.set(0, massY, 0.52);
@@ -228,7 +230,11 @@ export function buildSpringScene(dynamicGroup: THREE.Group, cur: Physics3DParams
           arrowA.setDirection(_dirVec);
           arrowA.setLength(Math.max(0.28, Math.min(1.7, Math.abs(aMeters) * 0.11)), 0.24, 0.15);
 
-          arrowF.visible = false;
+          arrowF.visible = showVec && Math.abs(xMeters) > .001;
+          arrowF.position.set(xWorld, 1.32, 0);
+          _dirVec.set(xMeters > 0 ? -1 : 1, 0, 0);
+          arrowF.setDirection(_dirVec);
+          arrowF.setLength(Math.min(1.45, Math.abs(disp)), .2, .12);
 
           arrowFriction.visible = Boolean(p.damping) && showVec && Math.abs(vMeters) > 0.02;
           arrowFriction.position.set(xWorld, -0.4, 0.25);

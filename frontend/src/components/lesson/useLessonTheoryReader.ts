@@ -80,7 +80,7 @@ export function useLessonTheoryReader(
   const tocItems = useMemo<TocItem[]>(
     () => [
       ...(splitData.formulaHighlights.length > 0
-        ? [{ id: "core-formulas", label: "Kiến thức & Công thức trọng tâm" }]
+        ? [{ id: "core-formulas", label: "Công thức trọng tâm" }]
         : []),
       ...splitData.studentSections.map((sec) => {
         const slug = sec.cleanHeading
@@ -89,7 +89,7 @@ export function useLessonTheoryReader(
           .replace(/^-|-$/g, "");
         return { id: `sec-${slug}`, label: sec.cleanHeading };
       }),
-      ...(featuredExamples.length > 0 ? [{ id: "quick-examples", label: "Ví dụ & Vận dụng mẫu" }] : []),
+      ...(featuredExamples.length > 0 ? [{ id: "quick-examples", label: "Ví dụ minh họa" }] : []),
     ],
     [splitData, featuredExamples.length]
   );
@@ -118,10 +118,12 @@ export function useLessonTheoryReader(
       }
 
       if (tocItems.length > 0) {
-        let currentId = tocItems[0].id;
+        const first = document.getElementById(tocItems[0].id);
+        let currentId = first instanceof HTMLDetailsElement && !first.open
+          ? tocItems[1]?.id ?? tocItems[0].id : tocItems[0].id;
         for (const item of tocItems) {
           const targetEl = document.getElementById(item.id);
-          if (!targetEl) continue;
+          if (!targetEl || (targetEl instanceof HTMLDetailsElement && !targetEl.open)) continue;
           if (targetEl.getBoundingClientRect().top <= 165) {
             currentId = item.id;
           }
@@ -136,9 +138,12 @@ export function useLessonTheoryReader(
     };
 
     updateProgressAndToc();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onScroll);
+    if (theoryContentRef.current) observer?.observe(theoryContentRef.current);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     return () => {
+      observer?.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (rafId !== null) window.cancelAnimationFrame(rafId);

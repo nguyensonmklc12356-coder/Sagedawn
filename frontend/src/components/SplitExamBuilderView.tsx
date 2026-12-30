@@ -487,16 +487,16 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Quay lại Chợ học liệu
+            Chợ học liệu
           </button>
           <div className="min-w-0">
             <h1 className="font-display text-lg sm:text-2xl font-extrabold text-slate-900 truncate">
               {initialRemix
-                ? "Remix & Tùy chỉnh Học liệu"
-                : "Split-Screen Studio · Tạo & Bóc tách Đề AI"}
+                ? "Chỉnh sửa bản sao"
+                : "Tạo đề thi"}
             </h1>
             <p className="text-xs text-slate-500">
-              Đối chiếu File gốc (PDF / Ảnh) song song với trình soạn đề 3 phần GDPT 2018 &amp; KaTeX
+              Đối chiếu từng câu với bản gốc trước khi xuất bản.
             </p>
           </div>
         </div>
@@ -506,10 +506,10 @@ export const SplitExamBuilderView: React.FC<SplitExamBuilderViewProps> = ({
           data-testid="publish-community-btn"
           disabled={publishing}
           onClick={() => void handlePublish()}
-          className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-105 text-white text-xs sm:text-sm font-extrabold shadow-md inline-flex items-center gap-2 disabled:opacity-50"
+          className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-md inline-flex items-center gap-2 disabled:opacity-50"
         >
           <Send className="w-4 h-4" />
-          {publishing ? "Đang xuất bản..." : "Xuất bản lên Chợ học liệu"}
+          {publishing ? "Đang xuất bản..." : "Đăng lên Chợ học liệu"}
         </button>
       </div>
 

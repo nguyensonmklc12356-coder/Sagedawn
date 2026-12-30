@@ -17,6 +17,7 @@ interface YoungInterferenceLabProps {
   running: boolean;
   onToggleRunning: () => void;
   resetSignal: number;
+  manualChange: number;
 }
 
 const X_MAX_MM = 10.0;
@@ -99,6 +100,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
   running,
   onToggleRunning,
   resetSignal,
+  manualChange,
 }) => {
   const [animSpeed, setAnimSpeed] = useState(1.0);
   const [sweepMode, setSweepMode] = useState<SweepMode>("none");
@@ -108,6 +110,8 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
   const [showRuler, setShowRuler] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
 
+  useEffect(() => { setSweepMode("none"); }, [manualChange]);
+  const [panel, setPanel] = useState<"screen" | "field" | "trace">("screen");
   const diagramWrapRef = useRef<HTMLDivElement | null>(null);
   const diagramCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const oscWrapRef = useRef<HTMLDivElement | null>(null);
@@ -158,17 +162,17 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
     let badgeText = "Vị trí trung gian";
     let badgeTone: "bright" | "dark" | "mid" | "white" = "mid";
     if (isWhiteLight) {
-      badgeText = Math.abs(screenXMm) < 0.1 ? "Vân trung tâm trắng" : "Quang phổ giao thoa";
+      badgeText = Math.abs(screenXMm) < 1e-6 ? "Vân trung tâm trắng" : "Quang phổ giao thoa";
       badgeTone = "white";
     } else {
       const nearestInt = Math.round(ratio);
       const nearestHalf = Math.floor(ratio) + 0.5;
       if (Math.abs(ratio - nearestInt) <= 0.08) {
-        badgeText = nearestInt === 0 ? "Vân sáng trung tâm (k = 0)" : `Vân sáng bậc ${Math.abs(nearestInt)} (k = ${nearestInt})`;
+        badgeText = Math.abs(ratio - nearestInt) > 1e-5 ? "Gần vân sáng" : nearestInt === 0 ? "Vân sáng trung tâm (k = 0)" : `Vân sáng bậc ${Math.abs(nearestInt)} (k = ${nearestInt})`;
         badgeTone = "bright";
       } else if (Math.abs(ratio - nearestHalf) <= 0.08) {
         const darkOrder = nearestHalf > 0 ? Math.ceil(nearestHalf) : Math.ceil(Math.abs(nearestHalf));
-        badgeText = `Vân tối thứ ${darkOrder}`;
+        badgeText = Math.abs(ratio - nearestHalf) > 1e-5 ? "Gần vân tối" : `Vân tối thứ ${darkOrder}`;
         badgeTone = "dark";
       }
     }
@@ -311,7 +315,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
 
       // 1. DIAGRAM CANVAS
       const dCanvas = diagramCanvasRef.current;
-      if (dCanvas && diagramSize.width > 0) {
+      if (dCanvas && dCanvas.clientWidth && diagramSize.width > 0) {
         const ctx = syncCanvasSize(dCanvas, diagramSize.width, diagramSize.height);
         if (ctx) {
           const w = diagramSize.width;
@@ -651,7 +655,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
 
       // 2. OSCILLOSCOPE CANVAS u1, u2, u = u1 + u2
       const oCanvas = oscCanvasRef.current;
-      if (oCanvas && oscSize.width > 0) {
+      if (oCanvas && oCanvas.clientWidth && oscSize.width > 0) {
         const ctx = syncCanvasSize(oCanvas, oscSize.width, oscSize.height);
         if (ctx) {
           const w = oscSize.width;
@@ -772,7 +776,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
 
       // 3. SCREEN FRINGES + RULER + INTENSITY GRAPH
       const sCanvas = screenCanvasRef.current;
-      if (sCanvas && screenSize.width > 0) {
+      if (sCanvas && sCanvas.clientWidth && screenSize.width > 0) {
         const ctx = syncCanvasSize(sCanvas, screenSize.width, screenSize.height);
         if (ctx) {
           const w = screenSize.width;
@@ -874,7 +878,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
             ctx.fillText("mm", pad + usableW + 5, rulerTop + 20);
           }
 
-          // Intensity distribution graph I(x)/I_max
+          // Intensity distribution graph I(x)/Iₘₐₓ
           ctx.fillStyle = "#0b1120";
           ctx.fillRect(pad, graphTop, usableW, graphH);
           ctx.strokeStyle = "#1e293b";
@@ -912,7 +916,7 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
           ctx.fillStyle = "#94a3b8";
           ctx.font = "600 10px 'Be Vietnam Pro', sans-serif";
           ctx.textAlign = "left";
-          ctx.fillText("Đồ thị cường độ I(x) / I_max", pad + 6, graphTop + 14);
+          
           ctx.textAlign = "right";
           ctx.fillText("1,0", pad - 4, plotTop + 4);
           ctx.fillText("0", pad - 4, plotBot + 3);
@@ -974,8 +978,123 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
   };
 
   return (
-    <div className="bg-slate-950 text-slate-100 rounded-xl p-2.5 sm:p-3 space-y-3 border border-slate-800 min-w-0">
-      {/* Top Toolbar: Auto-Sweep + Speed + Presets */}
+    <div className="lab-young">
+      <div className="lab-subviews" role="group" aria-label="Quan sát giao thoa">
+        {(["screen","field","trace"] as const).map((key,i) => <button key={key} type="button" onClick={() => setPanel(key)} aria-pressed={panel === key}>
+          {["Hệ vân","Trường sóng","Dao động tại M"][i]}
+        </button>)}
+      </div>
+      <section hidden={panel !== "field"}>
+            <div className="px-3 py-1.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-2 text-slate-300">
+                <label className="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked={showWaveField} onChange={(e) => setShowWaveField(e.target.checked)} className="accent-sky-400" />
+                  Trường sóng 2D
+                </label>
+                <label className="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked={showWaves} onChange={(e) => setShowWaves(e.target.checked)} className="accent-sky-400" />
+                  Gợn sóng tròn
+                </label>
+                <label className="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked={showRays} onChange={(e) => setShowRays(e.target.checked)} className="accent-sky-400" />
+                  Đường đi d₁, d₂
+                </label>
+              </div>
+            </div>
+            <div ref={diagramWrapRef} className="relative h-[255px] w-full bg-slate-950">
+              <canvas
+                ref={diagramCanvasRef}
+                onPointerDown={(e) => {
+                  dragDiagramRef.current = true;
+                  handleDiagramPointer(e.clientY);
+                }}
+                onPointerMove={(e) => dragDiagramRef.current && handleDiagramPointer(e.clientY)}
+                onPointerUp={() => { dragDiagramRef.current = false; }}
+                onPointerLeave={() => { dragDiagramRef.current = false; }}
+                className="w-full h-full block cursor-ns-resize touch-none"
+              />
+            </div>
+      </section>
+      <section hidden={panel !== "trace"}>
+            <div className="px-3 py-1.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-amber-300">u = u₁ + u₂</span>
+              <div className="flex items-center gap-3 text-[10px] text-slate-300">
+                <span className="inline-flex items-center gap-1"><span className="w-3 h-0.5 bg-sky-400 inline-block" /> u₁ (từ F₁)</span>
+                <span className="inline-flex items-center gap-1"><span className="w-3 h-0.5 bg-fuchsia-400 inline-block" /> u₂ (từ F₂)</span>
+                <span className="inline-flex items-center gap-1 font-bold text-white"><span className="w-3 h-0.5 bg-amber-400 inline-block" /> u = u₁+u₂</span>
+              </div>
+            </div>
+            <div ref={oscWrapRef} className="h-[128px] w-full bg-slate-950">
+              <canvas ref={oscCanvasRef} className="w-full h-full block touch-none" />
+            </div>
+      </section>
+      <section hidden={panel !== "screen"}>
+            <div className="px-3 py-1.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-emerald-300">Cường độ sáng trên màn E</span>
+              <div className="flex items-center gap-2 text-slate-300">
+                <label className="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked={showRuler} onChange={(e) => setShowRuler(e.target.checked)} className="accent-emerald-400" />
+                  Thước mm
+                </label>
+                <label className="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} className="accent-emerald-400" />
+                  Nhãn bậc k
+                </label>
+              </div>
+            </div>
+            <div ref={screenWrapRef} className="h-[205px] w-full bg-slate-950">
+              <canvas
+                ref={screenCanvasRef}
+                onPointerDown={(e) => {
+                  dragScreenRef.current = true;
+                  handleScreenPointer(e.clientX);
+                }}
+                onPointerMove={(e) => dragScreenRef.current && handleScreenPointer(e.clientX)}
+                onPointerUp={() => { dragScreenRef.current = false; }}
+                onPointerLeave={() => { dragScreenRef.current = false; }}
+                className="w-full h-full block cursor-ew-resize touch-none"
+              />
+            </div>
+      </section>
+      <div className="lab-probe">
+        <strong>{probeInfo.badgeText}</strong>
+        <span>I/Iₘₐₓ = {probeInfo.intensityPct}%</span>
+              <div className="pt-1.5 border-t border-slate-800 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => { setSweepMode("none"); setScreenXMm(0); }}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-200 border border-slate-700"
+                >
+                  Về tâm O
+                </button>
+          {!isWhiteLight && <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSweepMode("none");
+                    const k = Math.round(screenXMm / Math.max(0.05, fringeI));
+                    setScreenXMm(Math.sign(k) * Math.min(Math.abs(k), Math.floor(X_MAX_MM / fringeI)) * fringeI);
+                  }}
+                  className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-[10px] font-semibold text-emerald-300 border border-emerald-500/30"
+                >
+                  Vân sáng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSweepMode("none");
+                    const kHalf = Math.floor(screenXMm / Math.max(0.05, fringeI)) + 0.5;
+                    const limit = Math.floor(X_MAX_MM / fringeI - .5) + .5;
+                    setScreenXMm(Math.sign(kHalf) * Math.min(Math.abs(kHalf), limit) * fringeI);
+                  }}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-600"
+                >
+                  Vân tối
+                </button>
+          </>}
+              </div>
+      </div>
+      <details className="lab-sweep"><summary>Quét tự động và số liệu tại M</summary>
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-300 mr-1">
@@ -985,10 +1104,10 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
           {(
             [
               { id: "none", label: "Thủ công" },
-              { id: "probe", label: "▶ Quét điểm M" },
-              { id: "lambda", label: "▶ Quét màu λ" },
-              { id: "a", label: "▶ Quét khe a" },
-              { id: "D", label: "▶ Dịch màn D" },
+              { id: "probe", label: "Quét điểm M" },
+              { id: "lambda", label: "Quét màu λ" },
+              { id: "a", label: "Quét khe a" },
+              { id: "D", label: "Dịch màn D" },
             ] as const
           ).map((sw) => (
             <button
@@ -1028,189 +1147,8 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
           ))}
         </div>
       </div>
-
-      {/* Main Grid: 3 Synchronized Canvases + Live Probe Inspector */}
-      <div className="grid lg:grid-cols-12 gap-3 items-start">
-        <div className="lg:col-span-8 space-y-2.5">
-          {/* Card 1: 2D Wave Interference Field */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
-            <div className="px-3 py-1.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-bold text-sky-300">1. Trường giao thoa sóng 2D động từ hai khe F₁, F₂</span>
-              <div className="flex flex-wrap items-center gap-2 text-slate-300">
-                <label className="inline-flex items-center gap-1 cursor-pointer">
-                  <input type="checkbox" checked={showWaveField} onChange={(e) => setShowWaveField(e.target.checked)} className="accent-sky-400" />
-                  Trường sóng 2D
-                </label>
-                <label className="inline-flex items-center gap-1 cursor-pointer">
-                  <input type="checkbox" checked={showWaves} onChange={(e) => setShowWaves(e.target.checked)} className="accent-sky-400" />
-                  Gợn sóng tròn
-                </label>
-                <label className="inline-flex items-center gap-1 cursor-pointer">
-                  <input type="checkbox" checked={showRays} onChange={(e) => setShowRays(e.target.checked)} className="accent-sky-400" />
-                  Sóng tia d₁, d₂
-                </label>
-              </div>
-            </div>
-            <div ref={diagramWrapRef} className="relative h-[255px] w-full bg-slate-950">
-              <canvas
-                ref={diagramCanvasRef}
-                onPointerDown={(e) => {
-                  dragDiagramRef.current = true;
-                  handleDiagramPointer(e.clientY);
-                }}
-                onPointerMove={(e) => dragDiagramRef.current && handleDiagramPointer(e.clientY)}
-                onPointerUp={() => { dragDiagramRef.current = false; }}
-                onPointerLeave={() => { dragDiagramRef.current = false; }}
-                className="w-full h-full block cursor-ns-resize touch-none"
-              />
-              <div className="pointer-events-none absolute top-2 left-2.5 px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700 text-[10px] text-slate-300">
-                Kéo điểm <strong className="text-amber-300">M</strong> dọc màn E để xem sóng trên d₁, d₂ cùng pha hay ngược pha
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Oscilloscope u = u1 + u2 */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
-            <div className="px-3 py-1.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-bold text-amber-300">2. Dao động sóng tổng hợp tại M: u = u₁ + u₂</span>
-              <div className="flex items-center gap-3 text-[10px] text-slate-300">
-                <span className="inline-flex items-center gap-1"><span className="w-3 h-0.5 bg-sky-400 inline-block" /> u₁ (từ F₁)</span>
-                <span className="inline-flex items-center gap-1"><span className="w-3 h-0.5 bg-fuchsia-400 inline-block" /> u₂ (từ F₂)</span>
-                <span className="inline-flex items-center gap-1 font-bold text-white"><span className="w-3 h-0.5 bg-amber-400 inline-block" /> u = u₁+u₂</span>
-              </div>
-            </div>
-            <div ref={oscWrapRef} className="h-[128px] w-full bg-slate-950">
-              <canvas ref={oscCanvasRef} className="w-full h-full block touch-none" />
-            </div>
-          </div>
-
-          {/* Card 3: Fringe Pattern + Ruler + I(x) Graph */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
-            <div className="px-3 py-1.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-bold text-emerald-300">3. Hệ vân trên màn E &amp; Đồ thị cường độ sáng I(x)</span>
-              <div className="flex items-center gap-2 text-slate-300">
-                <label className="inline-flex items-center gap-1 cursor-pointer">
-                  <input type="checkbox" checked={showRuler} onChange={(e) => setShowRuler(e.target.checked)} className="accent-emerald-400" />
-                  Thước mm
-                </label>
-                <label className="inline-flex items-center gap-1 cursor-pointer">
-                  <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} className="accent-emerald-400" />
-                  Nhãn bậc k
-                </label>
-              </div>
-            </div>
-            <div ref={screenWrapRef} className="h-[205px] w-full bg-slate-950">
-              <canvas
-                ref={screenCanvasRef}
-                onPointerDown={(e) => {
-                  dragScreenRef.current = true;
-                  handleScreenPointer(e.clientX);
-                }}
-                onPointerMove={(e) => dragScreenRef.current && handleScreenPointer(e.clientX)}
-                onPointerUp={() => { dragScreenRef.current = false; }}
-                onPointerLeave={() => { dragScreenRef.current = false; }}
-                className="w-full h-full block cursor-ew-resize touch-none"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Right Analysis & Light Presets Panel */}
-        <div className="lg:col-span-4 space-y-3">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-white">Nguồn sáng đơn sắc / Trắng</span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[11px]">
-                <span
-                  className="w-2.5 h-2.5 rounded-full"
-                  style={{
-                    background: isWhiteLight
-                      ? "linear-gradient(135deg,#a855f7,#3b82f6,#22c55e,#eab308,#ef4444)"
-                      : `rgb(${probeInfo.rgb[0]},${probeInfo.rgb[1]},${probeInfo.rgb[2]})`,
-                  }}
-                />
-                {probeInfo.colorName}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 min-w-0">
-              {[
-                { val: 650, label: "Đỏ 650nm" },
-                { val: 589, label: "Vàng 589nm" },
-                { val: 532, label: "Lục 532nm" },
-                { val: 450, label: "Lam 450nm" },
-                { val: 405, label: "Tím 405nm" },
-              ].map((p) => (
-                <button
-                  key={p.val}
-                  type="button"
-                  onClick={() => {
-                    if (sweepMode === "lambda") setSweepMode("none");
-                    setIsWhiteLight(false);
-                    setLightNm(p.val);
-                  }}
-                  className={`py-1.5 px-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                    !isWhiteLight && Math.abs(lightNm - p.val) <= 5
-                      ? "bg-sky-500/20 border-sky-400 text-sky-200"
-                      : "bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  if (sweepMode === "lambda") setSweepMode("none");
-                  setIsWhiteLight(true);
-                }}
-                className={`py-1.5 px-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                  isWhiteLight
-                    ? "bg-indigo-500/25 border-indigo-400 text-indigo-200"
-                    : "bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700"
-                }`}
-              >
-                🌈 AS trắng
-              </button>
-            </div>
-          </div>
-
-          {/* Live Readout Analysis at M */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-2.5 min-w-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
-              <div className="rounded-lg bg-slate-950 border border-slate-800 p-2">
-                <div className="text-[10px] text-slate-400">Khoảng vân i = λD/a</div>
-                <div className="text-sm font-mono-num font-bold text-emerald-400 mt-0.5">
-                  {isWhiteLight ? "Phụ thuộc λ" : `${fringeI.toFixed(3)} mm`}
-                </div>
-              </div>
-              <div className="rounded-lg bg-slate-950 border border-slate-800 p-2">
-                <div className="text-[10px] text-slate-400">Tần số f = c/λ</div>
-                <div className="text-sm font-mono-num font-bold text-sky-400 mt-0.5">
-                  {isWhiteLight ? "3,95–7,89×10¹⁴" : `${probeInfo.freq14.toFixed(2)}×10¹⁴ Hz`}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-slate-950 border border-slate-800 p-2.5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-amber-300">Phân tích tại điểm M</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                    probeInfo.badgeTone === "bright"
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                      : probeInfo.badgeTone === "dark"
-                        ? "bg-slate-700 text-slate-200 border-slate-500"
-                        : probeInfo.badgeTone === "white"
-                          ? "bg-indigo-500/20 text-indigo-200 border-indigo-400/40"
-                          : "bg-sky-500/20 text-sky-200 border-sky-400/40"
-                  }`}
-                >
-                  {probeInfo.badgeText}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11px] min-w-0 break-words">
+        <div className="lab-data">
+          <span>Tần số</span><b>{isWhiteLight ? "Nhiều tần số" : probeInfo.freq14.toFixed(2) + " × 10¹⁴ Hz"}</b>
                 <span className="text-slate-400">Tọa độ x:</span>
                 <span className="text-right font-mono-num text-white">{screenXMm >= 0 ? "+" : ""}{screenXMm.toFixed(2)} mm</span>
                 <span className="text-slate-400">Tỉ số k = x / i:</span>
@@ -1223,45 +1161,8 @@ export const YoungInterferenceLab: React.FC<YoungInterferenceLabProps> = ({
                 <span className="text-right font-mono-num text-white">
                   {isWhiteLight ? "Theo λ" : `${probeInfo.phasePi.toFixed(2)}π rad`}
                 </span>
-                <span className="text-slate-400">Cường độ sáng I/I_max:</span>
-                <span className="text-right font-mono-num font-bold text-amber-300">{probeInfo.intensityPct}%</span>
-              </div>
-
-              <div className="pt-1.5 border-t border-slate-800 flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => { setSweepMode("none"); setScreenXMm(0); }}
-                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-200 border border-slate-700"
-                >
-                  Về tâm O (x=0)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSweepMode("none");
-                    const k = Math.round(screenXMm / Math.max(0.05, fringeI));
-                    setScreenXMm(Number(Math.max(-X_MAX_MM, Math.min(X_MAX_MM, k * fringeI)).toFixed(2)));
-                  }}
-                  className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-[10px] font-semibold text-emerald-300 border border-emerald-500/30"
-                >
-                  Vân sáng gần nhất
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSweepMode("none");
-                    const kHalf = Math.floor(screenXMm / Math.max(0.05, fringeI)) + 0.5;
-                    setScreenXMm(Number(Math.max(-X_MAX_MM, Math.min(X_MAX_MM, kHalf * fringeI)).toFixed(2)));
-                  }}
-                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-600"
-                >
-                  Vân tối gần nhất
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      </div>
+      </details>
     </div>
   );
 };

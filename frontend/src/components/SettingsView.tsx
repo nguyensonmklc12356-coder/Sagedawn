@@ -71,14 +71,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full pill-3d-glass text-xs font-bold text-[#0F2152]"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-indigo-600" />
-            {t("Quay lại Trang chủ", "Back to Home")}
+            {t("Trang chủ", "Back to Home")}
           </button>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F2152] tracking-tight pt-1">
-            {t("Cài đặt Hệ thống & Học tập", "System & Learning Settings")}
+            {t("Cài đặt học tập", "System & Learning Settings")}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
             {t(
-              "Tùy chỉnh khối lớp, dữ liệu học Offline, giao diện đọc và liên kết sang trang Cài đặt Tài khoản riêng.",
+              "Chọn lớp, điều chỉnh cách đọc và quản lý bài học ngoại tuyến.",
               "Customize grade level, offline cache, reading mode, or switch to Account & Language settings."
             )}
           </p>
@@ -90,7 +90,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           className="btn-3d-primary px-4 py-2.5 rounded-full bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
         >
           <UserIcon className="w-3.5 h-3.5" />
-          {t("Cài đặt Tài khoản & Ngôn ngữ →", "Account & Language Settings →")}
+          {t("Tài khoản và ngôn ngữ", "Account & Language Settings →")}
         </button>
 
         {savedToast && (

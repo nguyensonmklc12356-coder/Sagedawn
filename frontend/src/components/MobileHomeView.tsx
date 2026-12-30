@@ -7,7 +7,7 @@ import {
   Store,
   Trophy,
 } from "lucide-react";
-import { DashboardOut, SubjectId, SubjectSummary } from "../types";
+import { DashboardOut, SubjectSummary } from "../types";
 import { useLanguage } from "../context/LanguageContext";
 import { HeroAmbientCanvas } from "./HeroAmbientCanvas";
 import { getStreakTier } from "./StreakPopover";
@@ -22,8 +22,9 @@ interface MobileHomeViewProps {
   userName?: string | null;
   subjects: SubjectSummary[];
   dashboard?: DashboardOut | null;
+  onOpenYoungLab: () => void;
   onOpenExam: () => void;
-  onOpenSubject: (subId: SubjectId) => void;
+  onChooseSubject: () => void;
   onOpenLesson: (lessonId: string, mode?: "lesson" | "lab" | "practice") => void;
   onOpenPractice: () => void;
   onOpenSandbox: () => void;
@@ -38,8 +39,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   userName,
   subjects,
   dashboard,
+  onOpenYoungLab,
   onOpenExam,
-  onOpenSubject,
+  onChooseSubject,
   onOpenLesson,
   onOpenPractice,
   onOpenSandbox,
@@ -83,7 +85,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
       thumb: "/card-physics-glow.webp",
       thumbWidth: 768,
       thumbHeight: 768,
-      onOpen: () => onOpenLesson("phys-11-kntt-bai-12", "lab"),
+      onOpen: onOpenYoungLab,
     },
     {
       id: "geometry-3d",
@@ -212,7 +214,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => onOpenSubject("physics")}
+              onClick={onChooseSubject}
               className="rounded-[22px] bg-white/88 backdrop-blur-xl border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_10px_24px_-10px_rgba(14,116,144,0.18)] p-3.5 text-left flex flex-col justify-between min-h-[112px] active:scale-[0.97] transition-transform"
             >
               <div className="flex items-start justify-between gap-2">

@@ -59,6 +59,7 @@ interface LabContainerProps {
   syncSeq: number;
   initialSavedSims?: SavedSimulation[];
   onExpandLesson?: () => void;
+  onModelChange?: (model: string) => void;
 }
 
 export const LabContainer: React.FC<LabContainerProps> = ({
@@ -70,6 +71,7 @@ export const LabContainer: React.FC<LabContainerProps> = ({
   syncSeq,
   initialSavedSims,
   onExpandLesson,
+  onModelChange,
 }) => {
   const { user } = useAuth();
   const defaultSaveRole: "teacher" | "student" =
@@ -132,7 +134,9 @@ export const LabContainer: React.FC<LabContainerProps> = ({
   // Store live slider state in ref so rapid dragging never triggers parent React re-renders
   const handleParamsReport = useCallback((params: Record<string, unknown>) => {
     liveParamsRef.current = params;
-  }, []);
+    const model = params.apparatus ?? params.mode;
+    if (typeof model === "string") onModelChange?.(model);
+  }, [onModelChange]);
 
   const handleApplySaved = (sim: SavedSimulation) => {
     setLocalParams({ ...sim.params_json });
@@ -258,7 +262,7 @@ export const LabContainer: React.FC<LabContainerProps> = ({
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700"
         >
           <BookmarkCheck className="w-3.5 h-3.5 text-orange-500" />
-          Kịch bản mẫu GV / HS ({savedSims.length})
+          Kịch bản ({savedSims.length})
           {showSavedDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
 
@@ -268,7 +272,7 @@ export const LabContainer: React.FC<LabContainerProps> = ({
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
-          Lưu thông số hiện tại
+          Lưu thông số
         </button>
       </div>
 

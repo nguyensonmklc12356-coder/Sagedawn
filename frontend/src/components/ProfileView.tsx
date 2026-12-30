@@ -201,7 +201,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const bannerSrc = user?.banner_url
     ? resolvePresetAssetUrl(resolveMediaUrl(user.banner_url))
-    : "/hero-daylight-home.webp";
+    : "/dawn-rooftop.webp";
   const avatarSrc = user?.avatar_url
     ? resolvePresetAssetUrl(resolveMediaUrl(user.avatar_url))
     : "";
@@ -216,7 +216,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           className="pill-3d-glass inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#0F2152]"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-indigo-600" />
-          Quay lại Trang chủ
+          Trang chủ
         </button>
 
         {user && (
@@ -239,7 +239,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             src={bannerSrc}
             alt="Ảnh bìa hồ sơ"
             decoding="async"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover object-[70%_35%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent" />
 

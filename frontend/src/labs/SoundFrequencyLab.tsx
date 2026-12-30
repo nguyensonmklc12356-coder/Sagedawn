@@ -1,3 +1,5 @@
+import { LabFrame } from "./MobileLabShell";
+import { AudioLines, BookOpen, Check, ChevronDown, Volume2, VolumeX, Zap } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SimulationLegend } from "./SimulationLegend";
 import { BenchApparatusPanel } from "./soundFreq/BenchApparatusPanel";
@@ -481,7 +483,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
   const timeDivLabel = timeValUs >= 1000 ? `${timeValUs / 1000} ms/ô` : `${timeValUs} µs/ô`;
 
   return (
-    <div className="flex flex-col bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden">
+    <LabFrame className="lab-audio">{expand => <>
       <style>{`
         @keyframes sfProngLeft { 0%,100% { transform: translateX(0px); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
         @keyframes sfProngRight { 0%,100% { transform: translateX(0px); } 25% { transform: translateX(2px); } 75% { transform: translateX(-2px); } }
@@ -489,118 +491,39 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
         .sf-vibrating-right { animation: sfProngRight 0.06s infinite linear; }
       `}</style>
 
-      {/* Lab Banner Header */}
-      <div className="bg-gradient-to-r from-sky-800 via-blue-800 to-indigo-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold text-base shadow shrink-0">
-            10
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-600/80 text-sky-100">
-                Vật lí 11 • Kết nối tri thức
-              </span>
-              <span className="text-[11px] text-sky-200">Thực hành Dao động kí (Hình 10.1 – 10.4)</span>
-            </div>
-            <h3 className="text-sm sm:text-base font-bold leading-tight mt-0.5">
-              Thực hành Đo tần số của sóng âm
-            </h3>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setActiveTab("lab")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeTab === "lab"
-                ? "bg-white text-blue-900 shadow"
-                : "bg-blue-700/70 hover:bg-blue-700 text-white"
-            }`}
-          >
-            Phòng thí nghiệm ảo
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("guide")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeTab === "guide"
-                ? "bg-white text-blue-900 shadow"
-                : "bg-blue-700/70 hover:bg-blue-700 text-white"
-            }`}
-          >
-            Quy trình thực hành &amp; Lý thuyết
-          </button>
-          <button
-            type="button"
-            onClick={handleAutoSetup}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow transition flex items-center gap-1"
-          >
-            <span>⚡</span> Lắp nhanh theo chuẩn
-          </button>
-          <button
-            type="button"
+      <div className="sp-tabs lab-bar">
+        <button type="button" aria-pressed={activeTab === "lab"} onClick={() => setActiveTab("lab")}><AudioLines size={17}/>Đo âm</button>
+        <button type="button" aria-pressed={activeTab === "guide"} onClick={() => setActiveTab("guide")}><BookOpen size={17}/>Hướng dẫn</button>
+        {expand}
+      </div>
+      <div className="lab-audio-body">
+        {activeTab === "lab" ? (<>
+        <div className="lab-audio-tools">
+          <button type="button" className="lab-submit" onClick={handleAutoSetup}><Zap size={16}/>Lắp nhanh</button>
+          <button type="button" aria-pressed={audioEnabled}
             onClick={() => {
               const next = !audioEnabled;
               setAudioEnabled(next);
               showToast(next ? "Đã bật âm thanh mô phỏng âm thoa." : "Đã tắt âm thanh.", next ? "🔊" : "🔇");
             }}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow transition flex items-center gap-1"
-          >
-            <span>{audioEnabled ? "🔊" : "🔇"}</span>
-            <span>{audioEnabled ? "Âm thanh: BẬT" : "Âm thanh: TẮT"}</span>
-          </button>
+          >{audioEnabled ? <Volume2 size={16}/> : <VolumeX size={16}/>}{audioEnabled ? "Tắt âm" : "Bật âm"}</button>
+          <details>
+            <summary>Tiến độ {stepsStatus.filter(s => s.done).length}/6 <ChevronDown size={16}/></summary>
+            <ol>{stepsStatus.map(step => <li key={step.title}>
+              <b>{step.done && <Check size={15}/>}{step.title}</b> {step.desc}
+            </li>)}</ol>
+          </details>
         </div>
-      </div>
-
-      {/* Main Lab Content */}
-      <div className="p-3 sm:p-4 space-y-4">
-        {/* 6-step Progress Tracker */}
-        <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3">
-          <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">
-                Tiến độ thao tác thực hành
-              </span>
-              <span className="text-xs text-slate-600">
-                Thực hiện lần lượt từ Bước 1 đến Bước 6 hoặc nhấn &quot;Lắp nhanh theo chuẩn&quot;
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 min-w-0">
-            {stepsStatus.map((s) => (
-              <div
-                key={s.title}
-                className={`p-2 rounded-xl border text-xs transition ${
-                  s.done ? "bg-emerald-50/90 border-emerald-300" : "bg-slate-50 border-slate-200"
-                }`}
-              >
-                <div className="font-bold text-slate-800 flex items-center justify-between gap-1">
-                  <span className="truncate">{s.title}</span>
-                  <span className={s.done ? "text-emerald-600 font-extrabold shrink-0" : "text-slate-400 font-semibold shrink-0"}>
-                    {s.done ? "✓ Xong" : "○ Chờ"}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 mt-1 leading-snug">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {activeTab === "lab" ? (
-          <>
-            {/* Mobile Section Switcher (< xl) */}
-            <div className="xl:hidden flex items-center gap-1.5 bg-white rounded-xl border border-slate-200 p-1">
+        <div className="lab-audio-tabs lab-subviews">
               {[
-                { id: "osc" as const, label: "1. Dao động kí" },
-                { id: "bench" as const, label: "2. Bố trí & Nguồn" },
-                { id: "table" as const, label: "3. Bảng 10.1" },
+                { id: "osc" as const, label: "Dao động kí" },
+                { id: "bench" as const, label: "Dụng cụ" },
+                { id: "table" as const, label: "Bảng đo" },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setMobileSection(tab.id)}
+                  aria-pressed={mobileSection === tab.id} onClick={() => setMobileSection(tab.id)}
                   className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors ${
                     mobileSection === tab.id
                       ? "bg-blue-600 text-white shadow-2xs"
@@ -612,7 +535,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
               ))}
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <div className="lab-audio-rig">
               <BenchApparatusPanel
                 visibleOnMobile={mobileSection === "bench"}
                 usingMic={usingMic}
@@ -752,7 +675,7 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
       {/* Inline Toast */}
       {toast.visible && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 text-xs sm:text-sm flex items-center gap-2">
-          <span className="text-base">{toast.emoji}</span>
+          <AudioLines size={18}/>
           <span>{toast.msg}</span>
         </div>
       )}
@@ -763,6 +686,6 @@ export const SoundFrequencyLab: React.FC<SoundFrequencyLabProps> = ({
         formula="T = N × (TIME/DIV)  •  f = 1 / T  •  δf = Δf̄ / f̄"
         items={SOUND_LEGEND}
       />
-    </div>
+    </>}</LabFrame>
   );
 };

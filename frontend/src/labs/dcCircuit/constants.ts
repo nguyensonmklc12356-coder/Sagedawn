@@ -59,18 +59,18 @@ export function evalIV(u: number, lt: LoadType, r0: number): number {
 export function getCircuitLegend(mode: CircuitMode): { formula: string; items: LegendItem[] } {
   if (mode === "micro") {
     return {
-      formula: "I = S · n · v_trôi · e",
+      formula: "I = S · n · v · e",
       items: [
         { symbol: "Ion Cu⁺", name: "Nút mạng tinh thể đồng (Cam/Đỏ)", role: "Dao động nhiệt tại chỗ quanh vị trí cân bằng, va chạm với electron gây ra điện trở kim loại.", colorClass: "bg-orange-500 text-white border-orange-500" },
-        { symbol: "e⁻ trôi", name: "Electron tự do dẫn điện (Xanh)", role: "Dịch chuyển có hướng từ cực âm (−) sang cực dương (+) ngược chiều điện trường E với vận tốc trôi v_trôi.", colorClass: "bg-blue-600 text-white border-blue-600" },
+        { symbol: "e⁻ trôi", name: "Electron tự do dẫn điện (Xanh)", role: "Dịch chuyển có hướng từ cực âm (−) sang cực dương (+) ngược chiều điện trường E với vận tốc trôi v.", colorClass: "bg-blue-600 text-white border-blue-600" },
         { symbol: "E⃗, I", name: "Điện trường & Chiều dòng điện quy ước", role: "Luôn hướng từ cực dương (+) sang cực âm (−). Tăng I làm tốc độ trôi của electron tăng tỉ lệ thuận.", colorClass: "bg-amber-500 text-white border-amber-500" },
-        { symbol: "S (mm²)", name: "Tiết diện dây dẫn", role: "Cùng một dòng điện I, dây dẫn càng lớn (S tăng) thì electron trôi chậm hơn (v_trôi giảm).", colorClass: "bg-slate-800 text-white border-slate-800" },
+        { symbol: "S (mm²)", name: "Tiết diện dây dẫn", role: "Cùng một dòng điện I, dây dẫn càng lớn (S tăng) thì electron trôi chậm hơn (v giảm).", colorClass: "bg-slate-800 text-white border-slate-800" },
       ],
     };
   }
   if (mode === "iv_curve") {
     return {
-      formula: "I = U / R_tđ(U)",
+      formula: "I = U / R(U)",
       items: [
         { symbol: "U (V)", name: "Hiệu điện thế đặt vào tải", role: "Tạo chênh lệch điện thế giữa hai đầu linh kiện để đẩy dòng điện chạy qua.", colorClass: "bg-orange-500 text-white border-orange-500" },
         { symbol: "I (A)", name: "Cường độ dòng điện (Ampe kế A)", role: "Tốc độ các hạt điện tích chạy trên vòng dây mạch kín và độ sáng bóng đèn tỉ lệ với I.", colorClass: "bg-emerald-600 text-white border-emerald-600" },
@@ -81,7 +81,7 @@ export function getCircuitLegend(mode: CircuitMode): { formula: string; items: L
   }
   if (mode === "practice26") {
     return {
-      formula: "U = ℰ − I·r  ·  U₀ = ℰ  ·  r = (U_M − U_N) / (I_N − I_M)",
+      formula: "U = ℰ − I·r  ·  U₀ = ℰ  ·  r = (U₁ − U₂) / (I₂ − I₁)",
       items: [
         { symbol: "K (Đóng/Mở)", name: "Công tắc điện K & R₀ bảo vệ", role: "Chỉ đóng khoá K khi đọc số chỉ (I, U), ngắt khoá K ngay sau khi đo để pin không bị nóng làm sai số r.", colorClass: "bg-slate-800 text-white border-slate-800" },
         { symbol: "Pin cũ (Cam)", name: "Pin đã qua sử dụng", role: "Điện trở trong r lớn nên đường thẳng U(I) dốc gắt xuống nhiều hơn rõ rệt khi I tăng.", colorClass: "bg-orange-500 text-white border-orange-500" },
@@ -91,12 +91,12 @@ export function getCircuitLegend(mode: CircuitMode): { formula: string; items: L
     };
   }
   return {
-    formula: "I = ℰ/(R_N + r) · U_N = ℰ − I·r · H = R_N/(R_N + r)",
+    formula: "I = ℰ/(R + r) · U = ℰ − I·r · H = R/(R + r)",
     items: [
       { symbol: "ℰ (V), r (Ω)", name: "Suất điện động & Điện trở trong nguồn", role: "Pin/nguồn có cực (+) đỏ, (−) xanh: ℰ cấp năng lượng cho mạch, còn r gây sụt thế bên trong nguồn (I·r).", colorClass: "bg-orange-500 text-white border-orange-500" },
-      { symbol: "R_N (Ω)", name: "Biến trở mạch ngoài & Con chạy", role: "Kéo con chạy thay đổi R_N làm biến thiên I, U_N và độ sáng bóng đèn; khi R_N = 0 xảy ra đoản mạch cực nguy hiểm!", colorClass: "bg-blue-600 text-white border-blue-600" },
-      { symbol: "A, V", name: "Ampe kế nối tiếp & Vôn kế song song", role: "Ampe kế đo dòng toàn mạch I; Vôn kế mắc song song R_N đo hiệu điện thế mạch ngoài U_N.", colorClass: "bg-emerald-600 text-white border-emerald-600" },
-      { symbol: "P_N, H (%)", name: "Công suất tiêu thụ & Hiệu suất nguồn", role: "P_N cực đại khi R_N = r; còn hiệu suất nguồn H = U_N/ℰ tăng dần khi R_N lớn hơn nhiều so với r.", colorClass: "bg-slate-800 text-white border-slate-800" },
+      { symbol: "R (Ω)", name: "Biến trở mạch ngoài & Con chạy", role: "Kéo con chạy thay đổi R làm biến thiên I, U và độ sáng bóng đèn; khi R = 0 xảy ra đoản mạch cực nguy hiểm!", colorClass: "bg-blue-600 text-white border-blue-600" },
+      { symbol: "A, V", name: "Ampe kế nối tiếp & Vôn kế song song", role: "Ampe kế đo dòng toàn mạch I; Vôn kế mắc song song R đo hiệu điện thế mạch ngoài U.", colorClass: "bg-emerald-600 text-white border-emerald-600" },
+      { symbol: "P, H (%)", name: "Công suất tiêu thụ & Hiệu suất nguồn", role: "P cực đại khi R = r; còn hiệu suất nguồn H = U/ℰ tăng dần khi R lớn hơn nhiều so với r.", colorClass: "bg-slate-800 text-white border-slate-800" },
     ],
   };
 }

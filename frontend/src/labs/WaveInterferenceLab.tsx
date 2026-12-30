@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
-import { MobileLabShell } from "./MobileLabShell";
+import { Pause, Play, RotateCcw } from "lucide-react";
+import { MobileLabShell, LabMode, LabViews } from "./MobileLabShell";
 import { Physics3DViewport } from "./Physics3DViewport";
 import { SimulationLegend } from "./SimulationLegend";
 import { YoungInterferenceLab } from "./YoungInterferenceLab";
 import { renderWaveFrame } from "./waveInterference/canvasRenderer";
 import {
   computeStandingWaveInfo,
-  computeWaterProbeSnapXNorm,
+  describeWaterProbe,
+  snapWaterProbePosition,
   getWaveLegend,
   getWaterTankMetrics,
   resolveWaveMode,
@@ -47,6 +49,7 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
   const [lightNm, setLightNm] = useState(Number(initialConfig.lightNm ?? 600));
   const [screenXMm, setScreenXMm] = useState(Number(initialConfig.screenXMm ?? 1.2));
   const [isWhiteLight, setIsWhiteLight] = useState(Boolean(initialConfig.isWhiteLight ?? false));
+  const [manualChange, setManualChange] = useState(0);
   const [youngResetSeq, setYoungResetSeq] = useState(0);
 
   // Standing wave params
@@ -65,7 +68,7 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragWaterProbeRef = useRef(false);
   const waterOffscreenRef = useRef<WaterOffscreenBuffer | null>(null);
-  const size = useContainerSize(wrapRef);
+  const size = useContainerSize(wrapRef, mode === "young" && viewDim === "2d");
   const timeRef = useRef(0);
 
   useEffect(() => {
@@ -120,6 +123,7 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
       slitAMm,
       screenDM,
       lightNm,
+      isWhiteLight,
       screenXMm,
       stringLenM,
       fixedEnds,
@@ -138,6 +142,7 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
     slitAMm,
     screenDM,
     lightNm,
+    isWhiteLight,
     screenXMm,
     stringLenM,
     fixedEnds,
@@ -248,19 +253,7 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
   const d1Cm = Math.hypot(probeMXCm - waterMetrics.s1XCm, probeMYCm);
   const d2Cm = Math.hypot(probeMXCm - waterMetrics.s2XCm, probeMYCm);
   const deltaRatio = Math.abs(d2Cm - d1Cm) / Math.max(0.2, waterLambdaCm);
-  const frac = Math.abs(deltaRatio - Math.round(deltaRatio));
-  const halfFrac = Math.abs(deltaRatio - (Math.floor(deltaRatio) + 0.5));
-  const waterProbeState = !oppositePhase
-    ? frac < 0.14
-      ? "CỰC ĐẠI giao thoa"
-      : halfFrac < 0.14
-        ? "CỰC TIỂU (triệt tiêu)"
-        : "Trung gian"
-    : halfFrac < 0.14
-      ? "CỰC ĐẠI giao thoa (2 nguồn ngược pha)"
-      : frac < 0.14
-        ? "CỰC TIỂU (2 nguồn ngược pha)"
-        : "Trung gian";
+  const waterProbeState = describeWaterProbe(deltaRatio, oppositePhase);
 
   const updateWaterProbeFromClient = (clientX: number, clientY: number) => {
     if (mode !== "water" || !canvasRef.current) return;
@@ -272,7 +265,7 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
   };
 
   const snapWaterProbe = (target: "max" | "min") => {
-    const nextXNorm = computeWaterProbeSnapXNorm({
+    const position = snapWaterProbePosition({
       target,
       d1Cm,
       d2Cm,
@@ -282,19 +275,23 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
       oppositePhase,
       spanXCm: waterMetrics.spanXCm,
     });
-    setProbeM((prev) => ({ ...prev, xNorm: nextXNorm }));
+    if (!position) return;
+    setProbeM((prev) => ({ xNorm: position.xNorm, yNorm: position.centeredY ? 0.5 : prev.yNorm }));
   };
 
   const waveLegend = useMemo(() => getWaveLegend(mode), [mode]);
 
   return (
     <MobileLabShell
-      desktopViewportHeightClass={viewDim === "2d" && mode === "young" ? "lg:h-auto" : "lg:h-[420px]"}
-      toolbar={
+      className={mode === "young" && viewDim === "2d" ? "lab-optics" : ""}
+      toolbar={<>
+        <LabViews view={viewDim} onChange={setViewDim}/>
+        <LabMode value={mode} options={{ prop:"Truyền sóng", water:"Giao thoa mặt nước", young:"Giao thoa khe Young", standing:"Sóng dừng" }} onChange={setMode}/>
+      </>}
+      readings={
         <WaveToolbar
           mode={mode}
-          viewDim={viewDim}
-          running={running}
+          isWhiteLight={isWhiteLight}
           focusTopic={focusTopic}
           lambdaProp={lambdaProp}
           freq={freq}
@@ -309,38 +306,26 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
           fixedEnds={fixedEnds}
           standSpeed={standSpeed}
           standingInfo={standingInfo}
-          onSelectMode={setMode}
-          onSelectViewDim={setViewDim}
-          onToggleRunning={() => setRunning((r) => !r)}
-          onReset={() => {
-            timeRef.current = 0;
-            setYoungResetSeq((s) => s + 1);
-          }}
           onApplyConfig={applyConfig}
           onSnapStandingFreq={setStandFreq}
         />
       }
-      strip={
-        <div className="px-3.5 py-2 bg-blue-50/80 border-b border-blue-200 text-xs text-blue-950 font-medium shrink-0">
-          {mode === "prop" &&
-            (waveForm === "transverse"
-              ? "Sóng ngang: Các phần tử môi trường (như M) dao động TẠI CHỖ theo phương thẳng đứng với vận tốc v⃗ (XANH) & gia tốc a⃗ (ĐỎ) hướng về vị trí cân bằng, trong khi pha dao động truyền ngang sang phải."
-              : "Sóng dọc: Các phần tử dao động nén–dãn dọc theo phương truyền sóng (v⃗, a⃗ nằm ngang), truyền năng lượng mà phần tử vật chất không trôi theo sóng.")}
-          {mode === "water" &&
-            `Giao thoa 2 nguồn mặt nước: Click chọn điểm M bất kỳ để kiểm tra hiệu đường truyền |d₂ − d₁|/λ = ${deltaRatio.toFixed(
-              2
-            )} → ${waterProbeState}.`}
-          {mode === "young" &&
-            `Thí nghiệm khe Young: Hai chùm sáng kết hợp giao thoa trên màn tạo hệ vân sáng/tối xen kẽ đều đặn với khoảng vân i = λD/a = ${fringeI.toFixed(
-              2
-            )} mm.`}
-          {mode === "standing" &&
-            "Sóng dừng trên dây: Sóng tới và sóng phản xạ giao thoa tạo các điểm Nút ĐỎ luôn đứng yên (v = 0, a = 0) và các điểm Bụng dao động mạnh nhất với gia tốc a⃗ hướng về trục dây."}
-        </div>
-      }
+      actions={<>
+        <button type="button" className="sp-primary" onClick={() => setRunning(r => !r)}>
+          {running ? <Pause size={16}/> : <Play size={16}/>}{running ? "Tạm dừng" : "Chạy tiếp"}
+        </button>
+        <button type="button" aria-label="Chạy lại từ đầu" title="Chạy lại từ đầu"
+          onReset={() => {
+            timeRef.current = 0;
+            setYoungResetSeq((s) => s + 1);
+          }}
+        ><RotateCcw size={17}/></button>
+        <span>{viewDim === "3d" ? "Kéo để xoay mô hình" : mode === "water" ? "Kéo M để khảo sát hiệu đường đi" :
+          mode === "young" ? "Kéo M trên màn để xem hệ vân" : mode === "standing" ? "Quan sát các nút đứng yên trên dây" :
+          waveForm === "transverse" ? "Phần tử dao động vuông góc với hướng truyền sóng" : "Phần tử dao động dọc theo hướng truyền sóng"}</span>
+      </>}
       viewport={
         viewDim === "2d" && mode === "young" ? (
-          <div className="p-1.5 bg-slate-100/50 shrink-0 overflow-y-auto">
             <YoungInterferenceLab
               lightNm={lightNm}
               setLightNm={setLightNm}
@@ -355,8 +340,8 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
               running={running}
               onToggleRunning={() => setRunning((r) => !r)}
               resetSignal={youngResetSeq}
+              manualChange={manualChange}
             />
-          </div>
         ) : (
           <div className="relative flex-1 min-h-0 p-1.5 bg-slate-100/50 flex">
             <div ref={wrapRef} className="relative flex-1 rounded-xl overflow-hidden bg-white border border-slate-200">
@@ -406,15 +391,6 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
                       standFreq,
                       running,
                     }}
-                    hudText={
-                      mode === "water"
-                        ? `Bể sóng 3D: S₁ (Cam) & S₂ (Xanh) · λ = ${waterLambdaCm.toFixed(1)} cm · S₁S₂ = ${srcSepCm} cm (${oppositePhase ? "Ngược pha" : "Cùng pha"}) · Điểm M: |d₂−d₁|/λ = ${deltaRatio.toFixed(2)}`
-                        : mode === "young"
-                          ? `Giao thoa 3D Khe Young: Sóng từ F₁, F₂ giao thoa thành các dải cực đại (sáng) & cực tiểu (tối) dẫn thẳng vào màn E · ${isWhiteLight ? "Ánh sáng trắng" : `λ = ${lightNm} nm · i = ${fringeI.toFixed(2)} mm`}`
-                          : mode === "standing"
-                            ? `Sóng dừng 3D: Cần rung cam tạo sóng tới + phản xạ → ${standingInfo.antinodes} bụng & ${standingInfo.nodes} nút đứng yên`
-                            : `Sóng cơ 3D (${waveForm === "transverse" ? "Ngang" : "Dọc"}): Nguồn cam dao động truyền pha cho các phần tử · λ = ${lambdaProp.toFixed(2)} m`
-                    }
                   />
                 </div>
               )}
@@ -423,6 +399,15 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
         )
       }
       controls={
+        <>
+        {mode === "young" && <div className="lab-lights" role="group" aria-label="Nguồn sáng">
+          {[650,589,532,450,405,0].map((nm,i) => <button key={nm} type="button"
+            aria-pressed={nm ? !isWhiteLight && lightNm === nm : isWhiteLight}
+            onClick={() => { setManualChange(n => n + 1); if (nm) setLightNm(nm); setIsWhiteLight(!nm); }}>
+            <i style={{background:["#e25458","#ffcd30","#00bc87","#407ae9","#9453df","linear-gradient(120deg,#51bcff,#fff,#ffb34d)"][i]}}/>
+            {["Đỏ","Vàng","Lục","Lam","Tím","Trắng"][i]}
+          </button>)}
+        </div>}
         <WaveControls
           mode={mode}
           waveForm={waveForm}
@@ -454,17 +439,19 @@ export const WaveInterferenceLab: React.FC<WaveInterferenceLabProps> = ({
           onShowWaveCrestsChange={setShowWaveCrests}
           onSnapWaterProbe={snapWaterProbe}
           onLightNmChange={(val) => {
+            setManualChange(n => n + 1);
             setIsWhiteLight(false);
             setLightNm(val);
           }}
-          onSlitAMmChange={setSlitAMm}
-          onScreenDMChange={setScreenDM}
-          onScreenXMmChange={setScreenXMm}
+          onSlitAMmChange={v => { setManualChange(n => n + 1); setSlitAMm(v); }}
+          onScreenDMChange={v => { setManualChange(n => n + 1); setScreenDM(v); }}
+          onScreenXMmChange={v => { setManualChange(n => n + 1); setScreenXMm(v); }}
           onFixedEndsChange={setFixedEnds}
           onStandFreqChange={setStandFreq}
           onStandSpeedChange={setStandSpeed}
           onStringLenMChange={setStringLenM}
         />
+        </>
       }
       extra={
         <SimulationLegend

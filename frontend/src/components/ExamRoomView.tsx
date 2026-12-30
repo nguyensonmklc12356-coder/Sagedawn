@@ -396,7 +396,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-4 min-w-0">
       {/* Sticky Exam Room Top Bar */}
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-[calc(4rem+env(safe-area-inset-top))] z-30 bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl p-3 sm:px-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
+      <div className="sticky top-[env(safe-area-inset-top)] z-30 bg-white border border-slate-200 rounded-2xl p-3 sm:px-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0 w-full sm:flex-1">
           <button
             type="button"
@@ -408,7 +408,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="font-display font-extrabold text-sm sm:text-base text-slate-900 truncate">
+              <h1 className="font-display font-extrabold text-sm sm:text-lg text-slate-900 line-clamp-2">
                 {attempt.exam.title}
               </h1>
               <span
@@ -418,7 +418,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
                     : "bg-indigo-50 text-indigo-700 border-indigo-200"
                 }`}
               >
-                {isInstantPractice ? "Luyện tập tức thì" : "Thi thử bấm giờ"}
+                {isInstantPractice ? "Luyện tập" : "Thi thử"}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
@@ -545,13 +545,13 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
                     id={`exam-q-${q.id}`}
                     data-question-id={q.id}
                     data-question-type={q.question_type}
-                    className={`rounded-2xl bg-white border p-3.5 sm:p-5 shadow-xs space-y-3.5 transition-colors min-w-0 break-words ${
+                    className={`rounded-2xl bg-white border p-4 sm:p-7 shadow-xs space-y-4 transition-colors min-w-0 break-words ${
                       flagged ? "border-amber-400 ring-1 ring-amber-200" : "border-slate-200"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-mono-num text-xs font-bold">
+                        <span className="exam-question-index">
                           Câu {globalIndex}
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
@@ -578,7 +578,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
 
                     {/* Format 1: Multiple Choice (A, B, C, D) */}
                     {q.question_type === "multiple_choice" && Array.isArray(q.options) && (
-                      <div className="grid sm:grid-cols-2 gap-2.5">
+                      <div className="exam-choices grid sm:grid-cols-2 gap-3">
                         {q.options.map((opt, optIdx) => {
                           const chosen = ans && "choice" in ans ? ans.choice === optIdx : false;
                           const correctIdx =
@@ -608,6 +608,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({
                             <button
                               key={optIdx}
                               type="button"
+                              aria-pressed={chosen}
                               onClick={() => setMcAnswer(q.id, optIdx as 0 | 1 | 2 | 3)}
                               className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition-all flex items-start gap-2.5 ${cls}`}
                             >

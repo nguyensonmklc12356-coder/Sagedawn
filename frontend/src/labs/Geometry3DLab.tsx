@@ -1,7 +1,8 @@
+import { LabRange } from "./LabRange";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { AlertTriangle, Eye, EyeOff, RotateCcw, Sparkles, Tag } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, RotateCcw, Box, Tag } from "lucide-react";
 import { parseGeometryProblem } from "../api/client";
 import { MathText } from "../components/MathText";
 import { GeometryParseResponse } from "../types";
@@ -20,14 +21,20 @@ interface Geometry3DLabProps {
   onParamsChange?: (params: Record<string, unknown>) => void;
 }
 
+// Older lessons and saved scenarios store integer radicals in parser notation.
+function formatGeometryPrompt(text: string): string {
+  return text.replace(/\b([a-zA-Z]|\d+)\s*\*\s*sqrt\((\d+)\)/g, "$1√$2")
+    .replace(/\bsqrt\((\d+)\)/g, "√$1");
+}
+
 const PRESET_PROMPTS: { label: string; text: string }[] = [
   {
     label: "Chóp S.ABCD (SA ⊥ đáy + Thiết diện)",
-    text: "Cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a, SA vuông góc với (ABCD) và SA = a*sqrt(2). Gọi M là trung điểm của SC. Dựng thiết diện của hình chóp cắt bởi mặt phẳng (ABM) và tính khoảng cách từ A đến (SBC).",
+    text: "Cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a, SA vuông góc với (ABCD) và SA = a√2. Gọi M là trung điểm của SC. Dựng thiết diện của hình chóp cắt bởi mặt phẳng (ABM) và tính khoảng cách từ A đến (SBC).",
   },
   {
     label: "Chóp tứ giác đều S.ABCD",
-    text: "Cho hình chóp đều S.ABCD có đáy ABCD là hình vuông cạnh a, tâm O, SO vuông góc với (ABCD) và SO = a*sqrt(2). Gọi M là trung điểm của SC.",
+    text: "Cho hình chóp đều S.ABCD có đáy ABCD là hình vuông cạnh a, tâm O, SO vuông góc với (ABCD) và SO = a√2. Gọi M là trung điểm của SC.",
   },
   {
     label: "Tứ diện đều S.ABC",
@@ -51,15 +58,16 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
   initialConfig,
   externalParams,
   syncSeq,
+  onParamsChange,
 }) => {
   const defaultText =
     typeof initialConfig.defaultPrompt === "string"
-      ? initialConfig.defaultPrompt
+      ? formatGeometryPrompt(initialConfig.defaultPrompt)
       : PRESET_PROMPTS[0].text;
 
   const initialProblemText =
     syncSeq > 0 && externalParams && typeof externalParams.problemText === "string"
-      ? externalParams.problemText
+      ? formatGeometryPrompt(externalParams.problemText)
       : defaultText;
 
   const [problemText, setProblemText] = useState(initialProblemText);
@@ -118,6 +126,10 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
 
   // Initial load & sync when lesson changes (skip defaultText if an external preset is already queued)
   useEffect(() => {
+    onParamsChange?.({ problemText });
+  }, [problemText, onParamsChange]);
+
+  useEffect(() => {
     if (syncSeq > 0 && externalParams && typeof externalParams.problemText === "string") {
       return;
     }
@@ -128,8 +140,9 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
   // Sync from "Nạp số liệu vào Lab" or Exam "Mở Lab kiểm chứng"
   useEffect(() => {
     if (syncSeq > 0 && externalParams && typeof externalParams.problemText === "string") {
-      setProblemText(externalParams.problemText);
-      void runParse(externalParams.problemText);
+      const text = formatGeometryPrompt(externalParams.problemText);
+      setProblemText(text);
+      void runParse(text);
     }
   }, [syncSeq, externalParams, runParse]);
 
@@ -153,7 +166,7 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
     const height = container.clientHeight || 360;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#F8FAFC");
+    scene.background = new THREE.Color("#f6f9ff");
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.set(6.2, 4.8, 7.2);
@@ -310,7 +323,7 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
     const height = container.clientHeight || 360;
 
     // Subtle floor reference grid
-    const grid = new THREE.GridHelper(12, 12, 0xcbd5e1, 0xe2e8f0);
+    const grid = new THREE.GridHelper(12, 12, 0xbac7ef, 0xdde6f8);
     grid.position.y = -0.02;
     scene.add(grid);
 
@@ -372,7 +385,7 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
       const geom = new THREE.BufferGeometry();
       geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
       const mat = new THREE.MeshBasicMaterial({
-        color: 0x3b82f6,
+        color: 0x6576ed,
         transparent: true,
         opacity: currentOpacity,
         visible: currentOpacity > 0.01,
@@ -400,7 +413,7 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
         const secGeom = new THREE.BufferGeometry();
         secGeom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
         const secMat = new THREE.MeshBasicMaterial({
-          color: 0xf59e0b,
+          color: 0xffbc32,
           transparent: true,
           opacity: 0.34,
           side: THREE.DoubleSide,
@@ -475,7 +488,7 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
       const c2 = pv.clone().add(u).add(v);
       const c3 = pv.clone().add(v);
       const raGeom = new THREE.BufferGeometry().setFromPoints([c1, c2, c3]);
-      const raMat = new THREE.LineBasicMaterial({ color: 0x2563eb });
+      const raMat = new THREE.LineBasicMaterial({ color: 0x4854df });
       scene.add(new THREE.Line(raGeom, raMat));
     });
 
@@ -489,7 +502,7 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
           ? 0xd97706
           : v.kind === "derived"
           ? 0x059669
-          : 0x2563eb;
+          : 0x4854df;
       const sphere = new THREE.Mesh(
         new THREE.SphereGeometry(radius, 16, 16),
         new THREE.MeshBasicMaterial({ color })
@@ -584,24 +597,12 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
 
   return (
     <MobileLabShell
-      controlsLabel="Phân tích & Số liệu 3D"
-      toolbar={
-        <div className="p-3.5 border-b border-slate-200 bg-slate-50/70 space-y-2.5 shrink-0">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2">
-              <span className="font-display font-bold text-sm text-slate-900">
-                Phòng Lab Hình học Không gian 3D
-              </span>
-              {data && (
-                <span className="text-[11px] font-mono-num px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700">
-                  {data.parser_source === "gemini" ? "Gemini AI + SymPy" : "Regex NLP + SymPy"}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5">
+      className="lab-geometry"
+      controlsLabel="Đề bài"
+      toolbar={<><h3>Hình không gian</h3>
               <button
                 type="button"
-                onClick={() => setShowLabels((v) => !v)}
+                aria-pressed={showLabels} onClick={() => setShowLabels((v) => !v)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                   showLabels ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"
                 }`}
@@ -617,47 +618,45 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
                 <RotateCcw className="w-3 h-3" />
                 Góc chuẩn
               </button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {PRESET_PROMPTS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => {
-                  setProblemText(p.text);
-                  void runParse(p.text);
-                }}
-                className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[11px] font-semibold text-slate-700 transition-colors"
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            <textarea
-              rows={2}
+      </>}
+      actions={<>
+        <span>Kéo để xoay · Cuộn để thu phóng</span>
+        <button type="button" disabled={!data} aria-expanded={showSteps} onClick={() => setShowSteps(v => !v)}>
+            {showSteps ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            {showSteps ? "Ẩn phân tích" : "Xem phân tích"}
+          </button>
+      </>}
+      controls={<>
+        <label>Hình mẫu
+          <select value={PRESET_PROMPTS.find(p => p.text === problemText)?.label ?? ""} onChange={e => {
+            const p = PRESET_PROMPTS.find(item => item.label === e.target.value);
+            if (p) { setProblemText(p.text); void runParse(p.text); }
+          }}>
+            <option value="" disabled>Đề tự nhập</option>
+            {PRESET_PROMPTS.map(p => <option key={p.label}>{p.label}</option>)}
+          </select>
+        </label>
+        <textarea aria-label="Nội dung đề bài" rows={6}
               value={problemText}
               onChange={(e) => setProblemText(e.target.value)}
               placeholder="Nhập đề bài hình học không gian tiếng Việt..."
-              className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 resize-none"
+              className=" px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 resize-none"
             />
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void runParse(problemText)}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 shadow-sm disabled:opacity-50"
-            >
-              <Sparkles className="w-4 h-4" />
-              {loading ? "Đang dựng..." : "Phân tích & Vẽ 3D"}
-            </button>
-          </div>
-
+        <button type="button" className="lab-submit" disabled={loading} onClick={() => void runParse(problemText)}>
+          <Box size={17}/>{loading ? "Đang dựng hình…" : "Dựng hình 3D"}
+        </button>
           {error && <div className="text-xs text-red-600 font-medium">{error}</div>}
-        </div>
-      }
+        <label><div className="flex justify-between"><span>Độ mờ mặt</span><b>{Math.round(faceOpacity*100)}%</b></div>
+            <LabRange
+              min={0}
+              max={0.65}
+              step={0.05}
+              value={faceOpacity}
+              onChange={(e) => setFaceOpacity(Number(e.target.value))}
+              className="w-20 sm:w-24 accent-blue-600"
+            />
+        </label>
+      </>}
       viewport={
         <div className="relative w-full h-full flex-1 bg-[#F8FAFC] overflow-hidden touch-none">
           <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-none" />
@@ -708,35 +707,10 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
             </div>
           )}
 
-          <div className="absolute bottom-3 left-3 bg-white/90 backdrop-blur border border-slate-200 rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-sm">
-            <span className="text-[11px] font-semibold text-slate-600">Độ mờ mặt:</span>
-            <input
-              type="range"
-              min={0}
-              max={0.65}
-              step={0.05}
-              value={faceOpacity}
-              onChange={(e) => setFaceOpacity(Number(e.target.value))}
-              className="w-20 sm:w-24 accent-blue-600"
-            />
-            <span className="text-[11px] font-mono-num text-slate-700 w-8">
-              {Math.round(faceOpacity * 100)}%
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowSteps((v) => !v)}
-            className="hidden lg:inline-flex absolute bottom-3 right-32 bg-white/90 backdrop-blur border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-slate-700 items-center gap-1.5 shadow-sm hover:bg-white"
-          >
-            {showSteps ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            {showSteps ? "Ẩn phân tích" : "Xem phân tích"}
-          </button>
         </div>
       }
-      controls={
-        showSteps && data ? (
-          <div className="border-t border-slate-200 bg-white px-4 py-3 lg:max-h-44 overflow-y-auto space-y-2 shrink-0">
+      extra={<>
+        {showSteps && data && <div className="lab-solution">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-bold text-slate-900">
                 {data.solid_title}
@@ -766,16 +740,13 @@ export const Geometry3DLab: React.FC<Geometry3DLabProps> = ({
               ))}
             </div>
           </div>
-        ) : null
-      }
-      extra={
+        }
         <SimulationLegend
           title="Chú thích ký hiệu, màu sắc & vai trò (Hình học không gian 3D)"
           items={geoLegend}
           defaultOpen={false}
         />
-      }
+      </>}
     />
   );
 };
-

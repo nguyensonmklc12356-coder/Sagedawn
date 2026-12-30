@@ -126,7 +126,7 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
             </button>
           </div>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F2152] tracking-tight pt-1">
-            {t("Cài đặt Tài khoản & Khu vực", "Account & Region Settings")}
+            {t("Tài khoản và khu vực", "Account & Region Settings")}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
             {t(

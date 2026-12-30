@@ -26,12 +26,12 @@ export const MeasurementTableSection: React.FC<MeasurementTableSectionProps> = (
 }) => {
   return (
     <section
-      className={`${visibleOnMobile ? "block" : "hidden xl:block"} bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden`}
+      className={`${visibleOnMobile ? "block" : "hidden"} bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden`}
     >
       <div className="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-xs sm:text-sm font-bold flex items-center gap-2">
-            <span>📋</span> Bảng ghi kết quả đo chu kì &amp; xử lí số liệu
+            Bảng đo và kết quả
           </h4>
           <p className="text-[11px] text-slate-300">
             Nhập trực tiếp hoặc bấm &quot;+ Ghi Lần 1, 2, 3&quot; để tự động tính giá trị trung bình và sai số
@@ -123,14 +123,14 @@ export const MeasurementTableSection: React.FC<MeasurementTableSectionProps> = (
             </tbody>
           </table>
           <p className="text-[11px] text-slate-500 mt-2">
-            💡 Khi nhập Chu kì T(s), hệ thống tự tính f = 1/T (Hz) tương ứng và cập nhật Giá trị trung bình.
+             Khi nhập Chu kì T(s), hệ thống tự tính f = 1/T (Hz) tương ứng và cập nhật Giá trị trung bình.
           </p>
         </div>
 
         {/* Error Calculations */}
         <div className="lg:col-span-5 bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5 text-xs">
           <h5 className="font-bold text-slate-800 uppercase tracking-wider border-b border-slate-200 pb-1.5">
-            📐 Xử lí kết quả & Sai số phép đo (Trang 43)
+             Xử lí kết quả & Sai số phép đo (Trang 43)
           </h5>
           <div className="bg-white p-2.5 rounded-lg border border-slate-200">
             <div className="font-semibold text-slate-800">1. Sai số phép đo chu kì (ΔT_dc = 0):</div>

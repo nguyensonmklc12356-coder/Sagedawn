@@ -1,7 +1,8 @@
+import { LabRange } from "./LabRange";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Box, Layers, Play } from "lucide-react";
+import { AlertTriangle, Play } from "lucide-react";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
-import { MobileLabShell } from "./MobileLabShell";
+import { MobileLabShell, LabViews, LabMode } from "./MobileLabShell";
 import { Physics3DViewport } from "./Physics3DViewport";
 import { LegendItem, SimulationLegend } from "./SimulationLegend";
 
@@ -61,6 +62,9 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
       else if (nextFocus === "field") setShowFieldLines(true);
     }
     if (cfg.moveDistCm !== undefined) setMoveDistCm(Number(cfg.moveDistCm));
+    if (cfg.capMode === "series" || cfg.capMode === "parallel" || cfg.capMode === "single") setCapMode(cfg.capMode);
+    if (cfg.particleType === "electron" || cfg.particleType === "proton") setParticleType(cfg.particleType);
+    if (cfg.v0Factor !== undefined) setV0Factor(Number(cfg.v0Factor));
     if (cfg.mode) setMode(cfg.mode as ElecMode);
     if (cfg.q1 !== undefined) setQ1(Number(cfg.q1));
     if (cfg.q2 !== undefined) setQ2(Number(cfg.q2));
@@ -97,9 +101,9 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
       dCm: plateDCm,
       c1: c1Uf,
       c2: c2Uf,
-      capU,
+      capU, capMode, particleType, v0Factor, moveDistCm,
     });
-  }, [mode, q1, q2, distCm, eps, plateU, plateDCm, c1Uf, c2Uf, capU, onParamsChange]);
+  }, [mode, q1, q2, distCm, eps, plateU, plateDCm, c1Uf, c2Uf, capU, capMode, particleType, v0Factor, moveDistCm, onParamsChange]);
 
   // Derived Coulomb + E at M
   const coulombForce = useMemo(() => {
@@ -186,7 +190,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
       ctx.fill();
 
       ctx.font = "bold 11px 'JetBrains Mono', monospace";
-      ctx.fillText(label, x2 + 4, y2 - 4);
+      ctx.fillText(label, Math.max(3, Math.min(size.width-23, x2 + (dx < 0 ? -20 : 4))), Math.max(13, y2-5));
     };
 
     const render = (now: number) => {
@@ -195,11 +199,11 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
       syncCanvasSize(canvas, w, h);
 
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = "#f6f9ff";
       ctx.fillRect(0, 0, w, h);
 
       // Subtle engineering grid
-      ctx.strokeStyle = "#F1F5F9";
+      ctx.strokeStyle = "#e6edfa";
       ctx.lineWidth = 1;
       for (let gx = 36; gx < w; gx += 36) {
         ctx.beginPath();
@@ -312,9 +316,10 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
         // Coulomb force arrows on q1 & q2
         if (Math.abs(q1) > 0 && Math.abs(q2) > 0) {
           const sameSign = q1 * q2 > 0;
-          const fLen = Math.min(82, Math.max(28, Math.sqrt(coulombForce) * 18));
-          drawArrow(p1x, pyC, sameSign ? -fLen : fLen, 0, "#EA580C", `F₂₁=${coulombForce.toFixed(1)}N`);
-          drawArrow(p2x, pyC, sameSign ? fLen : -fLen, 0, "#EA580C", `F₁₂=${coulombForce.toFixed(1)}N`);
+          const fLen = Math.min(82, Math.max(28, Math.sqrt(coulombForce) * 18),
+            sameSign ? p1x - 8 : (p2x-p1x)*.43);
+          drawArrow(p1x, pyC, sameSign ? -fLen : fLen, 0, "#d56324", "");
+          drawArrow(p2x, pyC, sameSign ? fLen : -fLen, 0, "#d56324", "");
         }
 
         // Draw charges q1, q2 with radial aura
@@ -322,19 +327,11 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           { label: `q₁ = ${q1 > 0 ? "+" : ""}${q1} μC`, x: p1x, y: pyC, val: q1 },
           { label: `q₂ = ${q2 > 0 ? "+" : ""}${q2} μC`, x: p2x, y: pyC, val: q2 },
         ].forEach((c) => {
-          const aura = ctx.createRadialGradient(c.x, c.y, 8, c.x, c.y, 34);
-          aura.addColorStop(0, c.val > 0 ? "rgba(220,38,38,0.28)" : c.val < 0 ? "rgba(37,99,235,0.28)" : "rgba(148,163,184,0.18)");
-          aura.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = aura;
-          ctx.beginPath();
-          ctx.arc(c.x, c.y, 34, 0, Math.PI * 2);
-          ctx.fill();
-
           ctx.fillStyle = c.val > 0 ? "#DC2626" : c.val < 0 ? "#2563EB" : "#94A3B8";
           ctx.beginPath();
-          ctx.arc(c.x, c.y, 17, 0, Math.PI * 2);
+          ctx.arc(c.x, c.y, 16, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = "#FFFFFF";
+          ctx.strokeStyle = "#20305a";
           ctx.lineWidth = 2.5;
           ctx.stroke();
           ctx.fillStyle = "#FFFFFF";
@@ -342,15 +339,18 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           ctx.fillText(c.val > 0 ? "+" : c.val < 0 ? "−" : "0", c.x - 4.5, c.y + 5);
 
           // Crisp pill label above charge
-          const lblW = ctx.measureText(c.label).width + 12;
+          ctx.font = "600 12px 'Be Vietnam Pro', sans-serif";
+          const label = p2x - p1x < 105 || p1x < 52 ? c.label.slice(0,2) : c.label;
+          const lblW = ctx.measureText(label).width + 14;
           ctx.fillStyle = "rgba(255,255,255,0.92)";
           ctx.strokeStyle = "#CBD5E1";
           ctx.lineWidth = 1;
-          ctx.fillRect(c.x - lblW / 2, c.y - 42, lblW, 18);
-          ctx.strokeRect(c.x - lblW / 2, c.y - 42, lblW, 18);
+          ctx.beginPath();
+          ctx.roundRect(c.x - lblW/2, c.y-47, lblW, 22, 8);
+          ctx.fill(); ctx.stroke();
           ctx.fillStyle = "#0F172A";
           ctx.font = "bold 11px 'JetBrains Mono', monospace";
-          ctx.fillText(c.label, c.x - lblW / 2 + 6, c.y - 29);
+          ctx.fillText(label, c.x - lblW / 2 + 7, c.y - 32);
         });
 
         // Probe Point M & Vector addition E = E1 + E2 (magnitude clamping preserves true collinear angle!)
@@ -371,7 +371,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
 
         drawArrow(mx, my, e1dx, e1dy, "#64748B", "E₁");
         drawArrow(mx, my, e2dx, e2dy, "#64748B", "E₂");
-        drawArrow(mx, my, etdx, etdy, "#059669", "E⃗");
+        drawArrow(mx, my, etdx, etdy, "#059669", "E");
 
         ctx.save();
         ctx.strokeStyle = "#059669";
@@ -397,37 +397,13 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
         const tagY = etdy >= 0 ? my - 26 : my + 14;
         ctx.fillStyle = "rgba(255,255,255,0.94)";
         ctx.strokeStyle = "#A7F3D0";
-        ctx.fillRect(mx - 42, tagY, 84, 18);
-        ctx.strokeRect(mx - 42, tagY, 84, 18);
+        ctx.beginPath();
+        ctx.roundRect(mx-14, tagY, 28, 18, 7);
+        ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#065F46";
         ctx.font = "bold 10.5px 'JetBrains Mono', monospace";
-        ctx.fillText("Điểm M (click)", mx - 38, tagY + 12.5);
+        ctx.fillText("M", mx - 3, tagY + 12.5);
 
-        // Top-left Readout Card (adapts cleanly between Bài 16 Coulomb vs Bài 17 Field)
-        ctx.fillStyle = "rgba(255,255,255,0.95)";
-        ctx.strokeStyle = focusTopic === "coulomb" ? "#FB923C" : "#CBD5E1";
-        ctx.lineWidth = 1.4;
-        ctx.fillRect(14, 14, 240, 66);
-        ctx.strokeRect(14, 14, 240, 66);
-        if (focusTopic === "coulomb") {
-          ctx.fillStyle = "#C2410C";
-          ctx.font = "bold 11px 'Be Vietnam Pro', sans-serif";
-          ctx.fillText("Định luật Coulomb (Tĩnh điện):", 22, 31);
-          ctx.font = "bold 11px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#0F172A";
-          ctx.fillText(`F₁₂ = F₂₁ = ${coulombForce.toFixed(2)} N`, 22, 49);
-          ctx.fillStyle = q1 * q2 > 0 ? "#DC2626" : "#2563EB";
-          ctx.fillText(q1 * q2 > 0 ? "Cùng dấu → ĐẨY NHAU" : q1 * q2 < 0 ? "Trái dấu → HÚT NHAU" : "F = 0 N", 22, 67);
-        } else {
-          ctx.fillStyle = "#0F172A";
-          ctx.font = "bold 11px 'Be Vietnam Pro', sans-serif";
-          ctx.fillText("Cường độ điện trường tại M:", 22, 31);
-          ctx.font = "bold 11px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#475569";
-          ctx.fillText(`E₁=${(probeStats.e1Mag / 1e5).toFixed(1)}·10⁵ | E₂=${(probeStats.e2Mag / 1e5).toFixed(1)}·10⁵`, 22, 48);
-          ctx.fillStyle = "#059669";
-          ctx.fillText(`|E(M)| = ${(probeStats.eTot / 1e6).toFixed(2)}·10⁶ V/m`, 22, 66);
-        }
       } else if (mode === "uniform") {
         // ĐIỆN TRƯỜNG ĐỀU & CHUYỂN ĐỘNG PARABOL HẠT ĐIỆN TÍCH
         const topPlateY = 48;
@@ -494,9 +470,9 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
         }
         ctx.fillStyle = "#EA580C";
         ctx.font = "bold 11px 'JetBrains Mono', monospace";
-        ctx.fillText(`E đều = ${Math.round(uniformE)} V/m`, plateRight - 145, topPlateY + 20);
+        if (w >= 540) ctx.fillText(`E đều = ${Math.round(uniformE)} V/m`, plateRight - 145, topPlateY + 20);
 
-        // Bài 19 (Thế năng điện & Công A = qEd) & Bài 20 (Đường đẳng thế & Điện thế V_M, U_MN) overlays
+        // Bài 19 (Thế năng điện & Công A = qEd) & Bài 20 (Đường đẳng thế & Điện thế V(M), U(MN)) overlays
         if (focusTopic === "voltage" || focusTopic === "potential_energy") {
           const effD = Math.min(plateDCm, moveDistCm);
           const spanRatio = effD / Math.max(1, plateDCm);
@@ -523,7 +499,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
             ctx.restore();
           }
 
-          // Points M and N spaced by d_MN along field direction
+          // Points M and N spaced by d(MN) along field direction
           const ptX = (plateLeft + plateRight) * 0.62;
           const mY = topPlateY + gapPx * 0.25;
           const nY = Math.min(botPlateY - 18, mY + gapPx * 0.62 * spanRatio);
@@ -542,10 +518,10 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           ctx.font = "bold 11px 'JetBrains Mono', monospace";
           ctx.fillText("M", ptX + 8, mY + 4);
           ctx.fillText("N", ptX + 8, nY + 4);
-          ctx.fillText(`d_MN = ${effD.toFixed(1)} cm`, ptX + 10, (mY + nY) / 2 + 4);
+          ctx.fillText(`d(MN) = ${effD.toFixed(1)} cm`, ptX + 10, (mY + nY) / 2 + 4);
           ctx.restore();
 
-          // Info panel at bottom-left between plates
+          if (w >= 580) {
           ctx.fillStyle = "rgba(255,255,255,0.94)";
           ctx.strokeStyle = focusTopic === "voltage" ? "#8B5CF6" : "#0D9488";
           ctx.lineWidth = 1.4;
@@ -556,13 +532,15 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           if (focusTopic === "voltage") {
             ctx.fillText("Điện thế & Đường đẳng thế (Bài 20):", plateLeft + 20, botPlateY - 40);
             ctx.font = "bold 11px 'JetBrains Mono', monospace";
-            ctx.fillText(`U_MN = V_M − V_N = E·d = ${uMN.toFixed(1)} V`, plateLeft + 20, botPlateY - 21);
+            ctx.fillText(`U(MN) = V(M) − V(N) = E·d = ${uMN.toFixed(1)} V`, plateLeft + 20, botPlateY - 21);
           } else {
             ctx.fillText("Công lực điện & Thế năng (Bài 19, q₀=1μC):", plateLeft + 20, botPlateY - 40);
             ctx.font = "bold 11px 'JetBrains Mono', monospace";
-            ctx.fillText(`A_MN = q₀·E·d = ${workMj.toFixed(3)} mJ`, plateLeft + 20, botPlateY - 21);
+            ctx.fillText(`A(MN) = q₀·E·d = ${workMj.toFixed(3)} mJ`, plateLeft + 20, botPlateY - 21);
           }
         }
+
+          }
 
         // Parabolic particle trajectory
         const elapsed = (now - startTs) / 1000;
@@ -653,7 +631,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
         if (hitPlate && gapPx > 0) {
           ctx.fillStyle = "#DC2626";
           ctx.font = "bold 11px 'Be Vietnam Pro', sans-serif";
-          ctx.fillText("Hạt chạm bản tụ!", plateLeft + 12, topPlateY + 22);
+          ctx.fillText("Hạt chạm bản tụ", plateLeft, h - 14);
         }
 
         if (curT < maxT) {
@@ -662,7 +640,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
         }
       } else {
         // TỤ ĐIỆN PHẲNG & ĐỒNG HỒ NĂNG LƯỢNG TRỰC QUAN
-        const splitX = w * 0.58;
+        const splitX = w < 660 ? w : w * 0.54;
         ctx.strokeStyle = "#E2E8F0";
         ctx.beginPath();
         ctx.moveTo(splitX, 0);
@@ -747,12 +725,13 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
         ctx.font = "bold 11px 'JetBrains Mono', monospace";
         ctx.fillText(`Nguồn U=${capU}V`, midX - 38, batY + 4);
 
-        // Right 42%: Visual Energy & Charge Gauges
+        if (w < 660) return;
+        // Charge and energy gauges
         const rx = splitX + 20;
         const rw = Math.max(120, w - rx - 20);
         ctx.fillStyle = "#0F172A";
         ctx.font = "bold 12px 'Be Vietnam Pro', sans-serif";
-        ctx.fillText("Tích trữ Điện tích & Năng lượng", rx, 34);
+        ctx.fillText("Điện tích và năng lượng", rx, 34);
 
         const qMax = 12 * 300; // max possible microC for gauge scale
         const wMax = 0.5 * 12e-6 * 300 * 300 * 1000; // mJ
@@ -769,7 +748,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           ctx.fillRect(rx, my + 8, Math.max(4, Math.min(rw, ratio * rw)), 14);
         };
 
-        drawMeter("Điện dung C_bộ", `${capStats.cEq.toFixed(2)} μF`, capStats.cEq / 24, "#2563EB", 72);
+        drawMeter("Điện dung", `${capStats.cEq.toFixed(2)} μF`, capStats.cEq / 24, "#2563EB", 72);
         drawMeter("Điện tích Q = C·U", `${capStats.qMicroC.toFixed(0)} μC`, capStats.qMicroC / qMax, "#EA580C", 122);
         drawMeter(
           "Năng lượng W = ½CU²",
@@ -789,24 +768,11 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           capMode === "single"
             ? "Tụ đơn: U tăng → Q tăng bậc 1, W tăng bậc 2"
             : capMode === "series"
-              ? "Ghép nối tiếp: Q₁ = Q₂, C_bộ giảm (< C₁, C₂)"
-              : "Ghép song song: U₁ = U₂, C_bộ = C₁ + C₂";
+              ? "Nối tiếp · Q₁ = Q₂"
+              : "Song song · C = C₁ + C₂";
         ctx.fillText(modeTxt, rx + 8, 236);
-        ctx.fillText(`Giới hạn đánh thủng: U_gh = ${capLimit} V`, rx + 8, 255);
+        ctx.fillText(`Giới hạn đánh thủng ${capLimit} V`, rx + 8, 255);
 
-        if (capStats.breakdown) {
-          ctx.fillStyle = "#FEF2F2";
-          ctx.strokeStyle = "#EF4444";
-          ctx.fillRect(14, 12, w - 28, 28);
-          ctx.strokeRect(14, 12, w - 28, 28);
-          ctx.fillStyle = "#B91C1C";
-          ctx.font = "bold 11px 'Be Vietnam Pro', sans-serif";
-          ctx.fillText(
-            `⚠ CẢNH BÁO ĐÁNH THỦNG: U = ${capU}V > U_gh = ${capLimit}V → Điện môi mất cách điện!`,
-            24,
-            30
-          );
-        }
       }
     };
 
@@ -868,9 +834,9 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
     return {
       formula: "Q = C·U · W = ½CU² = ½QU",
       items: [
-        { symbol: "C_bộ (μF)", name: "Điện dung tương đương của tụ", role: "Đặc trưng khả năng tích điện: ghép song song C = C₁ + C₂ (tăng điện dung); ghép nối tiếp 1/C = 1/C₁ + 1/C₂ (tăng chịu áp).", colorClass: "bg-blue-600 text-white border-blue-600" },
-        { symbol: "U (V)", name: "Hiệu điện thế hai bản tụ", role: "Nguồn DC nạp điện tích lên hai bản; nếu vượt quá ngưỡng điện môi U_gh sẽ gây tia lửa đánh thủng tụ.", colorClass: "bg-orange-500 text-white border-orange-500" },
-        { symbol: "Q (μC)", name: "Điện tích tích trữ trên mỗi bản", role: "Tỉ lệ thuận với U và C_bộ, hiển thị bằng mật độ dấu (+)/(−) trên hai bản cực kim loại.", colorClass: "bg-red-600 text-white border-red-600" },
+        { symbol: "C tương đương (μF)", name: "Điện dung tương đương của tụ", role: "Đặc trưng khả năng tích điện: ghép song song C = C₁ + C₂ (tăng điện dung); ghép nối tiếp 1/C = 1/C₁ + 1/C₂ (tăng chịu áp).", colorClass: "bg-blue-600 text-white border-blue-600" },
+        { symbol: "U (V)", name: "Hiệu điện thế hai bản tụ", role: "Nguồn DC nạp điện tích lên hai bản; nếu vượt quá ngưỡng điện môi U giới hạn sẽ gây tia lửa đánh thủng tụ.", colorClass: "bg-orange-500 text-white border-orange-500" },
+        { symbol: "Q (μC)", name: "Điện tích tích trữ trên mỗi bản", role: "Tỉ lệ thuận với U và C tương đương, hiển thị bằng mật độ dấu (+)/(−) trên hai bản cực kim loại.", colorClass: "bg-red-600 text-white border-red-600" },
         { symbol: "Lưỡng cực ε", name: "Sự phân cực lớp điện môi ở giữa", role: "Các phân tử điện môi xoay thẳng hàng theo vectơ E (đầu âm hướng bản dương, đầu dương hướng bản âm).", colorClass: "bg-sky-600 text-white border-sky-600" },
         { symbol: "W (mJ)", name: "Năng lượng điện trường trong tụ", role: "Tăng theo bình phương hiệu điện thế (W = ½CU²), thể hiện qua thanh đo năng lượng và cường độ điện trường.", colorClass: "bg-emerald-600 text-white border-emerald-600" },
       ],
@@ -879,62 +845,20 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
 
   return (
     <MobileLabShell
-      desktopViewportHeightClass="lg:h-[420px]"
-      toolbar={
-        <div className="p-3 border-b border-slate-200 bg-slate-50/70 space-y-2 shrink-0">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1 flex-wrap">
-              {[
-                { id: "charges" as ElecMode, label: "Lực Coulomb & Điện phổ" },
-                { id: "uniform" as ElecMode, label: "Điện trường đều (E=U/d)" },
-                { id: "capacitor" as ElecMode, label: "Tụ điện & Năng lượng" },
-              ].map((tb) => (
-                <button
-                  key={tb.id}
-                  type="button"
-                  onClick={() => setMode(tb.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                    mode === tb.id
-                      ? "bg-orange-500 text-white border-orange-500 shadow-xs"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-orange-50"
-                  }`}
-                >
-                  {tb.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewDim("2d")}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
-                    viewDim === "2d" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <Layers className="w-3 h-3" />
-                  2D Phân tích
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewDim("3d")}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
-                    viewDim === "3d" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <Box className="w-3 h-3" />
-                  3D Trực quan
-                </button>
-              </div>
+      toolbar={<>
+        <LabViews view={viewDim} onChange={setViewDim}/>
+        <LabMode value={mode} options={{charges:"Lực Coulomb", uniform:"Điện trường đều", capacitor:"Tụ điện"}} onChange={setMode}/>
+      </>}
+      actions={<>
+        {mode === "charges" && <span>{viewDim === "2d" ? "Kéo M để đo điện trường" : "Kéo để xoay mô hình"}</span>}
               {mode === "uniform" && (
                 <button
                   type="button"
                   onClick={() => setLaunchCount((c) => c + 1)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg sp-primary text-white text-xs font-semibold"
                 >
                   <Play className="w-3 h-3" />
-                  Bắn hạt lại
+                  Phóng lại hạt
                 </button>
               )}
               {mode === "charges" && viewDim === "2d" && (
@@ -955,13 +879,11 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px] font-semibold"
                 >
                   <AlertTriangle className="w-3 h-3" />
-                  Break-it: Quá áp đánh thủng
+                  Thử quá áp
                 </button>
               )}
-            </div>
-          </div>
-
-          <div className="text-[11px] font-mono-num text-slate-600">
+      </>}
+      readings={<>
             {mode === "charges" && (
               <span>
                 {focusTopic === "coulomb" ? "Định luật Coulomb: " : ""}
@@ -974,14 +896,14 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
                 E = U/d = <strong className="text-orange-600">{Math.round(uniformE)} V/m</strong>
                 {focusTopic === "potential_energy" ? (
                   <>
-                    {" · "}A_MN (q₀=1μC, d={Math.min(plateDCm, moveDistCm)}cm) ={" "}
+                    {" · "}A(MN) (q₀=1μC, d={Math.min(plateDCm, moveDistCm)}cm) ={" "}
                     <strong className="text-emerald-700">
                       {(1e-3 * uniformE * (Math.min(plateDCm, moveDistCm) / 100)).toFixed(3)} mJ
                     </strong>
                   </>
                 ) : focusTopic === "voltage" ? (
                   <>
-                    {" · "}U_MN (d={Math.min(plateDCm, moveDistCm)}cm) ={" "}
+                    {" · "}U(MN) (d={Math.min(plateDCm, moveDistCm)}cm) ={" "}
                     <strong className="text-violet-700">
                       {(uniformE * (Math.min(plateDCm, moveDistCm) / 100)).toFixed(1)} V
                     </strong>
@@ -993,30 +915,17 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
             )}
             {mode === "capacitor" && (
               <span>
-                C_bộ = <strong className="text-blue-700">{capStats.cEq.toFixed(2)} μF</strong> · Q ={" "}
+                C tương đương = <strong className="text-blue-700">{capStats.cEq.toFixed(2)} μF</strong> · Q ={" "}
                 <strong className="text-orange-600">{capStats.qMicroC.toFixed(1)} μC</strong> · W = ½CU² ={" "}
                 {capStats.energyMj.toFixed(2)} mJ
               </span>
             )}
-          </div>
-        </div>
-      }
-      strip={
-        <div className="px-3.5 py-2 bg-blue-50/80 border-b border-blue-200 text-xs text-blue-950 font-medium shrink-0">
-          {mode === "charges" &&
-            `Tương tác tĩnh điện: ${q1 * q2 > 0 ? "Hai điện tích CÙNG DẤU đẩy nhau" : "Hai điện tích TRÁI DẤU hút nhau"} với F = ${coulombForce.toFixed(
-              2
-            )} N. Click lên màn hình để đặt điểm M và xem tổng hợp vectơ E = E₁ + E₂.`}
-          {mode === "uniform" &&
-            `Điện trường đều hướng từ bản (+) sang bản (−): Hạt ${
-              particleType === "electron"
-                ? "electron (q < 0) chịu lực điện & gia tốc a (ĐỎ) NGƯỢC CHIỀU vectơ E → bẻ cong về bản dương"
-                : "proton (q > 0) chịu lực điện & gia tốc a (ĐỎ) CÙNG CHIỀU vectơ E → bẻ cong về bản âm"
-            }, tạo quỹ đạo parabol.`}
-          {mode === "capacitor" &&
-            `Tụ điện ${capStats.breakdown ? "⚠ CẢNH BÁO QUÁ ÁP! Điện trường vượt ngưỡng cách điện, tụ bị đánh thủng!" : "tích trữ năng lượng điện trường W = ½CU² tỷ lệ với bình phương hiệu điện thế."}`}
-        </div>
-      }
+      </>}
+      strip={mode === "charges" ? <span>{q1*q2 === 0 ? "Lực bằng 0" : q1*q2 > 0 ? "Cùng dấu, đẩy nhau" : "Trái dấu, hút nhau"} ·
+        E₁ = {(probeStats.e1Mag/1e5).toFixed(1)} × 10⁵ V/m · E₂ = {(probeStats.e2Mag/1e5).toFixed(1)} × 10⁵ V/m</span> :
+        mode === "uniform" ? (particleType === "electron" ? "Electron chịu lực ngược chiều điện trường." : "Proton chịu lực cùng chiều điện trường.") :
+        capStats.breakdown ? <strong role="alert" className="text-red-700">Điện áp vượt giới hạn cách điện của tụ.</strong> :
+        "Giới hạn cách điện 250 V · Thay đổi điện áp để so sánh điện tích và năng lượng."}
       viewport={
         <div className="relative flex-1 min-h-0 p-1.5 bg-slate-100/50 flex">
           <div ref={wrapRef} className="relative flex-1 rounded-xl overflow-hidden bg-white border border-slate-200">
@@ -1066,13 +975,6 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
                     capU,
                     capBreakdown: capStats.breakdown,
                   }}
-                  hudText={
-                    mode === "charges"
-                      ? `Điện trường 3D: q₁=${q1} μC, q₂=${q2} μC, r=${distCm} cm | F = ${coulombForce.toFixed(2)} N | Các hạt vàng chạy dọc đường sức (+ → −)`
-                      : mode === "capacitor"
-                        ? `Tụ điện Phẳng 3D: C_bộ=${capStats.cEq.toFixed(2)} μF | U=${capU} V | Q=${capStats.qMicroC.toFixed(0)} μC | W=${capStats.energyMj.toFixed(1)} mJ`
-                        : `Điện trường đều 3D: E = U/d = ${Math.round(uniformE)} V/m | Quỹ đạo parabol của hạt ${particleType === "electron" ? "e⁻" : "p⁺"}`
-                  }
                 />
               </div>
             )}
@@ -1085,17 +987,17 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           <>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>q₁</span><span className="font-bold text-red-600">{q1} μC</span></div>
-              <input type="range" min={-8} max={8} step={1} value={q1} onChange={(e) => setQ1(Number(e.target.value))} className="w-full accent-red-500" />
+              <LabRange min={-8} max={8} step={1} value={q1} onChange={(e) => setQ1(Number(e.target.value))} className="w-full accent-red-500" />
             </label>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>q₂</span><span className="font-bold text-blue-600">{q2} μC</span></div>
-              <input type="range" min={-8} max={8} step={1} value={q2} onChange={(e) => setQ2(Number(e.target.value))} className="w-full accent-blue-600" />
+              <LabRange min={-8} max={8} step={1} value={q2} onChange={(e) => setQ2(Number(e.target.value))} className="w-full accent-blue-600" />
             </label>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Khoảng cách r</span><span className="font-bold text-orange-600">{distCm} cm</span></div>
-              <input type="range" min={6} max={24} step={1} value={distCm} onChange={(e) => setDistCm(Number(e.target.value))} className="w-full accent-orange-500" />
+              <LabRange min={6} max={24} step={1} value={distCm} onChange={(e) => setDistCm(Number(e.target.value))} className="w-full accent-orange-500" />
             </label>
-            <select value={eps} onChange={(e) => setEps(Number(e.target.value))} className="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700">
+            <select aria-label="Môi trường" value={eps} onChange={(e) => setEps(Number(e.target.value))} className="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700">
               <option value={1}>Chân không / Không khí (ε=1)</option>
               <option value={2.2}>Dầu cách điện (ε=2.2)</option>
               <option value={4}>Thủy tinh (ε=4)</option>
@@ -1107,20 +1009,19 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
           <>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Hiệu điện thế U</span><span className="font-bold text-orange-600">{plateU} V</span></div>
-              <input type="range" min={-1200} max={1200} step={100} value={plateU} onChange={(e) => setPlateU(Number(e.target.value))} className="w-full accent-orange-500" />
+              <LabRange min={-1200} max={1200} step={100} value={plateU} onChange={(e) => setPlateU(Number(e.target.value))} className="w-full accent-orange-500" />
             </label>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Khoảng cách d</span><span className="font-bold text-orange-600">{plateDCm} cm</span></div>
-              <input type="range" min={4} max={20} step={1} value={plateDCm} onChange={(e) => setPlateDCm(Number(e.target.value))} className="w-full accent-orange-500" />
+              <LabRange min={4} max={20} step={1} value={plateDCm} onChange={(e) => setPlateDCm(Number(e.target.value))} className="w-full accent-orange-500" />
             </label>
             {(focusTopic === "potential_energy" || focusTopic === "voltage") ? (
               <label className="block space-y-1">
                 <div className="flex justify-between text-[11px] font-mono-num">
-                  <span>Khoảng cách d_MN</span>
+                  <span>Khoảng cách d(MN)</span>
                   <span className="font-bold text-violet-700">{Math.min(plateDCm, moveDistCm)} cm</span>
                 </div>
-                <input
-                  type="range"
+                <LabRange
                   min={1}
                   max={Math.max(2, plateDCm)}
                   step={0.5}
@@ -1132,7 +1033,7 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
             ) : (
               <label className="block space-y-1">
                 <div className="flex justify-between text-[11px] font-mono-num"><span>Tốc độ đầu v₀</span><span className="font-bold text-blue-600">{v0Factor.toFixed(1)}x</span></div>
-                <input type="range" min={0.5} max={2.0} step={0.1} value={v0Factor} onChange={(e) => setV0Factor(Number(e.target.value))} className="w-full accent-blue-600" />
+                <LabRange min={0.5} max={2.0} step={0.1} value={v0Factor} onChange={(e) => setV0Factor(Number(e.target.value))} className="w-full accent-blue-600" />
               </label>
             )}
             <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1">
@@ -1177,15 +1078,15 @@ export const ElectricFieldLab: React.FC<ElectricFieldLabProps> = ({
             </div>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Tụ C₁</span><span className="font-bold text-blue-600">{c1Uf} μF</span></div>
-              <input type="range" min={1} max={12} step={1} value={c1Uf} onChange={(e) => setC1Uf(Number(e.target.value))} className="w-full accent-blue-600" />
+              <LabRange min={1} max={12} step={1} value={c1Uf} onChange={(e) => setC1Uf(Number(e.target.value))} className="w-full accent-blue-600" />
             </label>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Tụ C₂</span><span className="font-bold text-blue-600">{c2Uf} μF</span></div>
-              <input type="range" min={1} max={12} step={1} value={c2Uf} disabled={capMode === "single"} onChange={(e) => setC2Uf(Number(e.target.value))} className="w-full accent-blue-600 disabled:opacity-40" />
+              <LabRange min={1} max={12} step={1} value={c2Uf} disabled={capMode === "single"} onChange={(e) => setC2Uf(Number(e.target.value))} className="w-full accent-blue-600 disabled:opacity-40" />
             </label>
             <label className="block space-y-1">
               <div className="flex justify-between text-[11px] font-mono-num"><span>Hiệu điện thế U</span><span className={`font-bold ${capStats.breakdown ? "text-red-600" : "text-orange-600"}`}>{capU} V</span></div>
-              <input type="range" min={10} max={300} step={10} value={capU} onChange={(e) => setCapU(Number(e.target.value))} className="w-full accent-orange-500" />
+              <LabRange min={10} max={300} step={10} value={capU} onChange={(e) => setCapU(Number(e.target.value))} className="w-full accent-orange-500" />
             </label>
           </>
         )}

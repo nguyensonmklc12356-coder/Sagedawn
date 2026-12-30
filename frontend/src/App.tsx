@@ -14,6 +14,8 @@ import { ExamHubView } from "./components/ExamHubView";
 import { FpsMonitor } from "./components/FpsMonitor";
 import { LessonListView } from "./components/LessonListView";
 import { AppSidebar } from "./components/layout/AppSidebar";
+import "./components/explore.css";
+import { DawnHeader } from "./components/layout/DawnHeader";
 import { DesktopHeader } from "./components/layout/DesktopHeader";
 import { MobileHeader } from "./components/layout/MobileHeader";
 import { NotFoundView } from "./components/layout/NotFoundView";
@@ -80,11 +82,6 @@ const MyLibraryView = lazy(() =>
     default: m.MyLibraryView,
   }))
 );
-const PracticeHubView = lazy(() =>
-  import("./components/PracticeHubView").then((m) => ({
-    default: m.PracticeHubView,
-  }))
-);
 const SimulationGalleryView = lazy(() =>
   import("./components/SimulationGalleryView").then((m) => ({
     default: m.SimulationGalleryView,
@@ -129,7 +126,6 @@ function AppShell() {
   const [step, setStep] = useState<Step>("welcome");
   const stepRef = useRef<Step>(step);
   stepRef.current = step;
-  const didInitRouteRef = useRef(false);
   const [grade, setGrade] = useState<GradeFilter>(11);
   const [book, setBook] = useState<BookSeries>("ALL");
   const [selectedSubject, setSelectedSubject] = useState<SubjectId>("physics");
@@ -140,7 +136,7 @@ function AppShell() {
   const [loadingSubjects, setLoadingSubjects] = useState(false);
 
   const [lessons, setLessons] = useState<LessonListItem[]>([]);
-  const [loadingLessons, setLoadingLessons] = useState(false);
+  const [loadingLessons, setLoadingLessons] = useState(true);
 
   const [activeLesson, setActiveLesson] = useState<LessonDetail | null>(null);
   const activeLessonRef = useRef<LessonDetail | null>(activeLesson);
@@ -389,6 +385,16 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionVersion]);
 
+  const syncPracticeLocation = useCallback((id: string, tab?: PracticeTabMode) => {
+    const path = buildLessonPath(id);
+    if (window.location.pathname !== path) return;
+    const query = new URLSearchParams(window.location.search);
+    if (query.has("preset")) return;
+    if (tab) query.set("practice", tab);
+    else query.delete("practice");
+    replacePath(path + (query.size ? "?" + query : ""));
+  }, [replacePath]);
+
   const openLesson = useCallback(
     async (
       lessonId: string,
@@ -397,7 +403,7 @@ function AppShell() {
       practiceTab?: PracticeTabMode,
       initialLabParams?: Record<string, unknown> | null,
       fromExamAttemptId?: string | null,
-      skipPushState = false
+      pathToPush: string | null = buildLessonPath(lessonId) + (mode === "practice" ? "?practice=" + (practiceTab ?? "quiz") : "")
     ) => {
       openLessonAbortRef.current?.abort();
       const controller = new AbortController();
@@ -425,6 +431,7 @@ function AppShell() {
               subjectId: detail.subject_id,
               grade: detail.grade,
               mode,
+              young: detail.id === "phys-11-kntt-bai-12" && initialLabParams?.mode === "young",
               updatedAt: Date.now(),
             })
           );
@@ -444,8 +451,8 @@ function AppShell() {
           setReturnToExamAttemptId(fromExamAttemptId ?? null);
           setActiveLesson(detail);
           setStep("workspace");
-          if (!skipPushState) {
-            pushPath(buildLessonPath(detail.id));
+          if (pathToPush) {
+            pushPath(pathToPush);
           }
         });
       } catch (err) {
@@ -461,15 +468,19 @@ function AppShell() {
     [pushPath, loadDashboard]
   );
 
+  const [labOrigin, setLabOrigin] = useState<Step>("sim_gallery");
   const openSandbox = useCallback(
     (simType?: SimType, preset?: Record<string, unknown> | null) => {
+      setLabOrigin(stepRef.current);
       setSandboxInitSim(simType);
       setSandboxInitPreset(preset ?? null);
       setReturnToExamAttemptId(null);
       setStudyMode("simulation");
       setStep("sandbox");
       const targetSim = simType && simType !== "none" ? simType : "spring_pendulum";
-      pushPath(buildLabPath(targetSim));
+      const galleryPreset = stepRef.current === "sim_gallery" && preset
+        ? "?" + new URLSearchParams({ preset: JSON.stringify(preset) }) : "";
+      pushPath(buildLabPath(targetSim) + galleryPreset);
     },
     [pushPath]
   );
@@ -526,17 +537,20 @@ function AppShell() {
           if (route.subject) setSelectedSubject(route.subject);
           setStep("lessons");
           return;
-        case "workspace":
+        case "workspace": {
+          const practice = new URLSearchParams(search).get("practice");
+          const tab = !route.preset && (practice === "quiz" || practice === "exercises") ? practice : undefined;
           void openLesson(
             route.lessonId,
-            route.preset ? "lab" : "lesson",
+            route.preset ? "lab" : tab ? "practice" : "lesson",
             "all",
-            undefined,
+            tab,
             route.preset,
             null,
-            true
+            null
           );
           return;
+        }
         case "search":
           setNavSearch(route.query);
           setStep("search");
@@ -568,10 +582,7 @@ function AppShell() {
   );
 
   useEffect(() => {
-    if (!didInitRouteRef.current) {
-      didInitRouteRef.current = true;
-      applyLocationRoute(window.location.pathname, window.location.search);
-    }
+    applyLocationRoute(window.location.pathname, window.location.search);
     const onPopState = () => {
       applyLocationRoute(window.location.pathname, window.location.search);
     };
@@ -598,11 +609,13 @@ function AppShell() {
     setWorkspaceLabParams(null);
     setStudyMode(targetMode);
     if (forcePicker) {
+      setSearchQuery("");
       setStep("subjects");
       pushPath("/mon-hoc");
       return;
     }
     if (targetMode === "practice") {
+      setSearchQuery("");
       setStep("practice_hub");
       pushPath("/bai-tap");
       return;
@@ -694,7 +707,6 @@ function AppShell() {
 
   const handleNavSearchChange = (val: string) => {
     setNavSearch(val);
-    if (step === "lessons") setSearchQuery(val);
   };
 
   const userInitials = user
@@ -711,7 +723,14 @@ function AppShell() {
       ? dashboard.overview.total_lessons
       : subjects.reduce((s, item) => s + item.total_lessons, 0) || 97;
 
-  const isOverlayTopbar = step === "welcome";
+  const dawnLayout = step !== "admin";
+  const activePage = step === "welcome" ? "home" : step === "exam" ? "exams" :
+    step === "sim_gallery" || step === "sandbox" ? "labs" :
+    ["community", "library", "exam_builder"].includes(step) ? "resources" :
+    ["subjects", "lessons", "practice_hub", "workspace"].includes(step) ? "lessons" : null;
+  useEffect(() => {
+    if (dawnLayout) window.scrollTo(0, 0);
+  }, [step, dawnLayout, activeLesson?.id]);
 
   const activeMobileTab: MobileNavTabId | null =
     step === "achievements" || showAchievements
@@ -733,98 +752,137 @@ function AppShell() {
               : null;
 
   return (
-    <div className="min-h-screen flex bg-[#CEDDFC] mobile-aurora-shell text-[#0F172A] overflow-x-clip">
-      <AppSidebar
-        step={step}
-        studyMode={studyMode}
-        workspaceInitialMode={workspaceInitialMode}
-        showAchievements={showAchievements}
-        isAdmin={user?.role === "admin"}
-        totalLessonsCount={totalLessonsCount}
-        mobileMenuOpen={mobileMenuOpen}
-        onCloseMobileMenu={() => setMobileMenuOpen(false)}
-        onGoHome={goHome}
-        onNavigateStudyMode={navigateToStudyMode}
-        onOpenExamHub={openExamHub}
-        onOpenCommunityHub={openCommunityHub}
-        onOpenLibraryHub={openLibraryHub}
-        onOpenAchievementsPage={openAchievementsPage}
-        onOpenSettingsPage={openSettingsPage}
-        onOpenAdminPage={openAdminPage}
-      />
+    <div id="dawn-top" className={dawnLayout ? "dawn-shell" : "min-h-screen flex bg-[#CEDDFC] mobile-aurora-shell text-[#0F172A] overflow-x-clip"}>
+      {!dawnLayout && (
+        <AppSidebar
+          step={step}
+          studyMode={studyMode}
+          workspaceInitialMode={workspaceInitialMode}
+          showAchievements={showAchievements}
+          isAdmin={user?.role === "admin"}
+          totalLessonsCount={totalLessonsCount}
+          mobileMenuOpen={mobileMenuOpen}
+          onCloseMobileMenu={() => setMobileMenuOpen(false)}
+          onGoHome={goHome}
+          onNavigateStudyMode={navigateToStudyMode}
+          onOpenExamHub={openExamHub}
+          onOpenCommunityHub={openCommunityHub}
+          onOpenLibraryHub={openLibraryHub}
+          onOpenAchievementsPage={openAchievementsPage}
+          onOpenSettingsPage={openSettingsPage}
+          onOpenAdminPage={openAdminPage}
+        />
+
+      )}
 
       {/* Right Main Area */}
       <div className="flex-1 min-w-0 flex flex-col relative">
-        <MobileHeader
-          step={step}
-          activeLessonTitle={activeLesson?.title}
-          streakCount={dashboard?.streak.current_streak ?? 0}
-          mobileSearchOpen={mobileSearchOpen}
-          navSearch={navSearch}
-          user={user}
-          userInitials={userInitials}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onGoHome={goHome}
-          onOpenStreakPopover={() => setShowStreakPopover(true)}
-          onToggleMobileSearch={() => setMobileSearchOpen((v) => !v)}
-          onCloseMobileSearch={() => setMobileSearchOpen(false)}
-          onOpenAdminPage={openAdminPage}
-          onOpenProfilePage={openProfilePage}
-          onOpenAuthModal={() => setShowAuthModal(true)}
-          onNavSearchChange={handleNavSearchChange}
-          onSubmitFullSearch={handleSubmitFullSearch}
-          onOpenLesson={(id, mode) => void openLesson(id, mode)}
-          onOpenSandbox={() => {
-            setSandboxInitSim(undefined);
-            setSandboxInitPreset(null);
-            setReturnToExamAttemptId(null);
-            setStep("sandbox");
-            pushPath(buildLabPath("spring_pendulum"));
-          }}
-          onOpenGeometry3D={() => void handleQuickGeometry3D()}
-          onOpenPractice={handleQuickPractice}
-          onOpenSettingsPage={openSettingsPage}
-        />
+        {dawnLayout ? (
+          <DawnHeader
+            onHome={goHome}
+            activePage={activePage}
+            user={user}
+            initials={userInitials}
+            loading={authLoading}
+            unread={!notificationsRead}
+            streak={dashboard?.streak.current_streak ?? 0}
+            onRead={() => setNotificationsRead(true)}
+            onStudy={() => navigateToStudyMode("theory", true)}
+            onExams={openExamHub}
+            onCommunity={openCommunityHub}
+            onLibrary={openLibraryHub}
+            onProfile={openProfilePage}
+            onAuth={() => setShowAuthModal(true)}
+            onStreak={() => setShowStreakPopover(true)}
+            onAchievements={openAchievementsPage}
+            onAdmin={openAdminPage}
+            search={{
+              value: navSearch,
+              onChange: handleNavSearchChange,
+              isOverlayTopbar: false,
+              onSubmitFullSearch: handleSubmitFullSearch,
+              onOpenLesson: (id, mode) => void openLesson(id, mode),
+              onOpenSandbox: () => navigateToStudyMode("simulation"),
+              onOpenGeometry3D: handleQuickGeometry3D,
+              onOpenPractice: handleQuickPractice,
+              onOpenSettings: openSettingsPage,
+            }}
+          />
+        ) : (
+          <>
+            <MobileHeader
+              step={step}
+              activeLessonTitle={activeLesson?.title}
+              streakCount={dashboard?.streak.current_streak ?? 0}
+              mobileSearchOpen={mobileSearchOpen}
+              navSearch={navSearch}
+              user={user}
+              userInitials={userInitials}
+              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              onGoHome={goHome}
+              onOpenStreakPopover={() => setShowStreakPopover(true)}
+              onToggleMobileSearch={() => setMobileSearchOpen((v) => !v)}
+              onCloseMobileSearch={() => setMobileSearchOpen(false)}
+              onOpenAdminPage={openAdminPage}
+              onOpenProfilePage={openProfilePage}
+              onOpenAuthModal={() => setShowAuthModal(true)}
+              onNavSearchChange={handleNavSearchChange}
+              onSubmitFullSearch={handleSubmitFullSearch}
+              onOpenLesson={(id, mode) => void openLesson(id, mode)}
+              onOpenSandbox={() => {
+                setSandboxInitSim(undefined);
+                setSandboxInitPreset(null);
+                setReturnToExamAttemptId(null);
+                setStep("sandbox");
+                pushPath(buildLabPath("spring_pendulum"));
+              }}
+              onOpenGeometry3D={() => void handleQuickGeometry3D()}
+              onOpenPractice={handleQuickPractice}
+              onOpenSettingsPage={openSettingsPage}
+            />
 
-        <DesktopHeader
-          step={step}
-          isOverlayTopbar={isOverlayTopbar}
-          navSearch={navSearch}
-          onNavSearchChange={handleNavSearchChange}
-          onSubmitFullSearch={handleSubmitFullSearch}
-          onOpenLesson={(id, mode) => void openLesson(id, mode)}
-          onOpenSandbox={() => {
-            setSandboxInitSim(undefined);
-            setSandboxInitPreset(null);
-            setReturnToExamAttemptId(null);
-            setStep("sandbox");
-            pushPath(buildLabPath("spring_pendulum"));
-          }}
-          onOpenGeometry3D={() => void handleQuickGeometry3D()}
-          onOpenPractice={handleQuickPractice}
-          onOpenSettingsPage={openSettingsPage}
-          onOpenStreakPopover={() => setShowStreakPopover(true)}
-          streakCount={dashboard?.streak.current_streak ?? 0}
-          grade={grade}
-          showNotifications={showNotifications}
-          notificationsRead={notificationsRead}
-          onToggleNotifications={() => {
-            setShowNotifications((v) => !v);
-            setNotificationsRead(true);
-          }}
-          onCloseNotifications={() => setShowNotifications(false)}
-          onOpenExamHub={openExamHub}
-          totalLessonsCount={totalLessonsCount}
-          user={user}
-          authLoading={authLoading}
-          userInitials={userInitials}
-          onOpenAdminPage={openAdminPage}
-          onOpenProfilePage={openProfilePage}
-          onOpenAuthModal={() => setShowAuthModal(true)}
-        />
+            <DesktopHeader
+              step={step}
+              isOverlayTopbar={false}
+              navSearch={navSearch}
+              onNavSearchChange={handleNavSearchChange}
+              onSubmitFullSearch={handleSubmitFullSearch}
+              onOpenLesson={(id, mode) => void openLesson(id, mode)}
+              onOpenSandbox={() => {
+                setSandboxInitSim(undefined);
+                setSandboxInitPreset(null);
+                setReturnToExamAttemptId(null);
+                setStep("sandbox");
+                pushPath(buildLabPath("spring_pendulum"));
+              }}
+              onOpenGeometry3D={() => void handleQuickGeometry3D()}
+              onOpenPractice={handleQuickPractice}
+              onOpenSettingsPage={openSettingsPage}
+              onOpenStreakPopover={() => setShowStreakPopover(true)}
+              streakCount={dashboard?.streak.current_streak ?? 0}
+              grade={grade}
+              showNotifications={showNotifications}
+              notificationsRead={notificationsRead}
+              onToggleNotifications={() => {
+                setShowNotifications((v) => !v);
+                setNotificationsRead(true);
+              }}
+              onCloseNotifications={() => setShowNotifications(false)}
+              onOpenExamHub={openExamHub}
+              totalLessonsCount={totalLessonsCount}
+              user={user}
+              authLoading={authLoading}
+              userInitials={userInitials}
+              onOpenAdminPage={openAdminPage}
+              onOpenProfilePage={openProfilePage}
+              onOpenAuthModal={() => setShowAuthModal(true)}
+            />
+
+          </>
+        )}
 
         {isSessionUnavailable && !sessionBannerDismissed && (
-          <div className={`max-w-6xl mx-auto w-full px-4 sm:px-7 ${isOverlayTopbar ? "pt-16" : "mt-4"}`}>
+          <div className="max-w-6xl mx-auto w-full px-4 sm:px-7 mt-4">
             <div
               role="status"
               aria-live="polite"
@@ -865,7 +923,7 @@ function AppShell() {
         )}
 
         {errorMsg && (
-          <div className={`max-w-6xl mx-auto w-full px-4 sm:px-7 ${isOverlayTopbar && !(isSessionUnavailable && !sessionBannerDismissed) ? "pt-16" : "mt-4"}`}>
+          <div className="max-w-6xl mx-auto w-full px-4 sm:px-7 mt-4">
             <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
               <span>{errorMsg}</span>
               <button
@@ -887,7 +945,7 @@ function AppShell() {
           </div>
         )}
 
-        <main className="flex-1 min-w-0 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <main className={dawnLayout ? "dawn-content dawn-view-" + step : "flex-1 min-w-0 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-0"}>
           <ErrorBoundary
             name="route"
             resetKey={`${step}-${activeLesson?.id ?? ""}-${examSlugLink ?? ""}-${sandboxInitSim ?? ""}-${notFoundPath}`}
@@ -897,18 +955,28 @@ function AppShell() {
                 grade={grade}
                 subjects={subjects}
                 dashboard={dashboard}
-                userName={user?.full_name}
+                onGradeChange={setGrade}
+                onProfile={openProfilePage}
+                onSettings={openSettingsPage}
+                onStreak={() => setShowStreakPopover(true)}
                 onStartExplore={() => navigateToStudyMode("theory", true)}
+                onOpenYoungLab={() => {
+                  const id = "phys-11-kntt-bai-12";
+                  const preset = { mode: "young" };
+                  const query = new URLSearchParams({ preset: JSON.stringify(preset) });
+                  void openLesson(id, "lab", "all", undefined, preset, null, buildLessonPath(id) + "?" + query);
+                }}
                 onOpenExam={openExamHub}
                 onOpenSubject={(subId) => {
+                  setSearchQuery("");
                   setSelectedSubject(subId);
                   setStudyMode("theory");
                   setStep("lessons");
                   pushPath(buildSubjectLessonsPath(subId));
                 }}
                 onOpenLesson={(lessonId, mode) => void openLesson(lessonId, mode)}
-                onOpenPractice={() => navigateToStudyMode("practice", true)}
-                onOpenSandbox={() => navigateToStudyMode("simulation", true)}
+                onOpenPractice={handleQuickPractice}
+                onOpenSandbox={() => navigateToStudyMode("simulation")}
                 onOpenCommunity={openCommunityHub}
                 onOpenAchievements={() => setShowAchievements(true)}
                 onQuickGeometry3D={handleQuickGeometry3D}
@@ -924,8 +992,8 @@ function AppShell() {
                 onBack={goHome}
                 onGoToStudy={() => navigateToStudyMode("theory", true)}
                 onOpenLabFromExam={handleOpenLabFromExam}
-                onExamRouteSync={(slug) => {
-                  const nextPath = computeExamRouteSyncPath(
+                onExamRouteSync={(slug, mode) => {
+                  const nextPath = mode ? buildExamPath(slug, mode) : computeExamRouteSyncPath(
                     slug,
                     window.location.pathname,
                     window.location.search
@@ -949,6 +1017,7 @@ function AppShell() {
                 onBookChange={setBook}
                 onEnterStudy={(overrideSubject) => {
                   const targetSub = overrideSubject || selectedSubject;
+                  setSearchQuery("");
                   if (overrideSubject) setSelectedSubject(overrideSubject);
                   setStep("lessons");
                   pushPath(buildSubjectLessonsPath(targetSub));
@@ -958,14 +1027,22 @@ function AppShell() {
               />
             )}
 
-            {step === "lessons" && (
+            {(step === "lessons" || step === "practice_hub") && (
               <LessonListView
                 subjectId={selectedSubject}
+                lastLesson={activeLesson}
                 studyMode={studyMode}
-                onStudyModeChange={setStudyMode}
+                onStudyModeChange={(mode) => {
+                  setStudyMode(mode);
+                  if (step === "practice_hub" && mode !== "practice") {
+                    setStep("lessons");
+                    pushPath(buildSubjectLessonsPath(selectedSubject));
+                  }
+                }}
                 onSubjectChange={(sub) => {
+                  setSearchQuery("");
                   setSelectedSubject(sub);
-                  replacePath(buildSubjectLessonsPath(sub));
+                  if (step !== "practice_hub") replacePath(buildSubjectLessonsPath(sub));
                 }}
                 lessons={lessons}
                 loading={loadingLessons}
@@ -1018,24 +1095,6 @@ function AppShell() {
                     openCommunityHub();
                   }}
                   onOpenAuth={() => setShowAuthModal(true)}
-                />
-              )}
-
-              {step === "practice_hub" && (
-                <PracticeHubView
-                  subjectId={selectedSubject}
-                  onSubjectChange={setSelectedSubject}
-                  lessons={lessons}
-                  loading={loadingLessons}
-                  grade={grade}
-                  book={book}
-                  searchQuery={searchQuery}
-                  onGradeChange={setGrade}
-                  onSearchChange={setSearchQuery}
-                  onSelectLesson={(id, mode, difficulty, practiceTab) =>
-                    void openLesson(id, mode, difficulty, practiceTab)
-                  }
-                  onBack={goHome}
                 />
               )}
 
@@ -1134,6 +1193,7 @@ function AppShell() {
                   key={`${activeLesson.id}-${workspaceInitialMode}-${studyDifficulty}-${practiceTabMode}`}
                   lesson={activeLesson}
                   initialViewMode={workspaceInitialMode}
+                  onPracticeLocation={syncPracticeLocation}
                   initialDifficulty={studyDifficulty}
                   initialPracticeTab={practiceTabMode}
                   initialLabParams={workspaceLabParams}
@@ -1141,10 +1201,21 @@ function AppShell() {
                   onBack={() => {
                     if (returnToExamAttemptId) {
                       handleReturnToExamResult();
+                    } else if (previousStep === "practice_hub" || (previousStep === "welcome" && workspaceInitialMode === "practice")) {
+                      if (grade !== "all" && [10, 11, 12].includes(activeLesson.grade)) setGrade(activeLesson.grade as GradeFilter);
+                      setStudyMode("practice");
+                      setStep("practice_hub");
+                      pushPath("/bai-tap");
+                    } else if (previousStep === "sim_gallery") {
+                      navigateToStudyMode("simulation");
                     } else if (previousStep === "search") {
                       setStep("search");
                       pushPath(buildSearchPath(navSearch));
                     } else {
+                      if (grade !== "all" && [10, 11, 12].includes(activeLesson.grade)) {
+                        setGrade(activeLesson.grade as GradeFilter);
+                      }
+                      if (previousStep !== "lessons") setSearchQuery("");
                       setStep("lessons");
                       pushPath(buildSubjectLessonsPath(selectedSubject));
                     }
@@ -1162,22 +1233,23 @@ function AppShell() {
                   initialSimType={sandboxInitSim}
                   initialPreset={sandboxInitPreset}
                   onReturnToExam={returnToExamAttemptId ? handleReturnToExamResult : undefined}
-                  onSimChange={(sim) => {
+                  onSimChange={(sim, preset) => {
                     if (!returnToExamAttemptId && sim !== "none") {
-                      pushPath(buildLabPath(sim));
+                      pushPath(buildLabPath(sim) + (preset ? "?" + new URLSearchParams({ preset: JSON.stringify(preset) }) : ""));
                     }
                   }}
                   onBack={() => {
                     if (returnToExamAttemptId) {
                       handleReturnToExamResult();
-                    } else if (activeLesson) {
-                      setStudyMode("simulation");
-                      setStep("workspace");
-                      pushPath(buildLessonPath(activeLesson.id));
+                    } else if (labOrigin === "community") {
+                      openCommunityHub();
+                    } else if (labOrigin === "library") {
+                      openLibraryHub();
+                    } else if (labOrigin === "subjects" || labOrigin === "lessons") {
+                      setStep(labOrigin);
+                      pushPath(labOrigin === "subjects" ? "/mon-hoc" : buildSubjectLessonsPath(selectedSubject));
                     } else {
-                      setStudyMode("simulation");
-                      setStep("lessons");
-                      pushPath(buildSubjectLessonsPath(selectedSubject));
+                      navigateToStudyMode("simulation");
                     }
                   }}
                 />
@@ -1186,7 +1258,7 @@ function AppShell() {
           </ErrorBoundary>
         </main>
 
-        <MobileBottomNav
+        {!dawnLayout && <MobileBottomNav
           activeTab={activeMobileTab}
           onSelectHome={() => {
             setShowAchievements(false);
@@ -1208,7 +1280,7 @@ function AppShell() {
             setShowAchievements(false);
             openAchievementsPage();
           }}
-        />
+        />}
       </div>
 
       {/* Achievements Modal */}
@@ -1252,6 +1324,7 @@ function AppShell() {
         }}
         onOpenCommunity={openCommunityHub}
         onOpenSubject={(subId) => {
+                  setSearchQuery("");
           setSelectedSubject(subId);
           setStudyMode("theory");
           setStep("lessons");

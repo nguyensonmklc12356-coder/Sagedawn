@@ -1,3 +1,4 @@
+import { LabRange } from "./LabRange";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, RotateCcw, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
@@ -211,7 +212,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
       syncCanvasSize(canvas, w, h);
 
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#F8FAFC";
+      ctx.fillStyle = "#f6f9ff";
       ctx.fillRect(0, 0, w, h);
 
       // Subtle lab grid
@@ -236,18 +237,20 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
 
       // Speaker / Frequency source (4) + Signal Generator (3) on left end
       const spkX = tubeL - 36;
-      ctx.fillStyle = "#1E293B";
+      ctx.fillStyle = "#ffce43";
+      ctx.strokeStyle = "#20305a";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.roundRect(spkX - 24, tubeY - 26, 26, 52, 6);
-      ctx.fill();
-      ctx.fillStyle = "#475569";
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#99adf4";
       ctx.beginPath();
       ctx.moveTo(spkX + 2, tubeY - 18);
       ctx.lineTo(tubeL - 4, tubeY - tubeH * 0.44);
       ctx.lineTo(tubeL - 4, tubeY + tubeH * 0.44);
       ctx.lineTo(spkX + 2, tubeY + 18);
       ctx.closePath();
-      ctx.fill();
+      ctx.fill(); ctx.stroke();
 
       // Animated sound arcs from speaker
       for (let r = 0; r < 3; r++) {
@@ -307,7 +310,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
       ctx.setLineDash([]);
 
       // Glass tube borders & millimeter scale (0 .. 660 mm)
-      ctx.strokeStyle = "#334155";
+      ctx.strokeStyle = "#20305a";
       ctx.lineWidth = 2.5;
       ctx.strokeRect(tubeL, tubeY - tubeH / 2, tubeW, tubeH);
 
@@ -348,13 +351,14 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
 
       // Draggable Piston (2) + rod + pulley cord
       const pisW = 26;
-      const pisGrad = ctx.createLinearGradient(pistonX, 0, pistonX + pisW, 0);
-      pisGrad.addColorStop(0, "#1E293B");
-      pisGrad.addColorStop(0.5, "#64748B");
-      pisGrad.addColorStop(1, "#334155");
-      ctx.fillStyle = pisGrad;
-      ctx.fillRect(pistonX, tubeY - tubeH / 2 + 2, pisW, tubeH - 4);
-
+      ctx.fillStyle = "#879aeb";
+      ctx.strokeStyle = "#20305a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pistonX, tubeY - tubeH / 2 + 2, pisW, tubeH-4, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff";
+      for (let mark = -1; mark <= 1; mark++) ctx.fillRect(pistonX + 8, tubeY + mark*6, 10, 2);
       // Red indicator line on piston face (vạch dấu)
       ctx.strokeStyle = "#EF4444";
       ctx.lineWidth = 3;
@@ -382,7 +386,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
       ctx.fillText(`l = ${Math.round(pistonMm)} mm`, badgeX, tubeY - tubeH / 2 - 18);
 
       // Top Sound Level Resonance Meter
-      const meterW = Math.min(260, w * 0.36);
+      const meterW = Math.min(260, Math.max(148, w * 0.36));
       const meterX = w - meterW - 18;
       const meterY = 14;
       ctx.fillStyle = "#FFFFFF";
@@ -393,26 +397,22 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#334155";
+      ctx.fillStyle = "#20305a";
       ctx.font = "bold 10px 'Inter', sans-serif";
       ctx.textAlign = "left";
       ctx.fillText(
-        nearHarmonic.isResonant ? "🔊 Âm thanh CỘNG HƯỞNG CỰC ĐẠI!" : "Mức cường độ âm nghe được:",
+        nearHarmonic.isResonant ? "Gần đỉnh cộng hưởng" : "Mức âm tương đối",
         meterX + 10,
         meterY + 14
       );
       ctx.fillStyle = "#E2E8F0";
       ctx.fillRect(meterX + 10, meterY + 21, meterW - 58, 9);
-      ctx.fillStyle = nearHarmonic.isResonant ? "#10B981" : "#F59E0B";
+      ctx.fillStyle = nearHarmonic.isResonant ? "#0a937e" : "#F59E0B";
       ctx.fillRect(meterX + 10, meterY + 21, (meterW - 58) * resonanceGain, 9);
       ctx.fillStyle = "#0F172A";
       ctx.font = "bold 10px 'JetBrains Mono', monospace";
       ctx.fillText(`${Math.round(resonanceGain * 100)}%`, meterX + meterW - 42, meterY + 29);
 
-      // Hint on left top
-      ctx.fillStyle = "#475569";
-      ctx.font = "11px 'Inter', sans-serif";
-      ctx.fillText("Kéo trực tiếp pít-tông (vạch đỏ) để tìm l₁ và l₂ nghe to nhất", 16, 28);
       ctx.textAlign = "left";
 
       animId = requestAnimationFrame(render);
@@ -489,15 +489,8 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
 
   return (
     <MobileLabShell
-      desktopViewportHeightClass="lg:h-[300px]"
-      controlsLabel="Thông số & Bảng 15.1"
-      toolbar={
-        <div className="p-3 border-b border-slate-200 bg-slate-50/80 space-y-2 shrink-0">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">
-                Ống cộng hưởng cột khí (0–660 mm)
-              </span>
+      className="lab-tube"
+      toolbar={<><h3>Ống cộng hưởng</h3>
               <button
                 type="button"
                 onClick={toggleAudio}
@@ -508,11 +501,10 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
                 }`}
               >
                 {audioOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                {audioOn ? `Đang phát loa (${freq} Hz)` : "Bật tiếng loa thực nghiệm"}
+                {audioOn ? `Đang phát loa (${freq} Hz)` : "Bật loa"}
               </button>
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
+      </>}
+      actions={<>
               <button
                 type="button"
                 onClick={() => recordTrial(1)}
@@ -535,7 +527,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold"
               >
                 <Sparkles className="w-3 h-3" />
-                Mẫu chuẩn 500Hz
+                Mẫu 500 Hz
               </button>
               {(l1Trials.length > 0 || l2Trials.length > 0) && (
                 <button
@@ -550,21 +542,18 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
                   <RotateCcw className="w-3 h-3" />
                 </button>
               )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono-num text-slate-700">
+      </>}
+      readings={<>
             <span>f = <strong className="text-orange-600">{freq} Hz</strong></span>
-            <span>l pít-tông = <strong className="text-blue-700">{Math.round(pistonMm)} mm</strong></span>
+            <span>Chiều dài = <strong className="text-blue-700">{Math.round(pistonMm)} mm</strong></span>
             <span>λ lí thuyết = <strong className="text-slate-800">{Math.round(lambdaMm)} mm</strong></span>
             <span className={nearHarmonic.isResonant ? "text-emerald-700 font-bold" : "text-slate-500"}>
               {nearHarmonic.isResonant
-                ? `✓ Đạt cộng hưởng (${nearHarmonic.label})`
+                ? `Gần cộng hưởng (${nearHarmonic.label})`
                 : `Cách đỉnh ${nearHarmonic.label}: ${Math.round(nearHarmonic.diffMm)} mm`}
             </span>
-          </div>
-        </div>
-      }
+      </>}
+      strip="Kéo pít-tông tới hai vị trí âm lớn nhất, rồi ghi lần lượt l₁ và l₂."
       viewport={
         <div className="flex-1 min-h-0 p-1.5 bg-slate-100/60 flex">
           <div
@@ -594,8 +583,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
               <span>Vị trí pít-tông l (mm)</span>
               <span className="font-bold text-blue-600">{Math.round(pistonMm)} mm</span>
             </div>
-            <input
-              type="range"
+            <LabRange
               min={40}
               max={660}
               step={1}
@@ -611,8 +599,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
               <span className="font-bold text-orange-600">{freq} Hz</span>
             </div>
             <div className="flex items-center gap-2">
-              <input
-                type="range"
+              <LabRange
                 min={300}
                 max={900}
                 step={10}
@@ -633,11 +620,10 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
 
           <label className="block space-y-1">
             <div className="flex justify-between text-[11px] font-mono-num">
-              <span>Tốc độ âm môi trường (theo t°C)</span>
+              <span>Tốc độ âm</span>
               <span className="font-bold text-emerald-700">{soundSpeed.toFixed(1)} m/s</span>
             </div>
-            <input
-              type="range"
+            <LabRange
               min={330}
               max={355}
               step={0.5}
@@ -652,7 +638,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
         <>
           <div className="border-t border-slate-200 p-3.5 bg-white space-y-2.5 shrink-0">
             <div className="text-xs font-bold text-slate-900">
-              Bảng 15.1. Xử lí kết quả thực hành (Tần số nguồn f = {freq} Hz)
+              Bảng 15.1 · Kết quả đo ở {freq} Hz
             </div>
             <div className="grid md:grid-cols-2 gap-3">
               <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -698,7 +684,7 @@ export const SoundSpeedLab: React.FC<SoundSpeedLabProps> = ({
                   </>
                 ) : (
                   <div className="font-sans text-slate-600">
-                    Hãy kéo pít-tông tới vị trí nghe to nhất lần 1 rồi bấm <strong>Ghi l₁</strong>, sau đó kéo tiếp tới vị trí to nhất lần 2 rồi bấm <strong>Ghi l₂</strong> (hoặc bấm <em>Mẫu chuẩn 500Hz</em>).
+                    Hãy kéo pít-tông tới vị trí nghe to nhất lần 1 rồi bấm <strong>Ghi l₁</strong>, sau đó kéo tiếp tới vị trí to nhất lần 2 rồi bấm <strong>Ghi l₂</strong> (hoặc bấm <em>Mẫu 500 Hz</em>).
                   </div>
                 )}
               </div>

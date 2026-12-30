@@ -67,15 +67,15 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
   const rodTopX = offsetX + 139;
 
   return (
-    <div
-      className={`${visibleOnMobile ? "block" : "hidden xl:block"} xl:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden`}
+    <section
+      className={`${visibleOnMobile ? "block" : "hidden"}  bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden`}
     >
       <div className="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-xs sm:text-sm font-bold flex items-center gap-1.5">
-            <span>🔬</span> Hình 10.4. Bố trí thí nghiệm đo tần số sóng âm
+            Bàn dụng cụ
           </h4>
-          <p className="text-[11px] text-slate-300">Tương tác trực tiếp với âm thoa (4), micro (2), khuếch đại (3)</p>
+          <p className="text-[11px] text-slate-300">Âm thoa, micro và bộ khuếch đại</p>
         </div>
         <span className="font-mono text-xs bg-amber-400 text-slate-950 font-bold px-2 py-0.5 rounded shrink-0">
           {usingMic ? "Micro Trực tiếp" : `f₀ = ${forkFreq} Hz`}
@@ -83,13 +83,13 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
       </div>
 
       {/* Bench SVG */}
-      <div className="relative w-full bg-[#5b9bd5] border-b border-slate-200 select-none">
+      <div className="relative w-full bg-[#f6f9ff] border-b border-slate-200 select-none">
         <svg viewBox="0 0 620 350" className="w-full h-auto block">
           <defs>
             <linearGradient id="sfSkyTableGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#5a9bd6" />
-              <stop offset="72%" stopColor="#4a8bc6" />
-              <stop offset="100%" stopColor="#3b78b0" />
+              <stop offset="0%" stopColor="#f6f9ff" />
+              <stop offset="72%" stopColor="#eaf0ff" />
+              <stop offset="100%" stopColor="#cedaf8" />
             </linearGradient>
             <linearGradient id="sfMetalGrad" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#cbd5e1" />
@@ -99,16 +99,16 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
           </defs>
 
           <rect x="0" y="0" width="620" height="350" fill="url(#sfSkyTableGrad)" />
-          <rect x="0" y="275" width="620" height="75" fill="#376fa3" opacity="0.55" />
+          <rect x="0" y="275" width="620" height="75" fill="#bacafa" opacity="0.55" />
           <line x1="0" y1="275" x2="620" y2="275" stroke="#93c5fd" strokeWidth="1" strokeOpacity="0.5" />
 
           {/* Distance ruler */}
           <g>
-            <line x1="138" y1="92" x2={micTipX} y2="92" stroke="#fef08a" strokeWidth="2" strokeDasharray="4 3" />
-            <line x1="138" y1="84" x2="138" y2="100" stroke="#fef08a" strokeWidth="2" />
-            <line x1={micTipX} y1="84" x2={micTipX} y2="100" stroke="#fef08a" strokeWidth="2" />
-            <rect x={midX - 36} y="72" width="72" height="20" rx="4" fill="#0f172a" fillOpacity="0.82" />
-            <text x={midX} y="86" textAnchor="middle" fill="#fef08a" fontSize="11" fontWeight="bold" fontFamily="monospace">
+            <line x1="138" y1="92" x2={micTipX} y2="92" stroke="#ffd948" strokeWidth="2" strokeDasharray="4 3" />
+            <line x1="138" y1="84" x2="138" y2="100" stroke="#ffd948" strokeWidth="2" />
+            <line x1={micTipX} y1="84" x2={micTipX} y2="100" stroke="#ffd948" strokeWidth="2" />
+            <rect x={midX - 36} y="72" width="72" height="20" rx="4" fill="#20305a" fillOpacity="0.82" />
+            <text x={midX} y="86" textAnchor="middle" fill="#ffd948" fontSize="11" fontWeight="bold" fontFamily="monospace">
               d = {distanceCm} cm
             </text>
           </g>
@@ -123,11 +123,11 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
 
           {/* (4) Tuning Fork & V-Stand */}
           <g>
-            <circle cx="88" cy="52" r="12" fill="#0f172a" fillOpacity="0.75" />
+            <circle cx="88" cy="52" r="12" fill="#20305a" fillOpacity="0.75" />
             <text x="88" y="56" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">(4)</text>
 
             <g>
-              <rect x="115" y="176" width="8" height="36" fill="url(#sfMetalGrad)" stroke="#475569" strokeWidth="1" />
+              <rect x="115" y="176" width="8" height="36" fill="url(#sfMetalGrad)" stroke="#4f6088" strokeWidth="1" />
               <path d="M 101 162 Q 101 182 119 182 Q 137 182 137 162" fill="none" stroke="url(#sfMetalGrad)" strokeWidth="9" strokeLinecap="round" />
               <rect
                 x="96.5"
@@ -153,36 +153,36 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
               />
             </g>
 
-            <polygon points="108,215 128,225 68,295 48,285" fill="#1e293b" stroke="#0f172a" strokeWidth="1.2" />
+            <polygon points="108,215 128,225 68,295 48,285" fill="#243763" stroke="#20305a" strokeWidth="1.2" />
             <rect x="44" y="268" width="18" height="14" rx="3" fill="#2dd4bf" stroke="#0f766e" strokeWidth="1.2" />
             <line x1="53" y1="295" x2="53" y2="306" stroke="#cbd5e1" strokeWidth="3" />
-            <polygon points="124,215 135,228 205,274 195,260" fill="#334155" stroke="#0f172a" strokeWidth="1.2" />
-            <circle cx="120" cy="218" r="16" fill="#1e293b" stroke="#0f172a" strokeWidth="1.5" />
-            <circle cx="122" cy="218" r="7" fill="#eab308" stroke="#713f12" strokeWidth="1.5" />
+            <polygon points="124,215 135,228 205,274 195,260" fill="#334155" stroke="#20305a" strokeWidth="1.2" />
+            <circle cx="120" cy="218" r="16" fill="#243763" stroke="#20305a" strokeWidth="1.5" />
+            <circle cx="122" cy="218" r="7" fill="#ffbf31" stroke="#713f12" strokeWidth="1.5" />
           </g>
 
           {/* (2) Mic Stand Assembly */}
           <g transform={`translate(${offsetX.toFixed(1)}, 0)`}>
-            <circle cx="138" cy="40" r="12" fill="#0f172a" fillOpacity="0.75" />
+            <circle cx="138" cy="40" r="12" fill="#20305a" fillOpacity="0.75" />
             <text x="138" y="44" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">(2)</text>
-            <polygon points="95,274 185,274 195,288 85,288" fill="#1e293b" stroke="#0f172a" strokeWidth="1.2" />
-            <rect x="136" y="48" width="6" height="228" fill="url(#sfMetalGrad)" stroke="#475569" strokeWidth="0.8" />
-            <circle cx="139" cy="92" r="11" fill="#e2e8f0" stroke="#475569" strokeWidth="1.5" />
+            <polygon points="95,274 185,274 195,288 85,288" fill="#243763" stroke="#20305a" strokeWidth="1.2" />
+            <rect x="136" y="48" width="6" height="228" fill="url(#sfMetalGrad)" stroke="#4f6088" strokeWidth="0.8" />
+            <circle cx="139" cy="92" r="11" fill="#e2e8f0" stroke="#4f6088" strokeWidth="1.5" />
             <circle cx="139" cy="92" r="5" fill="#334155" />
-            <rect x="102" y="88" width="28" height="8" rx="3" fill="#0f172a" />
+            <rect x="102" y="88" width="28" height="8" rx="3" fill="#20305a" />
             <rect x="96" y="87" width="8" height="10" rx="2" fill="#334155" stroke="#94a3b8" strokeWidth="0.8" />
           </g>
 
           {/* (3) Signal Amplifier Box (clickable) */}
           <g className="cursor-pointer" onClick={onToggleAmpPower}>
-            <circle cx="232" cy="222" r="12" fill="#0f172a" fillOpacity="0.75" />
+            <circle cx="232" cy="222" r="12" fill="#20305a" fillOpacity="0.75" />
             <text x="232" y="226" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">(3)</text>
-            <polygon points="255,212 315,212 328,296 242,296" fill="#1e293b" stroke="#0f172a" strokeWidth="2" />
+            <polygon points="255,212 315,212 328,296 242,296" fill="#243763" stroke="#20305a" strokeWidth="2" />
             <polygon points="262,220 308,220 318,278 252,278" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1" />
-            <circle cx="275" cy="245" r="5" fill="#475569" />
+            <circle cx="275" cy="245" r="5" fill="#4f6088" />
             <line x1="275" y1="245" x2="275" y2={ampPower ? 233 : 256} stroke="#dc2626" strokeWidth="3.5" strokeLinecap="round" />
-            <circle cx="295" cy="245" r="4.5" fill={ampPower ? "#22c55e" : "#475569"} stroke="#334155" strokeWidth="1" />
-            <text x="285" y="268" textAnchor="middle" fill="#0f172a" fontSize="7.5" fontWeight="bold">KHUẾCH ĐẠI</text>
+            <circle cx="295" cy="245" r="4.5" fill={ampPower ? "#22c55e" : "#4f6088"} stroke="#334155" strokeWidth="1" />
+            <text x="285" y="268" textAnchor="middle" fill="#20305a" fontSize="7.5" fontWeight="bold">KHUẾCH ĐẠI</text>
           </g>
 
           {/* Impact ring on right prong when hammer strikes */}
@@ -191,7 +191,7 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
             cy="108"
             r={hammerPose.ringR}
             fill="none"
-            stroke="#fef08a"
+            stroke="#ffd948"
             strokeWidth="2.8"
             opacity={hammerPose.ringOp}
           />
@@ -206,62 +206,62 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
             {/* Invisible larger hit target */}
             <rect x="-18" y="-18" width="160" height="36" fill="transparent" />
             {/* Wooden Handle */}
-            <rect x="8" y="-4" width="120" height="8" rx="4" fill="#fde68a" stroke="#b45309" strokeWidth="1.2" />
+            <rect x="8" y="-4" width="120" height="8" rx="4" fill="#ffcc44" stroke="#b45309" strokeWidth="1.2" />
             {/* End grip cap */}
             <rect x="118" y="-5" width="12" height="10" rx="3" fill="#d97706" stroke="#92400e" strokeWidth="0.9" />
             {/* Metal ferrule collar */}
-            <rect x="7" y="-5" width="7" height="10" rx="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.9" />
+            <rect x="7" y="-5" width="7" height="10" rx="1.5" fill="#cbd5e1" stroke="#4f6088" strokeWidth="0.9" />
             {/* Black Rubber Ball Head */}
-            <circle cx="0" cy="0" r="13" fill="#1e293b" stroke="#0f172a" strokeWidth="1.6" />
+            <circle cx="0" cy="0" r="13" fill="#243763" stroke="#20305a" strokeWidth="1.6" />
             <circle cx="-4" cy="-4" r="4" fill="#64748b" opacity="0.55" />
           </g>
 
           {/* Static clickable prompt pill below hammer (never rotates with hammer) */}
           <g className="cursor-pointer" onClick={() => onStrikeTuningFork()}>
-            <rect x="176" y="329" width="176" height="17" rx="8.5" fill="#0f172a" fillOpacity="0.65" />
-            <text x="264" y="341" textAnchor="middle" fill="#fef08a" fontSize="10" fontWeight="bold">
+            <rect x="176" y="329" width="176" height="17" rx="8.5" fill="#20305a" fillOpacity="0.65" />
+            <text x="264" y="341" textAnchor="middle" fill="#ffd948" fontSize="10" fontWeight="bold">
               Nhấn vào búa để gõ âm thoa
             </text>
           </g>
 
           {/* (1) Mini Oscilloscope on Bench */}
           <g>
-            <circle cx="585" cy="108" r="12" fill="#0f172a" fillOpacity="0.75" />
+            <circle cx="585" cy="108" r="12" fill="#20305a" fillOpacity="0.75" />
             <text x="585" y="112" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">(1)</text>
-            <rect x="360" y="122" width="235" height="162" rx="10" fill="#f1f5f9" stroke="#64748b" strokeWidth="2" />
-            <rect x="378" y="284" width="22" height="6" rx="2" fill="#1e293b" />
-            <rect x="555" y="284" width="22" height="6" rx="2" fill="#1e293b" />
-            <rect x="372" y="136" width="122" height="118" rx="4" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
+            <rect x="360" y="122" width="235" height="162" rx="10" fill="#ffdf85" stroke="#64748b" strokeWidth="2" />
+            <rect x="378" y="284" width="22" height="6" rx="2" fill="#243763" />
+            <rect x="555" y="284" width="22" height="6" rx="2" fill="#243763" />
+            <rect x="372" y="136" width="122" height="118" rx="4" fill="#20305a" stroke="#38bdf8" strokeWidth="1.5" />
             <line x1="372" y1="195" x2="494" y2="195" stroke="#334155" strokeWidth="1" strokeDasharray="2 2" />
             <path ref={miniWaveRef} d="M 374 195 L 492 195" fill="none" stroke="#facc15" strokeWidth="2" />
 
             <rect x="502" y="136" width="84" height="118" rx="4" fill="#38bdf8" fillOpacity="0.28" stroke="#0284c7" strokeWidth="1" />
-            <circle cx="520" cy="152" r="7" fill="#94a3b8" stroke="#475569" />
+            <circle cx="520" cy="152" r="7" fill="#94a3b8" stroke="#4f6088" />
             <rect x="564" y="144" width="16" height="9" rx="2" fill="#22c55e" />
-            <circle cx="520" cy="186" r="6" fill="#cbd5e1" stroke="#475569" />
-            <circle cx="546" cy="186" r="6" fill="#cbd5e1" stroke="#475569" />
-            <circle cx="570" cy="186" r="6" fill="#cbd5e1" stroke="#475569" />
+            <circle cx="520" cy="186" r="6" fill="#cbd5e1" stroke="#4f6088" />
+            <circle cx="546" cy="186" r="6" fill="#cbd5e1" stroke="#4f6088" />
+            <circle cx="570" cy="186" r="6" fill="#cbd5e1" stroke="#4f6088" />
             <rect x="514" y="202" width="12" height="7" rx="1.5" fill="#ef4444" />
             <rect x="540" y="202" width="12" height="7" rx="1.5" fill="#facc15" />
 
             <circle cx="522" cy="266" r="7" fill="#cbd5e1" stroke="#334155" strokeWidth="2" />
-            <circle cx="522" cy="266" r="2.5" fill="#0f172a" />
+            <circle cx="522" cy="266" r="2.5" fill="#20305a" />
             <circle cx="552" cy="266" r="7" fill="#cbd5e1" stroke="#334155" strokeWidth="2" />
-            <rect x="374" y="264" width="14" height="8" rx="2" fill={oscPower ? "#22c55e" : "#475569"} />
+            <rect x="374" y="264" width="14" height="8" rx="2" fill={oscPower ? "#22c55e" : "#4f6088"} />
           </g>
 
           {/* Cables */}
           <g>
-            <path d={`M ${rodTopX} 92 C ${rodTopX + 45} 92, 315 180, 285 220`} fill="none" stroke="#1e293b" strokeWidth="3" />
+            <path d={`M ${rodTopX} 92 C ${rodTopX + 45} 92, 315 180, 285 220`} fill="none" stroke="#243763" strokeWidth="3" />
             <path
               d="M 295 232 C 350 245, 445 295, 522 266"
               fill="none"
-              stroke="#0f172a"
+              stroke="#20305a"
               strokeWidth="3.5"
               opacity={cableConnected ? 1 : 0.2}
             />
             {cableConnected && (
-              <rect x="516" y="262" width="18" height="9" rx="2" transform="rotate(18 522 266)" fill="#1e293b" />
+              <rect x="516" y="262" width="18" height="9" rx="2" transform="rotate(18 522 266)" fill="#243763" />
             )}
           </g>
         </svg>
@@ -281,7 +281,7 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              Chọn nguồn âm / Âm thoa (4):
+              Nguồn âm
             </label>
             <select
               value={usingMic ? "mic" : String(forkFreq)}
@@ -303,7 +303,7 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
         {/* Connections & Power */}
         <div className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
           <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between gap-2">
-            <span>⚡ Kết nối &amp; Nguồn điện</span>
+            <span> Kết nối &amp; Nguồn điện</span>
             <span
               className={`px-2 py-0.5 rounded-full font-semibold ${
                 cableConnected && ampPower && oscPower
@@ -358,7 +358,7 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
         <div className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2.5">
           <div>
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="font-bold text-slate-700">Khoảng cách Micro (2) – Âm thoa (4):</span>
+              <span className="font-bold text-slate-700">Micro đến âm thoa</span>
               <div className="flex items-center gap-2">
                 <span className="font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
                   {distanceCm} cm {distanceCm === 20 ? "(Chuẩn)" : ""}
@@ -393,9 +393,9 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
             />
           </label>
 
-          <div className="pt-2 border-t border-slate-200 space-y-2">
+          <details className="pt-2 border-t border-slate-200 space-y-2"><summary>Tạp âm và độ lệch chu kì</summary>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-rose-700">🌊 Tạp âm & Độ lệch chu kì sóng:</span>
+              <span className="text-[11px] font-bold text-rose-700">Mức nhiễu</span>
               <span
                 className={`font-mono text-[10px] px-2 py-0.5 rounded font-bold ${
                   waveAsymmetry === 0 && noiseLevel === 0
@@ -497,12 +497,12 @@ export const BenchApparatusPanel: React.FC<BenchApparatusPanelProps> = ({
                 onClick={onRegenerateDistortion}
                 className="font-bold text-blue-600 hover:underline"
               >
-                🎲 Đổi dạng lệch
+                 Đổi dạng lệch
               </button>
             </div>
-          </div>
+          </details>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

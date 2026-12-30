@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 /**
  * Tracks container pixel dimensions via ResizeObserver without causing layout loops.
  */
-export function useContainerSize(ref: React.RefObject<HTMLElement | null>) {
+export function useContainerSize(ref: React.RefObject<HTMLElement | null>, mountKey?: boolean) {
   const [size, setSize] = useState({ width: 560, height: 340 });
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useContainerSize(ref: React.RefObject<HTMLElement | null>) {
     }
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [ref]);
+  }, [ref, mountKey]);
 
   return size;
 }
@@ -77,4 +77,3 @@ export function safeRoundRect(
   ctx.quadraticCurveTo(x, y, x + tl, y);
   ctx.closePath();
 }
-

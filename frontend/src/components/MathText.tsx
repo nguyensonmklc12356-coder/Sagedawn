@@ -572,6 +572,9 @@ function renderLinesToHtml(lines: string[], ctx: RenderTokenContext, inCallout: 
           return a === "center" ? "text-center" : a === "right" ? "text-right" : "text-left";
         };
 
+        // Small screens can stack descriptive tables while keeping mathematical matrices aligned.
+        const stackRows = headers.length >= 3 && headers.every(h => /^[\p{L}\p{M}\d ()/.,-]{1,32}$/u.test(h))
+          && rows.every(row => row.length === headers.length);
         const thHtml = headers
           .map(
             (h, colIdx) =>
@@ -589,7 +592,7 @@ function renderLinesToHtml(lines: string[], ctx: RenderTokenContext, inCallout: 
               `<tr class="border-b border-indigo-50/90 last:border-b-0 odd:bg-white even:bg-[#F8FAFF]/80 hover:bg-indigo-50/60 transition-colors">${r
                 .map(
                   (cell, colIdx) =>
-                    `<td class="px-3.5 py-2.5 ${alignCls(
+                    `<td ${stackRows ? 'data-heading="' + escapeHtml(headers[colIdx]) + '"' : ""} class="px-3.5 py-2.5 ${alignCls(
                       colIdx
                     )} text-[12.5px] sm:text-[13.5px] text-slate-700 align-top leading-relaxed">${formatInlineMarkdown(
                       cell
@@ -600,7 +603,7 @@ function renderLinesToHtml(lines: string[], ctx: RenderTokenContext, inCallout: 
           .join("");
 
         htmlParts.push(
-          `<div class="my-4 first:mt-0 last:mb-0 max-w-full overflow-x-auto rounded-2xl border border-indigo-200/80 bg-white shadow-[0_6px_20px_-10px_rgba(49,62,130,0.14)]"><table class="w-full border-collapse bg-white"><thead class="bg-gradient-to-r from-[#EEF3FF] via-[#F2F5FF] to-[#ECF4FF]"><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
+          `<div class="my-4 first:mt-0 last:mb-0 max-w-full overflow-x-auto rounded-2xl border border-indigo-200/80 bg-white shadow-[0_6px_20px_-10px_rgba(49,62,130,0.14)]"><table class="w-full border-collapse bg-white${stackRows ? " study-stack" : ""}"><thead class="bg-gradient-to-r from-[#EEF3FF] via-[#F2F5FF] to-[#ECF4FF]"><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
         );
         continue;
       }

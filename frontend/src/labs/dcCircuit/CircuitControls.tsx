@@ -1,3 +1,4 @@
+import { LabRange } from "../LabRange";
 import React from "react";
 import type { CircuitMode, LinearFit, LoadType, PracticePoint } from "./constants";
 
@@ -93,8 +94,7 @@ export const CircuitControls: React.FC<CircuitControlsProps> = ({
             <span>Biến trở R (0–100Ω)</span>
             <span className="font-bold text-blue-600">{rheostatR} Ω</span>
           </div>
-          <input
-            type="range"
+          <LabRange
             min={1}
             max={100}
             step={1}
@@ -108,8 +108,7 @@ export const CircuitControls: React.FC<CircuitControlsProps> = ({
             <span>ℰ thực ({cellKind === "old" ? "cũ" : "mới"})</span>
             <span className="font-bold text-orange-600">{pEmf.toFixed(2)} V</span>
           </div>
-          <input
-            type="range"
+          <LabRange
             min={1.0}
             max={3.0}
             step={0.05}
@@ -123,8 +122,7 @@ export const CircuitControls: React.FC<CircuitControlsProps> = ({
             <span>r thực ({cellKind === "old" ? "cũ" : "mới"})</span>
             <span className="font-bold text-orange-600">{pRInt.toFixed(2)} Ω</span>
           </div>
-          <input
-            type="range"
+          <LabRange
             min={0.2}
             max={4.0}
             step={0.1}
@@ -139,20 +137,20 @@ export const CircuitControls: React.FC<CircuitControlsProps> = ({
       <>
         <label className="block space-y-1">
           <div className="flex justify-between text-[11px] font-mono-num"><span>Suất điện động E</span><span className="font-bold text-orange-600">{emf} V</span></div>
-          <input type="range" min={3} max={24} step={1} value={emf} onChange={(e) => onEmfChange(Number(e.target.value))} className="w-full accent-orange-500" />
+          <LabRange min={3} max={24} step={1} value={emf} onChange={(e) => onEmfChange(Number(e.target.value))} className="w-full accent-orange-500" />
         </label>
         <label className="block space-y-1">
           <div className="flex justify-between text-[11px] font-mono-num"><span>Điện trở trong r</span><span className="font-bold text-orange-600">{rInt.toFixed(1)} Ω</span></div>
-          <input type="range" min={0.5} max={5} step={0.5} value={rInt} onChange={(e) => onRIntChange(Number(e.target.value))} className="w-full accent-orange-500" />
+          <LabRange min={0.5} max={5} step={0.5} value={rInt} onChange={(e) => onRIntChange(Number(e.target.value))} className="w-full accent-orange-500" />
         </label>
         <label className={`block space-y-1 ${focusTopic === "energy_power" ? "" : "sm:col-span-2"}`}>
-          <div className="flex justify-between text-[11px] font-mono-num"><span>Biến trở mạch ngoài R_N</span><span className="font-bold text-blue-600">{rExt.toFixed(1)} Ω</span></div>
-          <input type="range" min={0.5} max={20} step={0.5} value={rExt} disabled={shortCircuit} onChange={(e) => onRExtChange(Number(e.target.value))} className="w-full accent-blue-600 disabled:opacity-40" />
+          <div className="flex justify-between text-[11px] font-mono-num"><span>Biến trở mạch ngoài R</span><span className="font-bold text-blue-600">{rExt.toFixed(1)} Ω</span></div>
+          <LabRange min={0.5} max={20} step={0.5} value={rExt} disabled={shortCircuit} onChange={(e) => onRExtChange(Number(e.target.value))} className="w-full accent-blue-600 disabled:opacity-40" />
         </label>
         {focusTopic === "energy_power" && (
           <label className="block space-y-1">
             <div className="flex justify-between text-[11px] font-mono-num"><span>Thời gian t (Bài 25)</span><span className="font-bold text-violet-700">{timeSec} s</span></div>
-            <input type="range" min={10} max={600} step={10} value={timeSec} onChange={(e) => onTimeSecChange(Number(e.target.value))} className="w-full accent-violet-600" />
+            <LabRange min={10} max={600} step={10} value={timeSec} onChange={(e) => onTimeSecChange(Number(e.target.value))} className="w-full accent-violet-600" />
           </label>
         )}
       </>
@@ -179,11 +177,11 @@ export const CircuitControls: React.FC<CircuitControlsProps> = ({
         </div>
         <label className="block space-y-1">
           <div className="flex justify-between text-[11px] font-mono-num"><span>Hiệu điện thế U</span><span className="font-bold text-orange-600">{probeU.toFixed(1)} V</span></div>
-          <input type="range" min={0.5} max={12} step={0.5} value={probeU} onChange={(e) => onProbeUChange(Number(e.target.value))} className="w-full accent-orange-500" />
+          <LabRange min={0.5} max={12} step={0.5} value={probeU} onChange={(e) => onProbeUChange(Number(e.target.value))} className="w-full accent-orange-500" />
         </label>
         <label className="block space-y-1">
           <div className="flex justify-between text-[11px] font-mono-num"><span>R₀ ban đầu</span><span className="font-bold text-blue-600">{baseR} Ω</span></div>
-          <input type="range" min={2} max={20} step={2} value={baseR} onChange={(e) => onBaseRChange(Number(e.target.value))} className="w-full accent-blue-600" />
+          <LabRange min={2} max={20} step={2} value={baseR} onChange={(e) => onBaseRChange(Number(e.target.value))} className="w-full accent-blue-600" />
         </label>
       </>
     )}
@@ -192,11 +190,11 @@ export const CircuitControls: React.FC<CircuitControlsProps> = ({
       <>
         <label className="block space-y-1 col-span-1 sm:col-span-2">
           <div className="flex justify-between text-[11px] font-mono-num"><span>Cường độ dòng điện I</span><span className="font-bold text-orange-600">{microI.toFixed(1)} A</span></div>
-          <input type="range" min={0.5} max={10} step={0.5} value={microI} onChange={(e) => onMicroIChange(Number(e.target.value))} className="w-full accent-orange-500" />
+          <LabRange min={0.5} max={10} step={0.5} value={microI} onChange={(e) => onMicroIChange(Number(e.target.value))} className="w-full accent-orange-500" />
         </label>
         <label className="block space-y-1 col-span-1 sm:col-span-2">
           <div className="flex justify-between text-[11px] font-mono-num"><span>Tiết diện dây đồng S</span><span className="font-bold text-blue-600">{wireAreaMm2.toFixed(1)} mm²</span></div>
-          <input type="range" min={0.4} max={4.0} step={0.2} value={wireAreaMm2} onChange={(e) => onWireAreaChange(Number(e.target.value))} className="w-full accent-blue-600" />
+          <LabRange min={0.4} max={4.0} step={0.2} value={wireAreaMm2} onChange={(e) => onWireAreaChange(Number(e.target.value))} className="w-full accent-blue-600" />
         </label>
       </>
     )}
@@ -221,7 +219,7 @@ export const Practice26Table: React.FC<Practice26TableProps> = ({ oldPts, newPts
           <span className={`font-bold ${col.hdr}`}>Bảng 26.1 · {col.label}</span>
           {col.fit ? (
             <span className="font-mono-num font-bold text-slate-800">
-              ℰ_đo = {col.fit.emfFit.toFixed(2)} V · r_đo = {col.fit.rFit.toFixed(2)} Ω
+              ℰ = {col.fit.emfFit.toFixed(2)} V · r = {col.fit.rFit.toFixed(2)} Ω
             </span>
           ) : (
             <span className="text-slate-500">Cần ≥ 2 điểm đo để vẽ đường thẳng</span>

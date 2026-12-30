@@ -1,3 +1,4 @@
+import { DeskArt } from "./DeskArt";
 import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -7,7 +8,6 @@ import {
   ExternalLink,
   FileText,
   FlaskConical,
-  FolderHeart,
   GraduationCap,
   Link2,
   Plus,
@@ -21,6 +21,7 @@ import {
   resolveMediaUrl,
   toggleSaveCommunityResource,
 } from "../api/client";
+import { MathText } from "./MathText";
 import { safeHref } from "../utils/safeUrl";
 import {
   CommunityResourceSummaryOut,
@@ -210,74 +211,28 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
     activeTab === "all" || activeTab === tab;
 
   return (
-    <div className="max-w-[1280px] mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
-      {/* Header Card */}
-      <div className="glass-card-3d rounded-3xl p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative overflow-hidden min-w-0">
-        <div
-          className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full opacity-40"
-          style={{ background: "radial-gradient(circle, rgba(99,102,241,0.28) 0%, transparent 70%)" }}
-        />
-        <div className="space-y-2 relative z-10">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onBack}
-              className="pill-3d-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Trang chủ
-            </button>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50/90 border border-indigo-200 text-[11px] font-bold text-indigo-700 shadow-2xs">
-              <FolderHeart className="w-3.5 h-3.5" />
-              {totalCount} mục cá nhân
-            </span>
-          </div>
-          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
-            Thư viện của tôi
-          </h1>
-          <p className="text-sm text-slate-600 max-w-2xl">
-            Nơi lưu trữ riêng biệt các đề thi thử gần đây, học liệu bạn đã đánh dấu từ Chợ học liệu, ghi chú bài học và kịch bản phòng Lab 2D/3D của riêng bạn.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 relative z-10">
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            disabled={refreshing || loading}
-            className="pill-3d-glass inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing || loading ? "animate-spin" : ""}`} />
-            Làm mới
-          </button>
-          <button
-            type="button"
-            onClick={onOpenCommunity}
-            className="pill-3d-glass inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-indigo-700"
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            Khám phá Chợ học liệu
-          </button>
-          <button
-            type="button"
-            onClick={onOpenBuilder}
-            className="btn-3d-primary inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B4CE6] via-[#4F6AF5] to-[#38BDF8] text-white text-xs font-bold"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Tạo đề / Đăng tài liệu
+    <div className="dawn-wrap dawn-inner space-y-5">
+      <header className="explore-hero library-hero">
+        <DeskArt kind="library"/>
+        <button className="study-back" onClick={onBack}><ArrowLeft size={16}/> Trang chủ</button>
+        <h1>Thư viện <em>của tôi</em></h1>
+        <div className="library-tools">
+          <button className="explore-action" onClick={onOpenBuilder}><Plus size={16}/> Tạo đề</button>
+          <button onClick={onOpenCommunity}><Bookmark size={16}/> Chợ học liệu</button>
+          <button onClick={()=>void handleRefresh()} disabled={refreshing || loading}>
+            <RefreshCw size={15} className={refreshing || loading ? "animate-spin" : ""}/> Làm mới
           </button>
         </div>
-      </div>
-
+      </header>
       {/* Filter Tabs & Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="study-modes" role="group" aria-label="Mục thư viện">
           {(
             [
               { id: "all", label: `Tất cả (${totalCount})` },
               { id: "exams", label: `Đề thi (${dashboard?.recent_exam_attempts?.length ?? 0})` },
               { id: "bookmarks", label: `Đã lưu (${dashboard?.bookmarks?.length ?? 0})` },
-              { id: "personal", label: `Ghi chú & File (${dashboard?.personal_resources?.length ?? 0})` },
+              { id: "personal", label: `Ghi chú và tệp (${dashboard?.personal_resources?.length ?? 0})` },
               { id: "simulations", label: `Lab đã lưu (${dashboard?.saved_simulations?.length ?? 0})` },
             ] as Array<{ id: LibraryTab; label: string }>
           ).map((tab) => (
@@ -285,11 +240,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
-                activeTab === tab.id
-                  ? "btn-3d-primary bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white"
-                  : "pill-3d-glass text-slate-700"
-              }`}
+              aria-pressed={activeTab===tab.id}
             >
               {tab.label}
             </button>
@@ -302,15 +253,15 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm trong thư viện của bạn..."
-            className="search-3d-glass w-full pl-9 pr-3 py-2 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            placeholder="Tìm trong thư viện…"
+            className="bg-white border border-slate-200 w-full pl-9 pr-3 py-2 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Section 1: Recent Exam Attempts */}
       {showSection("exams") && (
-        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+        <section className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <GraduationCap className="w-5 h-5 text-indigo-600" />
@@ -381,7 +332,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Section 2: Bookmarked Community Resources */}
       {showSection("bookmarks") && (
-        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+        <section className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Bookmark className="w-5 h-5 text-blue-600" />
@@ -422,7 +373,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                       </div>
                       <h3 className="font-bold text-sm text-slate-900 line-clamp-2">{item.title}</h3>
                       {item.description && (
-                        <p className="text-xs text-slate-600 line-clamp-2">{item.description}</p>
+                        <p className="text-xs text-slate-600 line-clamp-2"><MathText inline text={item.description} /></p>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -453,7 +404,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Section 3: Personal Lesson Notes, Links & Files */}
       {showSection("personal") && (
-        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+        <section className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-emerald-600" />
             <h2 className="font-display font-bold text-lg text-slate-900">
@@ -520,7 +471,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Section 4: Saved 2D/3D Lab Simulations */}
       {showSection("simulations") && (
-        <section className="surface-3d-glass rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+        <section className="glass-card-3d rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex items-center gap-2">
             <FlaskConical className="w-5 h-5 text-violet-600" />
             <h2 className="font-display font-bold text-lg text-slate-900">

@@ -13,7 +13,7 @@ export const LabGuideView: React.FC = () => (
         <li><strong>Âm thoa và búa cao su (4):</strong> Nguồn phát sóng âm chuẩn khi gõ.</li>
       </ul>
       <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-rose-950 space-y-1">
-        <div className="font-bold text-rose-700">❗ Lưu ý cài đặt dao động kí:</div>
+        <div className="font-bold text-rose-700">Lưu ý khi đặt dao động kí</div>
         <ul className="list-disc pl-5 space-y-1 text-xs">
           <li>Đặt Micro cách âm thoa <strong>20 cm</strong>.</li>
           <li>Đặt <strong>TRIGGER MODE</strong> ở chế độ <strong>AUTO</strong>.</li>
@@ -25,7 +25,7 @@ export const LabGuideView: React.FC = () => (
 
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 text-xs sm:text-sm text-slate-700">
       <h4 className="text-sm sm:text-base font-bold text-indigo-700 border-b border-slate-200 pb-2">
-        💡 Giải đáp câu hỏi Báo cáo Thực hành (Trang 41 – 43)
+        Giải đáp câu hỏi thực hành (trang 41–43)
       </h4>
       <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
         <div className="font-bold text-slate-900">Câu 1 (Hình 10.2 trang 41):</div>

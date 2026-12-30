@@ -1,3 +1,5 @@
+import { LabRange } from "./LabRange";
+import { MobileLabShell, LabMode } from "./MobileLabShell";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { safeRoundRect, syncCanvasSize, useContainerSize } from "./canvasUtils";
@@ -289,33 +291,10 @@ export const ReactionKineticsLab: React.FC<ReactionKineticsLabProps> = ({
   }, [mode]);
 
   return (
-    <div className="flex flex-col bg-white">
-      <div className="p-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 flex-wrap shrink-0">
-        <div>
-          <h3 className="font-display font-bold text-sm text-slate-900">
-            Lab Hóa học 10–11 · Tốc độ phản ứng, Cân bằng, Enthalpy &amp; Halide
-          </h3>
-          <div className="flex gap-1.5 mt-1.5 flex-wrap">
-            {[
-              { id: "kinetics" as ChemMode, label: "Tốc độ phản ứng" },
-              { id: "equilibrium" as ChemMode, label: "Cân bằng Le Chatelier" },
-              { id: "enthalpy" as ChemMode, label: "Biến thiên Enthalpy" },
-              { id: "halide" as ChemMode, label: "Nhận biết Halide" },
-            ].map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setMode(m.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${mode === m.id ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200"
-                  }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <button
-          type="button"
+    <MobileLabShell
+      toolbar={<>
+        <LabMode value={mode} onChange={setMode} options={{kinetics:"Tốc độ phản ứng",equilibrium:"Cân bằng hóa học",enthalpy:"Biến thiên enthalpy",halide:"Nhận biết halide"}}/>
+        <button type="button" title="Khôi phục thông số"
           onClick={() => {
             setTempC(35);
             setConc(1.0);
@@ -326,22 +305,22 @@ export const ReactionKineticsLab: React.FC<ReactionKineticsLabProps> = ({
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
-      </div>
-
-      <div ref={wrapRef} className="relative h-[360px] sm:h-[400px] shrink-0 overflow-hidden">
+      </>}
+      viewport={<div ref={wrapRef} className="relative flex-1 overflow-hidden">
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
       </div>
-
+      }
+      controls={
       <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center shrink-0 min-w-0">
         {mode === "kinetics" && (
           <>
             <label className="space-y-1">
               <div className="flex justify-between text-xs font-mono-num"><span>Nhiệt độ T</span><strong className="text-emerald-700">{tempC}°C</strong></div>
-              <input type="range" min={10} max={80} step={5} value={tempC} onChange={(e) => setTempC(Number(e.target.value))} className="w-full accent-emerald-600" />
+              <LabRange min={10} max={80} step={5} value={tempC} onChange={(e) => setTempC(Number(e.target.value))} className="w-full accent-emerald-600" />
             </label>
             <label className="space-y-1">
               <div className="flex justify-between text-xs font-mono-num"><span>Nồng độ C</span><strong className="text-emerald-700">{conc.toFixed(1)}M</strong></div>
-              <input type="range" min={0.4} max={2.0} step={0.2} value={conc} onChange={(e) => setConc(Number(e.target.value))} className="w-full accent-emerald-600" />
+              <LabRange min={0.4} max={2.0} step={0.2} value={conc} onChange={(e) => setConc(Number(e.target.value))} className="w-full accent-emerald-600" />
             </label>
             <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 cursor-pointer">
               <input type="checkbox" checked={catalyst} onChange={(e) => setCatalyst(e.target.checked)} className="accent-emerald-600" />
@@ -353,11 +332,11 @@ export const ReactionKineticsLab: React.FC<ReactionKineticsLabProps> = ({
           <>
             <label className="space-y-1">
               <div className="flex justify-between text-xs font-mono-num"><span>Nhiệt độ T</span><strong className="text-amber-700">{tempC}°C</strong></div>
-              <input type="range" min={0} max={80} step={5} value={tempC} onChange={(e) => setTempC(Number(e.target.value))} className="w-full accent-amber-600" />
+              <LabRange min={0} max={80} step={5} value={tempC} onChange={(e) => setTempC(Number(e.target.value))} className="w-full accent-amber-600" />
             </label>
             <label className="space-y-1 col-span-1 sm:col-span-2">
               <div className="flex justify-between text-xs font-mono-num"><span>Áp suất P</span><strong className="text-emerald-700">{pressureAtm.toFixed(1)} atm</strong></div>
-              <input type="range" min={0.5} max={3.0} step={0.5} value={pressureAtm} onChange={(e) => setPressureAtm(Number(e.target.value))} className="w-full accent-emerald-600" />
+              <LabRange min={0.5} max={3.0} step={0.5} value={pressureAtm} onChange={(e) => setPressureAtm(Number(e.target.value))} className="w-full accent-emerald-600" />
             </label>
           </>
         )}
@@ -392,12 +371,14 @@ export const ReactionKineticsLab: React.FC<ReactionKineticsLabProps> = ({
           </>
         )}
       </div>
-
+      }
+      extra={
       <SimulationLegend
         title="Chú thích đại lượng, màu sắc & vai trò (Hóa học)"
         formula={chemLegend.formula}
         items={chemLegend.items}
       />
-    </div>
+      }
+    />
   );
 };

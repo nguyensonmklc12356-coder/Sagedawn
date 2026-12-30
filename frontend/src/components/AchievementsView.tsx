@@ -310,50 +310,20 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
   };
 
   return (
-    <div className="max-w-[1320px] mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-6 min-w-0">
-      {/* 1. HERO: STREAK & PERSONAL ACHIEVEMENT OVERVIEW */}
-      <section className="slide-card-3d rounded-3xl bg-gradient-to-br from-[#112365] via-[#2740B0] to-[#4F46E5] text-white p-4 sm:p-7 relative overflow-hidden min-w-0">
-        <div
-          className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-35"
-          style={{ background: "radial-gradient(circle, #FBBF24 0%, transparent 70%)" }}
-        />
-
-        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                {t("Trang chủ", "Home")}
-              </button>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-100 text-[11px] font-bold">
-                <Trophy className="w-3.5 h-3.5 text-amber-300" />
-                {t("Bảng Vàng Thành Tích & Streak Sagedawn", "Sagedawn Achievements & Streak Leaderboard")}
-              </span>
-              <button
-                type="button"
-                onClick={() => void loadAll()}
-                disabled={loadingDash || loadingLb}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white"
-              >
-                <RefreshCw className={`w-3 h-3 ${loadingDash || loadingLb ? "animate-spin" : ""}`} />
-                {t("Làm mới", "Refresh")}
+    <div className="dawn-wrap dawn-inner space-y-6">
+      <section className="milestone">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+          <div className="space-y-4 max-w-2xl">
+            <div className="flex items-center gap-5">
+              <button onClick={onBack} className="study-back"><ArrowLeft size={16}/> {t("Trang chủ","Home")}</button>
+              <button onClick={()=>void loadAll()} disabled={loadingDash || loadingLb} className="study-back">
+                <RefreshCw size={15} className={loadingDash || loadingLb ? "animate-spin" : ""}/> {t("Làm mới","Refresh")}
               </button>
             </div>
-
-            <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
-              {t("Hồ sơ Vinh danh, Chuỗi ngày học & Xếp hạng", "Achievements, Study Streak & Rankings")}
-            </h1>
-            <p className="text-xs sm:text-sm text-sky-100/95">
-              Tích lũy <strong>XP</strong> từ hoàn thành bài học (+20), giữ chuỗi ngày học (+15/ngày), luyện đề thi thử &amp; mở khóa huy hiệu để vươn lên bục Top 1 toàn quốc.
-            </p>
-
+            <h1>{t("Thành tích của bạn", "Your achievements")}</h1>
             {/* 7-day streak dots */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-[11px] font-bold text-amber-200 inline-flex items-center gap-1 mr-1">
+              <span className="text-[13px] font-bold text-amber-900 inline-flex items-center gap-1 mr-1">
                 <Flame className="w-3.5 h-3.5 text-amber-300" />
                 7 ngày gần nhất:
               </span>
@@ -363,7 +333,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                   className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border ${
                     d.isLit
                       ? "bg-amber-400 text-amber-950 border-amber-200 shadow-xs"
-                      : "bg-white/10 text-sky-100/80 border-white/20"
+                      : "bg-white/70 text-slate-600 border-white"
                   }`}
                 >
                   {d.label}
@@ -373,7 +343,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
           </div>
 
           {/* 4 Personal KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-3 shrink-0 xl:w-[370px] min-w-0">
+          <div className="tally grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-3 shrink-0 xl:w-[370px] min-w-0">
             <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 p-3.5 min-w-0 break-words">
               <div className="flex items-center gap-1.5 text-[11px] text-amber-200 font-bold">
                 <Flame className="w-3.5 h-3.5 text-amber-300" />

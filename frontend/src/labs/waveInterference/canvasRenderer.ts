@@ -37,7 +37,7 @@ function renderPropWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams): voi
   const cy = h * 0.48;
   const ampPx = Math.min(54, h * 0.19);
   const omega = 2 * Math.PI * freq;
-  const kWave = (2 * Math.PI) / Math.max(0.2, lambdaProp);
+  const kWave = (2 * Math.PI) / Math.max(0.01, lambdaProp);
 
   // Grid + Axis
   ctx.strokeStyle = "#E2E8F0";
@@ -59,7 +59,7 @@ function renderPropWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams): voi
   ctx.stroke();
 
   if (waveForm === "transverse") {
-    ctx.strokeStyle = "#2563EB";
+    ctx.strokeStyle = "#4854df";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     for (let px = padL; px <= w - padR; px += 2) {
@@ -84,7 +84,7 @@ function renderPropWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams): voi
       px = toPxX(xm) + 14 * disp;
     }
     const isHighlight = i === 10;
-    ctx.fillStyle = isHighlight ? "#EA580C" : waveForm === "longitudinal" ? "#0F172A" : "#3B82F6";
+    ctx.fillStyle = isHighlight ? "#EA580C" : waveForm === "longitudinal" ? "#0F172A" : "#5865e6";
     ctx.beginPath();
     ctx.arc(px, py, isHighlight ? 7 : 4.5, 0, Math.PI * 2);
     ctx.fill();
@@ -99,7 +99,7 @@ function renderPropWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams): voi
       ctx.restore();
       ctx.fillStyle = "#C2410C";
       ctx.font = "bold 10px 'Be Vietnam Pro', sans-serif";
-      ctx.fillText("Miếng xốp (dao động tại chỗ)", px - 40, cy - ampPx - 14);
+      ctx.fillText("Miếng xốp", px - 40, cy - ampPx - 14);
     }
   }
 
@@ -155,11 +155,11 @@ function renderPropWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams): voi
         ctx.restore();
       };
       if (waveForm === "transverse") {
-        drawMiniVec(0, -vSign * 36, "#10B981", "v⃗");
-        drawMiniVec(0, -aSign * 36, "#DC2626", "a⃗");
+        drawMiniVec(0, -vSign * 36, "#10B981", "v");
+        drawMiniVec(0, -aSign * 36, "#DC2626", "a");
       } else {
-        drawMiniVec(vSign * 36, -18, "#10B981", "v⃗");
-        drawMiniVec(aSign * 36, 18, "#DC2626", "a⃗");
+        drawMiniVec(vSign * 36, -18, "#10B981", "v");
+        drawMiniVec(aSign * 36, 18, "#DC2626", "a");
       }
     }
   });
@@ -384,10 +384,10 @@ function renderWaterInterference(ctx: CanvasRenderingContext2D, p: WaveRenderPar
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = "rgba(15, 23, 42, 0.76)";
-  ctx.fillRect(pBuoy.x + 8, pBuoy.y - 9, 58, 15);
+  ctx.fillRect(pBuoy.x + 8, pBuoy.y - 9, 36, 15);
   ctx.fillStyle = "#FEF08A";
   ctx.font = "bold 9.5px 'Be Vietnam Pro', sans-serif";
-  ctx.fillText("Phao vàng", pBuoy.x + 12, pBuoy.y + 2);
+  ctx.fillText("Phao", pBuoy.x + 12, pBuoy.y + 2);
   ctx.restore();
 
   const mx = probeM.xNorm * w;
@@ -432,16 +432,16 @@ function renderWaterInterference(ctx: CanvasRenderingContext2D, p: WaveRenderPar
   ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  const badgeTxt = `M (kéo): Δd = ${((d2Now - d1Now) / Math.max(0.2, waterLambdaCm)).toFixed(2)}λ`;
+  const badgeTxt = `M · Δd = ${((d2Now - d1Now) / Math.max(0.2, waterLambdaCm)).toFixed(2)}λ`;
   ctx.font = "bold 10.5px 'JetBrains Mono', monospace";
   const bw = ctx.measureText(badgeTxt).width + 12;
   const bx = Math.max(8, Math.min(w - bw - 8, mx + 12));
-  const by = Math.max(24, Math.min(h - 24, my - 18));
+  const by = my < 62 ? my + 14 : my - 34;
   ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
-  ctx.fillRect(bx, by, bw, 19);
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, 19, 8); ctx.fill();
   ctx.strokeStyle = "#34D399";
   ctx.lineWidth = 1;
-  ctx.strokeRect(bx, by, bw, 19);
+  ctx.stroke();
   ctx.fillStyle = "#ECFDF5";
   ctx.fillText(badgeTxt, bx + 6, by + 13);
 }
@@ -620,7 +620,7 @@ function renderStandingWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams):
         ctx.lineTo(px, pyAnt + ay);
         ctx.stroke();
         ctx.font = "bold 10px 'JetBrains Mono', monospace";
-        ctx.fillText("a⃗", px + 5, pyAnt + ay);
+        ctx.fillText("a", px + 5, pyAnt + ay);
       }
     }
   }
@@ -629,8 +629,8 @@ function renderStandingWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams):
   ctx.font = "bold 11px 'Be Vietnam Pro', sans-serif";
   ctx.fillText(
     standingInfo.isResonant
-      ? `CỘNG HƯỞNG SÓNG DỪNG! (${standingInfo.antinodes} bụng, ${standingInfo.nodes} nút)`
-      : `Chưa khớp bước sóng dừng (lệch tần số cộng hưởng!) — chỉnh f hoặc bấm nút k bên trên`,
+      ? `Cộng hưởng (${standingInfo.antinodes} bụng, ${standingInfo.nodes} nút)`
+      : `Chỉnh tần số để tạo sóng dừng`,
     14,
     20
   );
@@ -638,7 +638,7 @@ function renderStandingWave(ctx: CanvasRenderingContext2D, p: WaveRenderParams):
 
 export function renderWaveFrame(ctx: CanvasRenderingContext2D, p: WaveRenderParams): void {
   ctx.clearRect(0, 0, p.w, p.h);
-  ctx.fillStyle = "#FFFFFF";
+  ctx.fillStyle = "#f6f9ff";
   ctx.fillRect(0, 0, p.w, p.h);
 
   if (p.mode === "prop") {

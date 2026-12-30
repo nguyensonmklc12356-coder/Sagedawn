@@ -1,28 +1,29 @@
-import React from "react";
-import { CheckCircle2, ClipboardCheck, Lightbulb } from "lucide-react";
-import type {
-  ExamQuestionType,
-  ExamShortAnswerOptions,
-  LessonDetail,
-  QuizBreakdownItem,
-  QuizSubmitResponse,
-} from "../../types";
+import { useRef, useState } from "react";
+import {
+  ArrowLeft, ArrowRight, BookOpenCheck, Check, CheckCircle2, ChevronDown, ClipboardCheck,
+  History, LayoutList, Lightbulb, PencilLine, RotateCcw, Send, Square, X,
+} from "lucide-react";
+import type { ExamShortAnswerOptions, LessonDetail, QuizBreakdownItem, QuizQuestion, QuizSubmitResponse } from "../../types";
 import { MathText } from "../MathText";
 import { OmrShortAnswerInput } from "../OmrShortAnswerInput";
 import { TrueFalseMatrixInput } from "../TrueFalseMatrixInput";
 import {
-  ExerciseDifficultyFilter,
-  PracticeTab,
-  QuizDraftAnswer,
-  filterExercisesByDifficulty,
-  formatQuizScore,
-  gradeQuizQuestionLocal,
-  isQuizQuestionAnswered,
+  ExerciseDifficultyFilter, PracticeTab, QuizDraftAnswer, filterExercisesByDifficulty,
+  formatQuizScore, gradeQuizQuestionLocal, isQuizQuestionAnswered,
 } from "./quizHelpers";
+import "./practice.css";
 
-interface LessonPracticePanelProps {
+interface QuizInputs {
+  onSelectAnswer: (id: string, answer: QuizDraftAnswer) => void;
+  onSelectTfStatement: (id: string, index: number, value: boolean | null) => void;
+  onInstantCheck: (id: string, result: QuizBreakdownItem) => void;
+}
+
+interface LessonPracticePanelProps extends QuizInputs {
   lesson: LessonDetail;
   practiceTab: PracticeTab;
+  currentId: string;
+  onCurrentChange: (id: string) => void;
   onPracticeTabChange: (tab: PracticeTab) => void;
   exerciseFilter: ExerciseDifficultyFilter;
   onExerciseFilterChange: (filter: ExerciseDifficultyFilter) => void;
@@ -32,10 +33,7 @@ interface LessonPracticePanelProps {
   onToggleSolution: (key: string) => void;
   onToggleAllHints: () => void;
   selectedAnswers: Record<string, QuizDraftAnswer>;
-  onSelectAnswer: (questionId: string, answer: QuizDraftAnswer) => void;
-  onSelectTfStatement: (questionId: string, sIdx: number, val: boolean | null) => void;
   instantChecked: Record<string, QuizBreakdownItem>;
-  onInstantCheck: (questionId: string, item: QuizBreakdownItem) => void;
   quizResult: QuizSubmitResponse | null;
   onlyWrongQuiz: boolean;
   onToggleOnlyWrongQuiz: () => void;
@@ -44,461 +42,201 @@ interface LessonPracticePanelProps {
   onSubmitQuiz: () => void;
 }
 
-export const LessonPracticePanel: React.FC<LessonPracticePanelProps> = ({
-  lesson,
-  practiceTab,
-  onPracticeTabChange,
-  exerciseFilter,
-  onExerciseFilterChange,
-  revealedHints,
-  revealedSolutions,
-  onToggleHint,
-  onToggleSolution,
-  onToggleAllHints,
-  selectedAnswers,
-  onSelectAnswer,
-  onSelectTfStatement,
-  instantChecked,
-  onInstantCheck,
-  quizResult,
-  onlyWrongQuiz,
-  onToggleOnlyWrongQuiz,
-  onResetQuiz,
-  quizSubmitting,
-  onSubmitQuiz,
-}) => {
-  const filteredExercises = filterExercisesByDifficulty(lesson.exercises, exerciseFilter);
-
-  return (
-    <div className="max-w-5xl mx-auto space-y-5 py-1">
-      {/* Top Practice Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F5F7FF] border border-indigo-100 p-2.5 min-w-0">
-        <div className="inline-flex flex-wrap w-full sm:w-auto rounded-xl bg-white border border-indigo-100 p-1 gap-1 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => onPracticeTabChange("exercises")}
-            className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              practiceTab === "exercises"
-                ? "bg-gradient-to-r from-[#635BFF] to-[#4F46E5] text-white shadow-sm"
-                : "text-slate-600 hover:text-indigo-700"
-            }`}
-          >
-            <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-            Bài tập tự luận ({lesson.exercises.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => onPracticeTabChange("quiz")}
-            className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              practiceTab === "quiz"
-                ? "bg-gradient-to-r from-[#635BFF] to-[#4F46E5] text-white shadow-sm"
-                : "text-slate-600 hover:text-indigo-700"
-            }`}
-          >
-            <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
-            Trắc nghiệm ({lesson.quiz_questions.length})
-          </button>
-        </div>
-
-        {practiceTab === "exercises" && lesson.exercises.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex items-center p-1 rounded-full bg-white border border-indigo-100 shadow-2xs gap-0.5 flex-wrap">
-              {[
-                { id: "all" as const, label: `Tất cả (${lesson.exercises.length})` },
-                { id: "basic" as const, label: "Dễ" },
-                { id: "apply" as const, label: "Trung bình" },
-                { id: "advanced" as const, label: "Khó" },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => onExerciseFilterChange(f.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
-                    exerciseFilter === f.id
-                      ? "bg-gradient-to-r from-[#635BFF] to-[#7C3AED] text-white shadow-2xs"
-                      : "text-slate-600 hover:text-indigo-700 hover:bg-indigo-50"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={onToggleAllHints}
-              className="px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-bold text-amber-700 hover:bg-amber-100"
-            >
-              {Object.values(revealedHints).some(Boolean) ? "Thu gọn gợi ý" : "Hiện tất cả gợi ý"}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {practiceTab === "exercises" && (
-        <div className="space-y-4">
-          {lesson.exercises.length === 0 ? (
-            <p className="text-sm text-slate-500">Chưa có bài tập cho bài học này.</p>
-          ) : (
-            filteredExercises.map((ex, idx) => {
-              const showHint = !!revealedHints[ex.id];
-              const showSol = !!revealedSolutions[ex.id];
-              const hintText =
-                ex.hint_markdown?.trim() ||
-                "Bước 1: Tóm tắt các đại lượng đề bài cho, đổi về đơn vị chuẩn SI rồi chọn công thức liên hệ trực tiếp trong phần Lý thuyết.";
-              const labelText = ex.source_label || `Bài tập ${idx + 1}`;
-              const isSgk = /^sgk\b|^cơ bản\b|^vận dụng\b/i.test(labelText);
-              const isExtended = /mở rộng|nâng cao|tham khảo/i.test(labelText);
-              const badgeCls = isSgk
-                ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                : isExtended
-                  ? "text-violet-700 bg-violet-50 border-violet-200"
-                  : "text-blue-700 bg-blue-50 border-blue-200";
-              return (
-                <div
-                  key={ex.id}
-                  className="perf-list-item border border-slate-200/90 rounded-2xl p-3.5 sm:p-5 bg-white shadow-sm hover:shadow-md transition-shadow space-y-3 min-w-0"
-                >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className={`text-xs font-bold border px-3 py-1 rounded-full ${badgeCls}`}>
-                      {labelText}
-                    </span>
-                  </div>
-
-                  <MathText text={ex.prompt_markdown} />
-
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onToggleHint(ex.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold"
-                    >
-                      <Lightbulb className="w-3.5 h-3.5" />
-                      {showHint ? "Ẩn gợi ý" : "1. Xem gợi ý hướng giải"}
-                    </button>
-                    {showHint && (
-                      <button
-                        type="button"
-                        onClick={() => onToggleSolution(ex.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {showSol ? "Ẩn lời giải chi tiết" : "2. Vẫn chưa làm được? Xem lời giải chi tiết"}
-                      </button>
-                    )}
-                  </div>
-
-                  {showHint && (
-                    <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-sm">
-                      <div className="text-xs font-bold text-amber-800 mb-1">Gợi ý hướng giải:</div>
-                      <MathText text={hintText} />
-                    </div>
-                  )}
-
-                  {showHint && showSol && (
-                    <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-sm">
-                      <div className="text-xs font-bold text-emerald-800 mb-1">Lời giải chi tiết:</div>
-                      <MathText text={ex.solution_markdown} />
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {practiceTab === "quiz" && (
-        <div className="space-y-4">
-          {lesson.quiz_questions.length === 0 ? (
-            <p className="text-sm text-slate-500">Bài học này chưa có câu hỏi trắc nghiệm.</p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 sm:px-4 py-2.5">
-                <span>
-                  Tiến độ trả lời:{" "}
-                  <strong className="font-mono-num text-slate-900">
-                    {lesson.quiz_questions.filter((q) => isQuizQuestionAnswered(q, selectedAnswers[q.id])).length}/{lesson.quiz_questions.length}
-                  </strong>{" "}
-                  câu
-                </span>
-                {quizResult && (
-                  <button
-                    type="button"
-                    onClick={onToggleOnlyWrongQuiz}
-                    className={`px-2.5 py-1 rounded-lg border font-semibold ${
-                      onlyWrongQuiz
-                        ? "bg-red-50 border-red-300 text-red-700"
-                        : "bg-white border-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {onlyWrongQuiz ? "Đang lọc câu sai" : "Chỉ xem câu làm sai"}
-                  </button>
-                )}
-              </div>
-
-              {quizResult && (
-                <div className="p-3.5 sm:p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3 min-w-0">
-                  <div>
-                    <div className="font-display font-bold text-blue-900">
-                      Kết quả: {formatQuizScore(quizResult.score)}/{formatQuizScore(quizResult.total)} điểm ({quizResult.percentage}%)
-                    </div>
-                    <p className="text-xs text-blue-700 mt-0.5">
-                      Đã lưu lịch sử làm bài vào cơ sở dữ liệu.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onResetQuiz}
-                    className="px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                  >
-                    Làm lại
-                  </button>
-                </div>
-              )}
-
-              {lesson.quiz_questions.length >= 6 && (
-                <div className="flex flex-wrap gap-1.5 pb-1">
-                  {lesson.quiz_questions.map((q, qIdx) => {
-                    const isAnswered = isQuizQuestionAnswered(q, selectedAnswers[q.id]);
-                    const itemRes =
-                      quizResult?.breakdown.find((b) => b.question_id === q.id) ??
-                      instantChecked[q.id];
-                    let pillCls = isAnswered
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50";
-                    if (itemRes) {
-                      pillCls = itemRes.is_correct
-                        ? "bg-emerald-600 text-white border-emerald-600"
-                        : (itemRes.earned_points ?? 0) > 0
-                          ? "bg-amber-500 text-white border-amber-500"
-                          : "bg-red-500 text-white border-red-500";
-                    }
-                    return (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() =>
-                          document.getElementById(`quiz-q-${q.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
-                        }
-                        className={`w-7 h-7 rounded-lg border text-xs font-mono-num font-bold transition-colors ${pillCls}`}
-                        title={`Chuyển tới Câu ${qIdx + 1}`}
-                      >
-                        {qIdx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {lesson.quiz_questions
-                .map((q, idx) => ({ q, idx }))
-                .filter(({ q }) => {
-                  if (!onlyWrongQuiz || !quizResult) return true;
-                  const itemRes = quizResult.breakdown.find((b) => b.question_id === q.id);
-                  return itemRes ? !itemRes.is_correct : true;
-                })
-                .map(({ q, idx }) => {
-                  const qType: ExamQuestionType = q.question_type || "multiple_choice";
-                  const ans = selectedAnswers[q.id];
-                  const itemRes =
-                    quizResult?.breakdown.find((b) => b.question_id === q.id) ??
-                    instantChecked[q.id];
-
-                  const formatBadge =
-                    qType === "true_false"
-                      ? { label: "Đúng / Sai (4 ý)", cls: "bg-violet-50 text-violet-700 border-violet-200" }
-                      : qType === "short_answer"
-                        ? { label: "Trả lời ngắn (OMR)", cls: "bg-amber-50 text-amber-800 border-amber-200" }
-                        : { label: "Trắc nghiệm", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" };
-
-                  return (
-                    <div
-                      id={`quiz-q-${q.id}`}
-                      key={q.id}
-                      data-question-id={q.id}
-                      data-question-type={qType}
-                      className="perf-list-item border border-slate-200 rounded-2xl p-3.5 sm:p-5 space-y-3 bg-white min-w-0"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-700 uppercase">Câu {idx + 1}</span>
-                          <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${formatBadge.cls}`}>
-                            {formatBadge.label}
-                          </span>
-                        </div>
-                        {!quizResult && (
-                          <button
-                            type="button"
-                            onClick={() => onInstantCheck(q.id, gradeQuizQuestionLocal(q, selectedAnswers[q.id]))}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold transition-colors"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Kiểm tra câu này
-                          </button>
-                        )}
-                      </div>
-
-                      <MathText text={q.prompt_markdown} />
-
-                      {qType === "multiple_choice" && Array.isArray(q.options) && (
-                        <div className="grid sm:grid-cols-2 gap-2">
-                          {q.options.map((opt, optIdx) => {
-                            const isSelected = ans && "choice" in ans ? ans.choice === optIdx : false;
-                            const correctIdx =
-                              itemRes?.correct_index ??
-                              (itemRes?.correct_answer && "index" in itemRes.correct_answer
-                                ? itemRes.correct_answer.index
-                                : null);
-                            let cls = "border-slate-200 bg-white hover:bg-slate-50 text-slate-800";
-                            if (itemRes) {
-                              if (optIdx === correctIdx) {
-                                cls = "border-emerald-500 bg-emerald-50 text-emerald-900";
-                              } else if (isSelected && !itemRes.is_correct) {
-                                cls = "border-red-400 bg-red-50 text-red-900";
-                              }
-                            } else if (isSelected) {
-                              cls = "border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-200";
-                            }
-
-                            return (
-                              <button
-                                key={optIdx}
-                                type="button"
-                                disabled={!!quizResult}
-                                onClick={() => onSelectAnswer(q.id, { choice: optIdx })}
-                                className={`w-full min-w-0 break-words text-left px-3.5 py-2.5 rounded-xl border text-sm transition-colors duration-100 flex items-center gap-2.5 ${cls}`}
-                              >
-                                <span className="font-mono-num font-bold text-xs w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center shrink-0">
-                                  {String.fromCharCode(65 + optIdx)}
-                                </span>
-                                <MathText text={opt} className="flex-1 min-w-0 break-words" />
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {qType === "true_false" && Array.isArray(q.options) && (
-                        <TrueFalseMatrixInput
-                          statements={q.options}
-                          values={
-                            ans && "tf" in ans && Array.isArray(ans.tf)
-                              ? ans.tf
-                              : [null, null, null, null]
-                          }
-                          disabled={!!quizResult}
-                          onChange={(sIdx, val) => onSelectTfStatement(q.id, sIdx, val)}
-                          reviewCorrectValues={
-                            itemRes?.correct_answer && "values" in itemRes.correct_answer
-                              ? itemRes.correct_answer.values
-                              : null
-                          }
-                        />
-                      )}
-
-                      {qType === "short_answer" && (
-                        <OmrShortAnswerInput
-                          value={ans && "text" in ans ? ans.text : ""}
-                          disabled={!!quizResult}
-                          unit={(q.options as ExamShortAnswerOptions | null)?.unit}
-                          placeholder={
-                            (q.options as ExamShortAnswerOptions | null)?.placeholder ||
-                            "VD: -1,5 hoặc 12,8"
-                          }
-                          onChange={(next) => onSelectAnswer(q.id, { text: next })}
-                        />
-                      )}
-
-                      {itemRes && (
-                        <div
-                          className={`p-3 rounded-xl border text-xs space-y-1.5 ${
-                            itemRes.is_correct
-                              ? "bg-emerald-50/70 border-emerald-200"
-                              : (itemRes.earned_points ?? 0) > 0
-                                ? "bg-amber-50/70 border-amber-200"
-                                : "bg-slate-50 border-slate-200"
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span
-                              className={`font-bold ${
-                                itemRes.is_correct
-                                  ? "text-emerald-700"
-                                  : (itemRes.earned_points ?? 0) > 0
-                                    ? "text-amber-800"
-                                    : "text-rose-700"
-                              }`}
-                            >
-                              {itemRes.is_correct
-                                ? "Chính xác"
-                                : (itemRes.earned_points ?? 0) > 0
-                                  ? "Đúng một phần"
-                                  : "Chưa đúng"}{" "}
-                              ({formatQuizScore(itemRes.earned_points ?? (itemRes.is_correct ? 1 : 0))}/
-                              {formatQuizScore(itemRes.max_points ?? 1)} điểm)
-                            </span>
-
-                            {qType === "short_answer" &&
-                              itemRes.correct_answer &&
-                              "accepted" in itemRes.correct_answer && (
-                                <span className="font-mono-num font-bold text-emerald-800">
-                                  Đáp án:{" "}
-                                  {itemRes.correct_answer.accepted?.length
-                                    ? itemRes.correct_answer.accepted.join(" hoặc ")
-                                    : itemRes.correct_answer.numeric_value}
-                                </span>
-                              )}
-                          </div>
-
-                          {itemRes.explanation_markdown && (
-                            <div>
-                              <span className="font-bold text-slate-800">Giải thích: </span>
-                              <MathText text={itemRes.explanation_markdown} />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-              {!quizResult && (
-                <button
-                  type="button"
-                  disabled={quizSubmitting}
-                  onClick={onSubmitQuiz}
-                  className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm disabled:opacity-50"
-                >
-                  {quizSubmitting ? "Đang chấm điểm..." : "Nộp bài & Lưu kết quả"}
-                </button>
-              )}
-
-              {lesson.quiz_attempts.length > 0 && (
-                <div className="pt-2 border-t border-slate-200">
-                  <div className="text-xs font-bold text-slate-500 uppercase mb-2">
-                    Lịch sử làm bài gần đây
-                  </div>
-                  <div className="space-y-1.5">
-                    {lesson.quiz_attempts.slice(0, 5).map((att) => (
-                      <div
-                        key={att.id}
-                        className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
-                      >
-                        <span className="font-mono-num font-semibold text-slate-800">
-                          Điểm: {formatQuizScore(att.score)}/{formatQuizScore(att.total)}
-                        </span>
-                        <span className="text-slate-500">
-                          {new Date(att.submitted_at).toLocaleString("vi-VN")}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
+type QuestionProps = QuizInputs & {
+  question: QuizQuestion;
+  index: number;
+  answer?: QuizDraftAnswer;
+  result?: QuizBreakdownItem;
+  locked: boolean;
 };
+
+function QuizCard({ question: q, index, answer, result, locked, onSelectAnswer, onSelectTfStatement, onInstantCheck }: QuestionProps) {
+  const type = q.question_type || "multiple_choice";
+  const choice = answer && "choice" in answer ? answer.choice : null;
+  const correct = result?.correct_answer;
+  const key = result?.correct_index ?? (correct && "index" in correct ? correct.index : null);
+  const partial = (result?.earned_points ?? 0) > 0;
+  const short = q.options as ExamShortAnswerOptions | null;
+  const complete = isQuizQuestionAnswered(q, answer);
+  return <article className="drill-card" id={"task-" + q.id} data-question-id={q.id} data-question-type={type}>
+    <div className="drill-kicker">
+      <h2>Câu {index + 1}</h2>
+      <span>{type === "true_false" ? "Đúng / Sai" : type === "short_answer" ? "Trả lời ngắn" : "Chọn một đáp án"}</span>
+    </div>
+    <MathText className="drill-prompt" text={q.prompt_markdown}/>
+    {type === "multiple_choice" && Array.isArray(q.options) && <div className="drill-choices" role="group" aria-label={"Đáp án câu " + (index + 1)}>
+      {q.options.map((opt, i) => {
+        const state = result ? i === key ? "right" : i === choice ? "wrong" : "" : i === choice ? "chosen" : "";
+        return <button key={i} disabled={locked} data-state={state} aria-pressed={choice === i} onClick={() => onSelectAnswer(q.id, {choice:i})}>
+          <b>{String.fromCharCode(65 + i)}</b>
+          <MathText text={opt} inline/>
+          {state === "right" && <Check size={17} aria-label="Đáp án đúng"/>}
+          {state === "wrong" && <X size={17} aria-label="Đáp án sai"/>}
+        </button>;
+      })}
+    </div>}
+    {type === "true_false" && Array.isArray(q.options) && <TrueFalseMatrixInput
+      statements={q.options} disabled={locked}
+      values={answer && "tf" in answer ? answer.tf : [null,null,null,null]}
+      onChange={(i, value) => onSelectTfStatement(q.id, i, value)}
+      reviewCorrectValues={correct && "values" in correct ? correct.values : null}
+    />}
+    {type === "short_answer" && <OmrShortAnswerInput
+      value={answer && "text" in answer ? answer.text : ""} disabled={locked} unit={short?.unit}
+      placeholder={short?.placeholder || "Ví dụ −1,5 hoặc 12,8"}
+      onChange={text => onSelectAnswer(q.id, {text})}
+    />}
+    {!locked && !result && <button className="drill-check" disabled={!complete}
+      onClick={() => onInstantCheck(q.id, gradeQuizQuestionLocal(q, answer))}>
+      <CheckCircle2 size={17}/> Kiểm tra đáp án
+    </button>}
+    {result && <div role="status" className={"drill-note " + (result.is_correct ? "good" : partial ? "partial" : "wrong")}>
+      <strong>{result.is_correct ? "Chính xác" : partial ? "Đúng một phần" : "Chưa đúng"} · {formatQuizScore(result.earned_points ?? (result.is_correct ? 1 : 0))}/{formatQuizScore(result.max_points ?? 1)} điểm</strong>
+      {type === "short_answer" && correct && "accepted" in correct &&
+        <p>Đáp án đúng là {correct.accepted?.length ? correct.accepted.join(" hoặc ") : correct.numeric_value}</p>}
+      {result.explanation_markdown && <MathText text={result.explanation_markdown}/>}
+    </div>}
+  </article>;
+}
+
+export function LessonPracticePanel(props: LessonPracticePanelProps) {
+  const { lesson, practiceTab, currentId, onCurrentChange, exerciseFilter, selectedAnswers, quizResult,
+    instantChecked, onlyWrongQuiz, quizSubmitting, revealedHints, revealedSolutions } = props;
+  const quiz = practiceTab === "quiz";
+  const [showAll, setShowAll] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const questions = lesson.quiz_questions;
+  const resultFor = (id: string) => quizResult?.breakdown.find(b => b.question_id === id) ?? instantChecked[id];
+  const answered = questions.filter(q => isQuizQuestionAnswered(q, selectedAnswers[q.id])).length;
+  const exercises = filterExercisesByDifficulty(lesson.exercises, exerciseFilter);
+  const visibleQuestions = questions.filter(q => !onlyWrongQuiz || !quizResult || !resultFor(q.id)?.is_correct);
+  const tasks = quiz ? visibleQuestions : exercises;
+  const activeIndex = Math.max(0, tasks.findIndex(item => item.id === currentId));
+  const active = tasks[activeIndex];
+  const number = (id: string) => (quiz ? questions : lesson.exercises).findIndex(item => item.id === id) + 1;
+  const jump = (id: string) => {
+    onCurrentChange(id);
+    requestAnimationFrame(() => {
+      const target = showAll ? document.getElementById("task-" + id) : root.current;
+      if (target && (showAll || target.getBoundingClientRect().top < 0)) target.scrollIntoView?.({block:"start"});
+    });
+  };
+  const submit = () => {
+    if (answered < questions.length && !confirmSubmit) { setConfirmSubmit(true); return; }
+    setConfirmSubmit(false);
+    props.onSubmitQuiz();
+  };
+  const toggleAll = () => {
+    setShowAll(!showAll);
+    if (!showAll) requestAnimationFrame(() => {
+      if (activeIndex) document.getElementById("task-" + active.id)?.scrollIntoView?.({block:"start"});
+    });
+  };
+  return <div className="drill" ref={root}>
+    <div className="drill-bar">
+      <div role="group" className="study-modes" aria-label="Dạng bài tập">
+        {([["exercises", PencilLine, "Tự luận", lesson.exercises.length], ["quiz", ClipboardCheck, "Trắc nghiệm", questions.length]] as const)
+          .map(([tab, Icon, name, count]) => <button key={tab} aria-pressed={tab === practiceTab} onClick={() => {
+            setConfirmSubmit(false);
+            props.onPracticeTabChange(tab);
+          }}><Icon size={17}/>{name} <span>{count}</span></button>)}
+      </div>
+      <div className="drill-tools">
+        {!quiz && !!lesson.exercises.length && <select aria-label="Độ khó" value={exerciseFilter}
+          onChange={e => { onCurrentChange(""); props.onExerciseFilterChange(e.target.value as ExerciseDifficultyFilter); }}>
+          <option value="all">Mọi mức độ</option><option value="basic">Dễ</option>
+          <option value="apply">Trung bình</option><option value="advanced">Khó</option>
+        </select>}
+        {tasks.length > 1 && <button onClick={toggleAll}>
+          {showAll ? <Square size={16}/> : <LayoutList size={17}/>}{showAll ? "Từng câu" : "Xem tất cả"}
+        </button>}
+      </div>
+    </div>
+    <div className="drill-grid">
+      <aside className="drill-side">
+        <div className="drill-side-head"><strong>{quiz ? "Phiếu trả lời" : "Danh sách bài"}</strong>
+          <span>{quiz ? answered + "/" + questions.length + " câu" : tasks.length + " bài"}</span>
+        </div>
+        {quiz && !!questions.length && <progress aria-label="Số câu đã trả lời" max={questions.length} value={answered}/>}
+        <div className="drill-map">
+          {tasks.map(item => {
+            const res = quiz ? resultFor(item.id) : null;
+            const done = "question_type" in item ? isQuizQuestionAnswered(item, selectedAnswers[item.id]) : revealedSolutions[item.id];
+            const state = res ? res.is_correct ? "right" : res.earned_points ? "partial" : "wrong" : done ? "chosen" : "";
+            const status = res ? res.is_correct ? "Đúng" : res.earned_points ? "Đúng một phần" : "Sai" :
+              done ? quiz ? "Đã trả lời" : "Đã xem lời giải" : quiz ? "Chưa trả lời" : "";
+            const label = (quiz ? "Câu " : "Bài ") + number(item.id) + (status ? " · " + status : "");
+            return <button key={item.id} data-state={state} aria-current={item.id === active?.id ? "step" : undefined}
+              title={label} aria-label={label} onClick={() => jump(item.id)}>{number(item.id)}</button>;
+          })}
+        </div>
+        {!quiz && showAll && !!exercises.length && <button className="drill-link" onClick={props.onToggleAllHints}>
+          {Object.values(revealedHints).some(Boolean) ? "Thu gọn gợi ý" : "Hiện tất cả gợi ý"}
+        </button>}
+        {quiz && quizResult && <div className="drill-result" role="status">
+          <strong>{formatQuizScore(quizResult.score)}/{formatQuizScore(quizResult.total)} điểm · {quizResult.percentage}%</strong>
+          <button className="drill-link" aria-pressed={onlyWrongQuiz} onClick={props.onToggleOnlyWrongQuiz}>{onlyWrongQuiz ? "Xem tất cả câu" : "Chỉ xem câu sai"}</button>
+          <button className="drill-primary" onClick={() => { onCurrentChange(""); props.onResetQuiz(); }}><RotateCcw size={16}/> Làm lại</button>
+        </div>}
+        {quiz && !quizResult && !!questions.length && <>
+          {confirmSubmit && answered < questions.length && <div className="drill-warning" role="alert">
+            Còn {questions.length - answered} câu chưa trả lời đủ.
+            <button className="drill-link" onClick={() => {
+              setConfirmSubmit(false);
+              const first = questions.find(q => !isQuizQuestionAnswered(q, selectedAnswers[q.id]));
+              if (first) jump(first.id);
+            }}>Làm tiếp</button>
+          </div>}
+          <button className="drill-primary" disabled={quizSubmitting} onClick={submit}><Send size={16}/>
+            {quizSubmitting ? "Đang chấm…" : confirmSubmit && answered < questions.length ? "Vẫn nộp bài" : "Nộp bài"}
+          </button>
+        </>}
+        {quiz && lesson.quiz_attempts.length > 0 && <details className="drill-history">
+          <summary><History size={15}/> Lịch sử làm bài <ChevronDown size={15}/></summary>
+          {lesson.quiz_attempts.slice(0,5).map(att => <p key={att.id}>
+            <span>{new Date(att.submitted_at).toLocaleString("vi-VN")}</span>
+            <b>{formatQuizScore(att.score)}/{formatQuizScore(att.total)}</b>
+          </p>)}
+        </details>}
+      </aside>
+      <div className="drill-main">
+        {!active && <div className="drill-card">
+          {quiz ? onlyWrongQuiz ? "Bạn đã làm đúng tất cả các câu." : "Bài học này chưa có câu trắc nghiệm." :
+            exerciseFilter !== "all" ? "Chưa có bài tự luận ở mức này." : "Bài học này chưa có bài tự luận."}
+          {!quiz && exerciseFilter !== "all" && <button className="drill-link" onClick={() => props.onExerciseFilterChange("all")}>Xem mọi mức độ</button>}
+        </div>}
+        {quiz ? visibleQuestions.filter(q => showAll || q.id === active?.id).map(q =>
+          <QuizCard key={q.id} question={q} index={questions.indexOf(q)} answer={selectedAnswers[q.id]}
+            result={resultFor(q.id)} locked={!!quizResult || quizSubmitting}
+            onSelectAnswer={(id, answer) => { setConfirmSubmit(false); props.onSelectAnswer(id, answer); }}
+            onSelectTfStatement={(id, i, value) => { setConfirmSubmit(false); props.onSelectTfStatement(id, i, value); }} onInstantCheck={props.onInstantCheck}/>
+        ) : exercises.filter(ex => showAll || ex.id === active?.id).map(ex => {
+          const hint = revealedHints[ex.id];
+          const solution = revealedSolutions[ex.id];
+          const [level, ...parts] = (ex.source_label || "").split(" · ");
+          return <article key={ex.id} id={"task-" + ex.id} className="drill-card">
+            <div className="drill-kicker"><h2>Bài {number(ex.id)}</h2>{parts.length > 0 && <span>{level}</span>}</div>
+            {ex.source_label && <h3><MathText text={parts.length ? parts.join(" · ") : level} inline/></h3>}
+            <MathText text={ex.prompt_markdown} className="drill-prompt"/>
+            <div className="drill-help">
+              {ex.hint_markdown?.trim() && <button aria-expanded={!!hint} onClick={() => props.onToggleHint(ex.id)}>
+                <Lightbulb size={17}/>{hint ? "Ẩn gợi ý" : "Gợi ý"}
+              </button>}
+              {ex.solution_markdown?.trim() && <button aria-expanded={!!solution} onClick={() => props.onToggleSolution(ex.id)}>
+                <BookOpenCheck size={17}/>{solution ? "Ẩn lời giải" : "Xem lời giải"}
+              </button>}
+            </div>
+            {hint && ex.hint_markdown?.trim() && <div className="drill-note partial"><strong>Gợi ý</strong><MathText text={ex.hint_markdown}/></div>}
+            {solution && ex.solution_markdown?.trim() && <div className="drill-note"><strong>Lời giải</strong><MathText text={ex.solution_markdown}/></div>}
+          </article>;
+        })}
+        {!showAll && tasks.length > 1 && <div className="drill-nav">
+          <button disabled={!activeIndex} onClick={() => jump(tasks[activeIndex-1].id)}><ArrowLeft size={17}/>{quiz ? "Câu trước" : "Bài trước"}</button>
+          <span>{activeIndex+1} / {tasks.length}</span>
+          <button disabled={activeIndex === tasks.length - 1} onClick={() => jump(tasks[activeIndex+1].id)}>{quiz ? "Câu sau" : "Bài sau"}<ArrowRight size={17}/></button>
+        </div>}
+      </div>
+    </div>
+  </div>;
+}

@@ -1,3 +1,4 @@
+import { LabRange } from "./LabRange";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Play, RotateCcw } from "lucide-react";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
@@ -12,8 +13,8 @@ interface ProjectileLabProps {
 }
 
 const PLANETS = {
-  earth: { name: "Trái Đất", g: 9.81, sky: "#F8FAFC", ground: "#DCFCE7" },
-  moon: { name: "Mặt Trăng", g: 1.62, sky: "#F1F5F9", ground: "#E2E8F0" },
+  earth: { name: "Trái Đất", g: 9.81, sky: "#f6f9ff", ground: "#c3efdf" },
+  moon: { name: "Mặt Trăng", g: 1.62, sky: "#F1F5F9", ground: "#dce6fa" },
   mars: { name: "Sao Hỏa", g: 3.72, sky: "#FFF7ED", ground: "#FFEDD5" },
 } as const;
 
@@ -53,6 +54,7 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
   initialConfig,
   externalParams,
   syncSeq,
+  onParamsChange,
 }) => {
   const [v0, setV0] = useState(Number(initialConfig.v0 ?? 28));
   const [angle, setAngle] = useState(Number(initialConfig.angle ?? 45));
@@ -64,6 +66,10 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const size = useContainerSize(wrapRef);
+
+  useEffect(() => {
+    onParamsChange?.({ v0, angle, h0, planet, airDrag });
+  }, [v0, angle, h0, planet, airDrag, onParamsChange]);
 
   useEffect(() => {
     if (initialConfig.v0 !== undefined) setV0(Number(initialConfig.v0));
@@ -132,7 +138,7 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
       const toPxX = (x: number) => padL + (x / maxX) * usableW;
       const toPxY = (y: number) => h - groundH - (y / maxY) * usableH;
 
-      ctx.strokeStyle = "#E2E8F0";
+      ctx.strokeStyle = "#dce6fa";
       ctx.lineWidth = 1;
       for (let i = 1; i <= 5; i++) {
         const gx = (maxX * i) / 5;
@@ -151,7 +157,7 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
       }
 
       ctx.save();
-      ctx.strokeStyle = "#2563EB";
+      ctx.strokeStyle = "#4754df";
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
@@ -164,7 +170,7 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
 
       const activePts = airDrag ? real.points : ideal.points;
       if (airDrag) {
-        ctx.strokeStyle = "#F97316";
+        ctx.strokeStyle = "#ec8032";
         ctx.lineWidth = 2.6;
         ctx.beginPath();
         real.points.forEach((pt, idx) => {
@@ -220,13 +226,22 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
         drawVel(0, -instVy * vScale, "#DC2626", "vᵧ");
       }
 
-      ctx.fillStyle = airDrag ? "#F97316" : "#2563EB";
+      // A lacquered ball and its ground shadow follow the simulated trajectory.
+      ctx.fillStyle = "#1f30552b";
       ctx.beginPath();
-      ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+      ctx.ellipse(cx, h-groundH+2, 10, 3, 0, 0, Math.PI*2);
       ctx.fill();
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 2;
+      ctx.fillStyle = "#ffbd32";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10, 0, Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle = "#202d57";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
+      ctx.fillStyle = "#fff3c4";
+      ctx.beginPath();
+      ctx.arc(cx-3, cy-4, 3, 0, Math.PI*2);
+      ctx.fill();
 
       if (curT < totalT) {
         animId = requestAnimationFrame(render);
@@ -239,41 +254,22 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
 
   const projLegend: LegendItem[] = [
     { symbol: "v₀ (m/s), α", name: "Vận tốc ban đầu & Góc ném", role: "Góc α = 45° cho tầm xa lớn nhất khi h₀ = 0 và không có lực cản không khí.", colorClass: "bg-orange-500 text-white border-orange-500" },
-    { symbol: "vₓ, vᵧ", name: "Thành phần vận tốc ngang & đứng", role: "vₓ (xanh lá) gần như không đổi nếu k = 0; vᵧ (đỏ) giảm dần do trọng lực g, bằng 0 tại đỉnh H_max.", colorClass: "bg-emerald-600 text-white border-emerald-600" },
+    { symbol: "vₓ, vᵧ", name: "Thành phần vận tốc ngang & đứng", role: "vₓ (xanh lá) gần như không đổi nếu k = 0; vᵧ (đỏ) giảm dần do trọng lực g, bằng 0 tại đỉnh Hₘₐₓ.", colorClass: "bg-emerald-600 text-white border-emerald-600" },
     { symbol: "Đường xanh", name: "Quỹ đạo parabol lý tưởng (k = 0)", role: "Chuyển động chỉ dưới tác dụng trọng lực P = mg, bỏ qua ma sát không khí.", colorClass: "bg-blue-600 text-white border-blue-600" },
-    { symbol: "Đường cam", name: "Quỹ đạo thực tế có lực cản", role: "Lực cản làm giảm cả độ cao cực đại H_max lẫn tầm bay xa L so với trường hợp lý tưởng.", colorClass: "bg-orange-600 text-white border-orange-600" },
+    { symbol: "Đường cam", name: "Quỹ đạo thực tế có lực cản", role: "Lực cản làm giảm cả độ cao cực đại Hₘₐₓ lẫn tầm bay xa L so với trường hợp lý tưởng.", colorClass: "bg-orange-600 text-white border-orange-600" },
   ];
 
   return (
     <MobileLabShell
-      toolbar={
-        <div className="p-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 flex-wrap shrink-0">
-          <div>
-            <h3 className="font-display font-bold text-sm text-slate-900">
-              Lab Vật lý 10 · Chuyển động Ném xiên &amp; Lực cản không khí
-            </h3>
-            <div className="text-[11px] font-mono-num text-slate-600 mt-0.5">
-              {PLANETS[planet].name} (g = {g} m/s²) ·{" "}
-              <span className="text-blue-600 font-semibold">Lý tưởng: L = {ideal.range.toFixed(1)}m</span>
-              {airDrag && (
-                <span className="text-orange-600 font-semibold">
-                  {" "}· Thực tế: L = {real.range.toFixed(1)}m (Hmax = {real.maxH.toFixed(1)}m)
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setLaunchCount((c) => c + 1)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold"
-            >
-              <Play className="w-3.5 h-3.5" />
-              Bắn lại
-            </button>
-            <button
-              type="button"
+      toolbar={<h3>Quỹ đạo ném xiên</h3>}
+      readings={<>
+        <span>{PLANETS[planet].name} · g = <b>{g} m/s²</b></span>
+        <span>Tầm xa <b>{real.range.toFixed(1)} m</b></span>
+        <span>Độ cao cực đại <b>{real.maxH.toFixed(1)} m</b></span>
+      </>}
+      actions={<>
+        <button type="button" className="sp-primary" onClick={() => setLaunchCount(c => c + 1)}><Play size={16}/>Ném lại</button>
+        <button type="button" aria-label="Khôi phục thông số"
               onClick={() => {
                 setV0(28);
                 setAngle(45);
@@ -282,40 +278,33 @@ export const ProjectileLab: React.FC<ProjectileLabProps> = ({
                 setAirDrag(true);
                 setLaunchCount((c) => c + 1);
               }}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      }
+        ><RotateCcw size={17}/></button>
+        <span className="lab-key">Lí tưởng · {ideal.range.toFixed(1)} m</span>
+        {airDrag && <span className="lab-key warm">Có lực cản</span>}
+      </>}
       viewport={
         <div ref={wrapRef} className="relative flex-1 w-full h-full overflow-hidden">
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block touch-none" />
-          <div className="pointer-events-none absolute top-3 right-3 bg-white/95 border border-slate-200 rounded-xl px-3 py-2 text-[11px] space-y-1 shadow-xs">
-            <div className="text-blue-600 font-semibold">┈ Quỹ đạo lý tưởng (k = 0)</div>
-            {airDrag && <div className="text-orange-600 font-semibold">― Có lực cản không khí</div>}
-          </div>
         </div>
       }
       controls={
         <div className="border-t border-slate-200 p-3.5 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center shrink-0 min-w-0">
           <label className="block space-y-1">
-            <div className="flex justify-between text-xs font-mono-num"><span>v₀</span><span className="font-bold text-orange-600">{v0} m/s</span></div>
-            <input type="range" min={10} max={50} step={1} value={v0} onChange={(e) => setV0(Number(e.target.value))} className="w-full accent-orange-500" />
+            <div className="flex justify-between text-xs font-mono-num"><span>Vận tốc đầu v₀</span><span className="font-bold text-orange-600">{v0} m/s</span></div>
+            <LabRange min={10} max={50} step={1} value={v0} onChange={(e) => setV0(Number(e.target.value))} className="w-full accent-orange-500" />
           </label>
 
           <label className="block space-y-1">
             <div className="flex justify-between text-xs font-mono-num"><span>Góc α</span><span className="font-bold text-orange-600">{angle}°</span></div>
-            <input type="range" min={10} max={80} step={1} value={angle} onChange={(e) => setAngle(Number(e.target.value))} className="w-full accent-orange-500" />
+            <LabRange min={10} max={80} step={1} value={angle} onChange={(e) => setAngle(Number(e.target.value))} className="w-full accent-orange-500" />
           </label>
 
           <label className="block space-y-1">
             <div className="flex justify-between text-xs font-mono-num"><span>Độ cao h₀</span><span className="font-bold text-orange-600">{h0} m</span></div>
-            <input type="range" min={0} max={20} step={1} value={h0} onChange={(e) => setH0(Number(e.target.value))} className="w-full accent-orange-500" />
+            <LabRange min={0} max={20} step={1} value={h0} onChange={(e) => setH0(Number(e.target.value))} className="w-full accent-orange-500" />
           </label>
 
-          <select value={planet} onChange={(e) => setPlanet(e.target.value as PlanetKey)} className="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+          <select aria-label="Thiên thể" value={planet} onChange={(e) => setPlanet(e.target.value as PlanetKey)} className="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800">
             <option value="earth">Trái Đất (9.81)</option>
             <option value="moon">Mặt Trăng (1.62)</option>
             <option value="mars">Sao Hỏa (3.72)</option>

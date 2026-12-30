@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { syncCanvasSize, useContainerSize } from "./canvasUtils";
-import { MobileLabShell } from "./MobileLabShell";
+import { MobileLabShell, LabViews, LabMode } from "./MobileLabShell";
 import { Physics3DViewport } from "./Physics3DViewport";
 import { SimulationLegend } from "./SimulationLegend";
 import { renderDcCircuitFrame } from "./dcCircuit/canvasRenderer";
@@ -81,9 +81,10 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
       setRheostatR(Math.min(100, Math.max(0, Number(cfg.rExt))));
     }
     if (cfg.mode === "practice26") {
-      if (cfg.emf !== undefined) setOldEmf(Number(cfg.emf));
-      if (cfg.rInt !== undefined) setOldRInt(Number(cfg.rInt));
-      setCellKind("old");
+      const isNew = cfg.cellKind === "new";
+      if (cfg.emf !== undefined) (isNew ? setNewEmf : setOldEmf)(Number(cfg.emf));
+      if (cfg.rInt !== undefined) (isNew ? setNewRInt : setOldRInt)(Number(cfg.rInt));
+      setCellKind(isNew ? "new" : "old");
     }
     setSwitchClosed(cfg.switchOpen !== undefined ? !cfg.switchOpen : true);
     setShortCircuit(false);
@@ -107,11 +108,12 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
       loadType,
       probeU,
       baseR,
-      emf,
-      rInt,
-      rExt,
+      emf: mode === "practice26" ? (cellKind === "old" ? oldEmf : newEmf) : emf,
+      rInt: mode === "practice26" ? (cellKind === "old" ? oldRInt : newRInt) : rInt,
+      rExt: mode === "practice26" ? rheostatR : rExt,
+      switchOpen: !switchClosed, cellKind, timeSec,
     });
-  }, [mode, microI, wireAreaMm2, loadType, probeU, baseR, emf, rInt, rExt, onParamsChange]);
+  }, [mode, microI, wireAreaMm2, loadType, probeU, baseR, emf, rInt, rExt, oldEmf, newEmf, oldRInt, newRInt, switchClosed, cellKind, timeSec, rheostatR, onParamsChange]);
 
   // Derived Micro values (Copper n = 8.5e28 e/m^3)
   const driftSpeedMmS = useMemo(() => {
@@ -255,33 +257,34 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
 
   return (
     <MobileLabShell
-      desktopViewportHeightClass="lg:h-[420px]"
-      toolbar={
+      className={viewDim === "2d" && mode !== "micro" ? "lab-stacked" : ""}
+      toolbar={<>
+        <LabViews view={viewDim} onChange={setViewDim}/>
+        <LabMode value={mode} options={{ source:"Nguồn điện", practice26:"Đo suất điện động", iv_curve:"Đặc tuyến I–U", micro:"Dòng electron" }} onChange={setMode}/>
+      </>}
+      readings={<>
+        {mode === "source" && <>
+          <span>I = <b>{circuitI.toFixed(2)} A</b></span><span>U = <b>{circuitUN.toFixed(2)} V</b></span>
+          <span>P = <b>{powerOut.toFixed(1)} W</b></span><span>H = <b>{efficiency.toFixed(0)}%</b></span>
+          <span>A ({timeSec} s) = <b>{(powerOut * timeSec).toFixed(0)} J</b></span>
+        </>}
+        {mode === "practice26" && <>
+          <span>{cellKind === "old" ? "Pin cũ" : "Pin mới"} · R₀ = {rProtect} Ω</span>
+          <span>I = <b>{practiceI.toFixed(3)} A</b></span><span>U = <b>{practiceU.toFixed(3)} V</b></span>
+        </>}
+        {mode === "micro" && <><span>Tốc độ trôi <b>{driftSpeedMmS.toFixed(3)} mm/s</b></span><span>Điện lượng trong một phút <b>{(microI*60).toFixed(0)} C</b></span></>}
+        {mode === "iv_curve" && <><span>U = <b>{probeU.toFixed(1)} V</b></span><span>I = <b>{ivCurrent.toFixed(2)} A</b></span>
+          <span>R = <b>{ivCurrent ? (probeU / ivCurrent).toFixed(1) + " Ω" : "—"}</b></span></>}
+      </>}
+      actions={(mode === "practice26" || mode === "source") &&
         <CircuitToolbar
           mode={mode}
-          viewDim={viewDim}
           switchClosed={switchClosed}
           shortCircuit={shortCircuit}
           cellKind={cellKind}
-          rheostatR={rheostatR}
-          rProtect={rProtect}
-          practiceI={practiceI}
-          practiceU={practiceU}
           oldPtsCount={oldPts.length}
           newPtsCount={newPts.length}
           recordedPointsCount={recordedPoints.length}
-          circuitI={circuitI}
-          circuitUN={circuitUN}
-          powerOut={powerOut}
-          timeSec={timeSec}
-          efficiency={efficiency}
-          probeU={probeU}
-          ivCurrent={ivCurrent}
-          wireAreaMm2={wireAreaMm2}
-          driftSpeedMmS={driftSpeedMmS}
-          microI={microI}
-          onSelectMode={setMode}
-          onSelectViewDim={setViewDim}
           onToggleSwitch={() => setSwitchClosed((s) => !s)}
           onRecordPracticePoint={() => {
             const pt = { rTotal: pTotalExt, i: practiceI, u: practiceU };
@@ -316,37 +319,12 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
           onClearSourcePoints={() => setRecordedPoints([])}
         />
       }
-      strip={
-        <div className="px-3.5 py-2 bg-blue-50/80 border-b border-blue-200 text-xs text-blue-950 font-medium shrink-0">
-          {mode === "practice26" &&
-            (switchClosed
-              ? `Đang đóng khoá K với ${cellKind === "old" ? "Pin cũ" : "Pin mới"}: Giảm biến trở R từ 100 Ω xuống nhỏ dần rồi bấm Ghi điểm để dựng đồ thị U(I). Ngắt khoá K sau mỗi lần đọc để tránh sai số do pin nóng!`
-              : `Khoá K ĐANG MỞ (I = 0 A): Vôn kế V chỉ trực tiếp suất điện động hở mạch U ≈ ℰ = ${pEmf.toFixed(2)} V. Đóng khoá K để tiến hành đo các cặp (I, U).`)}
-          {mode === "micro" &&
-            `Bản chất dòng điện trong kim loại: Điện trường E⃗ tạo lực điện F⃗ = eE⃗ và gia tốc a⃗ đẩy electron tự do dịch chuyển có hướng (v_trôi = ${driftSpeedMmS.toFixed(
-              3
-            )} mm/s) ngược chiều dòng điện quy ước I.`}
-          {mode === "iv_curve" &&
-            (loadType === "resistor"
-              ? "Điện trở thuần ở nhiệt độ không đổi: R không đổi nên I tỷ lệ thuận bậc nhất với U (đường thẳng qua gốc O)."
-              : loadType === "bulb"
-                ? "Đèn sợi đốt: Khi U tăng, dây tóc nóng lên mạnh làm điện trở R tăng → đường I(U) cong dần xuống (không tuân theo Ohm tuyến tính)."
-                : "Nhiệt điện trở NTC: Khi nóng lên, mật độ hạt tải điện tăng làm R giảm mạnh → đường I(U) uốn vọt lên nhanh.")}
-          {mode === "source" &&
-            (!switchClosed
-              ? `Khoá K ĐANG MỞ (I = 0 A): Mạch ngoài hở nên vôn kế V đo trực tiếp suất điện động nguồn U_N = ℰ = ${emf.toFixed(
-                  2
-                )} V.`
-              : shortCircuit
-                ? `⚠ ĐOẢN MẠCH (R_N ≈ 0): Dòng điện tăng vọt tới I_max = E/r = ${circuitI.toFixed(
-                    1
-                  )} A, toàn bộ năng lượng đốt nóng bên trong nguồn gây nguy hiểm cháy nổ!`
-                : `Định luật Ôm toàn mạch: Dòng điện I = ${circuitI.toFixed(2)} A tạo độ sụt thế trong Ir = ${(
-                    circuitI * rInt
-                  ).toFixed(2)} V nên hiệu điện thế mạch ngoài U_N = E − Ir = ${circuitUN.toFixed(2)} V.${Math.abs(rExt - rInt) < 0.25 ? " Đạt CÔNG SUẤT MẠCH NGOÀI CỰC ĐẠI (R_N = r)!" : ""
-                  }`)}
-        </div>
-      }
+      strip={mode === "micro" ? "Electron trôi ngược chiều dòng điện quy ước." :
+        mode === "iv_curve" ? "Đổi linh kiện và so sánh độ dốc của đồ thị I theo U." :
+        !switchClosed ? "Mạch hở. Vôn kế chỉ suất điện động của nguồn." :
+        mode === "practice26" ? "Thay đổi biến trở và ghi ít nhất hai điểm đo cho mỗi pin." :
+        shortCircuit ? <strong role="alert" className="text-red-700">Đoản mạch · Dòng điện tăng mạnh khi điện trở ngoài gần bằng 0.</strong> :
+        "Thay đổi điện trở ngoài để xem dòng điện và công suất thay đổi."}
       viewport={
         <div className="relative flex-1 min-h-0 flex flex-col p-1.5 bg-slate-100/50 overflow-hidden">
           <div ref={wrapRef} className="relative flex-1 rounded-xl overflow-hidden bg-white border border-slate-200">
@@ -370,13 +348,6 @@ export const DcCircuitLab: React.FC<DcCircuitLabProps> = ({
                         ? (practiceU * practiceI) / Math.max(0.05, (pEmf * pEmf) / (4 * Math.max(0.2, pRInt)))
                         : powerOut / Math.max(1, (emf * emf) / (4 * Math.max(0.2, rInt))),
                   }}
-                  hudText={
-                    mode === "micro"
-                      ? `Mạng tinh thể đồng 3D (ion Cu⁺ màu cam) & Electron tự do trôi (xanh): v_trôi = ${driftSpeedMmS.toFixed(3)} mm/s`
-                      : mode === "practice26"
-                        ? `Đo Pin 3D (${cellKind === "old" ? "Pin cũ" : "Pin mới"}): ℰ=${pEmf.toFixed(2)}V, r=${pRInt.toFixed(2)}Ω, R_N=${pTotalExt.toFixed(1)}Ω | Khóa K: ${switchClosed ? "ĐÓNG" : "MỞ (I=0)"} | I=${practiceI.toFixed(2)}A, U_N=${practiceU.toFixed(2)}V`
-                        : `Bàn mạch điện 3D: Nguồn ℰ=${emf}V, r=${rInt}Ω, Biến trở R_N=${rExt}Ω | I=${circuitI.toFixed(2)}A, U_N=${circuitUN.toFixed(2)}V`
-                  }
                 />
               </div>
             )}

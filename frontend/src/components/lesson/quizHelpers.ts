@@ -32,7 +32,7 @@ export function isQuizQuestionAnswered(q: QuizQuestion, ans?: QuizDraftAnswer): 
   if (!ans) return false;
   const qType: ExamQuestionType = q.question_type || "multiple_choice";
   if (qType === "true_false") {
-    return "tf" in ans && Array.isArray(ans.tf) && ans.tf.some((v) => v === true || v === false);
+    return "tf" in ans && Array.isArray(ans.tf) && ans.tf.length === 4 && ans.tf.every((v) => typeof v === "boolean");
   }
   if (qType === "short_answer") {
     return "text" in ans && Boolean(ans.text.trim());

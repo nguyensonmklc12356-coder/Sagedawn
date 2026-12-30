@@ -75,7 +75,7 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
   }, [initialQuery, subjectFilter, gradeFilter, onlyLab]);
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
+    <div className="dawn-wrap dawn-inner space-y-5">
       {/* Header + Filter Controls */}
       <div className="bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -86,18 +86,17 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
               className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 mb-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Quay lại Trang chủ
+              Trang chủ
             </button>
-            <h2 className="font-display text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-              <Search className="w-5 h-5 text-indigo-600" />
+            <h1 className="break-words">
               {initialQuery.trim()
                 ? `Kết quả cho "${initialQuery.trim()}"`
-                : "Khám phá toàn bộ bài học & mô phỏng"}
-            </h2>
+                : "Tìm bài học và mô phỏng"}
+            </h1>
             <p className="text-xs text-slate-500 mt-0.5">
               {loading
                 ? "Đang tìm kiếm..."
-                : `Tìm thấy ${total} kết quả phù hợp trên toàn hệ thống Bài học & Phòng Lab`}
+                : `${total} kết quả`}
             </p>
           </div>
 
@@ -107,7 +106,7 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
               type="text"
               value={initialQuery}
               onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Lọc thêm theo từ khóa..."
+              placeholder="Tìm bài học hoặc mô phỏng…"
               className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500"
             />
           </div>

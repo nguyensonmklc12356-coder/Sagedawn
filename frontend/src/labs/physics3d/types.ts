@@ -3,6 +3,7 @@ export type Physics3DSceneType = "spring" | "wave" | "electric" | "circuit";
 export interface Physics3DParams {
   scene: Physics3DSceneType;
   // Oscillator / Spring / Simple Pendulum
+  springClock?: { readonly current: number };
   springMode?: "pendulum" | "horizontal" | "vertical" | "resonance" | "phase";
   k?: number;
   m?: number;

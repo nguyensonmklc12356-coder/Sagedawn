@@ -43,7 +43,7 @@ export const SAMPLE_PRESETS = [
   { value: "512", label: "Âm thoa chuẩn C5: f = 512 Hz (T ≈ 1,953 ms)" },
   { value: "235", label: "Dây đàn Guitar số 2 (lệch): f = 235 Hz (T ≈ 4,255 ms)" },
   { value: "50", label: "Mẫu Bảng 10.1 trang 43: f = 50 Hz (T = 0,020 s)" },
-  { value: "mic", label: "🎙️ Thu âm trực tiếp từ Micro thiết bị của bạn" },
+  { value: "mic", label: "Thu trực tiếp từ micro của thiết bị" },
 ];
 
 export const INITIAL_HAMMER_POSE: HammerPose = {
