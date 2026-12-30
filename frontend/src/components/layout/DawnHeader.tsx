@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import {
-  Bell, BookOpen, ChevronDown, ClipboardList, Flame, FolderHeart, LogOut, Menu, Settings,
-  ShieldCheck, Store, Trophy, UserRound, X
+  Bell, BookOpen, ChevronDown, ClipboardList, Flame, FlaskConical, FolderHeart, GraduationCap,
+  LogOut, Menu, Settings, ShieldCheck, Store, Trophy, UserRound, X
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { resolveMediaUrl } from "../../api/http";
@@ -71,7 +71,7 @@ export function DawnHeader({
     <button onClick={onCommunity}><Store />{t("Chợ học liệu", "Community")}</button>
     <button onClick={onLibrary}><FolderHeart />{t("Thư viện của tôi", "My library")}</button>
   </>;
-  const account = <>
+  const account = (isMobileDrawer: boolean) => <>
     <button onClick={onProfile}><UserRound />{t("Hồ sơ cá nhân", "Profile")}</button>
     <button onClick={onAchievements}><Trophy />{t("Thành tích", "Achievements")}</button>
     <button onClick={onStreak}><Flame />{t("Chuỗi học", "Streak")} · {streak} {t("ngày", "days")}</button>
@@ -82,7 +82,7 @@ export function DawnHeader({
         <hr />
         <button onClick={onLogout} className="text-[#c23346]"><LogOut />{t("Đăng xuất", "Sign out")}</button>
       </>
-    ) : !user ? (
+    ) : !user && !isMobileDrawer ? (
       <button onClick={onAuth}><UserRound />{t("Đăng nhập", "Sign in")}</button>
     ) : null}
   </>;
@@ -127,10 +127,10 @@ export function DawnHeader({
         </div>
         {(panel === "user" || panel === "mobile") && <div className="dawn-pop dawn-end">
           {panel === "mobile" && <>{study}
-            <button aria-current={activePage === "labs" ? "page" : undefined} onClick={search.onOpenSandbox}>{t("Phòng lab", "Labs")}</button>
-            <button aria-current={activePage === "exams" ? "page" : undefined} onClick={onExams}>{t("Luyện thi", "Exams")}</button>{resources}<hr /></>}
+            <button aria-current={activePage === "labs" ? "page" : undefined} onClick={search.onOpenSandbox}><FlaskConical />{t("Phòng lab", "Labs")}</button>
+            <button aria-current={activePage === "exams" ? "page" : undefined} onClick={onExams}><GraduationCap />{t("Luyện thi", "Exams")}</button>{resources}<hr /></>}
           <button className="dawn-alert-link" onClick={() => { onRead(); setPanel("news"); }}><Bell />{t("Thông báo", "Notifications")}</button>
-          {account}
+          {account(panel === "mobile")}
         </div>}
       </div>
     </header>

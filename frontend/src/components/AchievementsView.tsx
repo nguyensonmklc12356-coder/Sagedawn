@@ -248,17 +248,24 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                 "Track your study streak, unlocked badges, and standing across Sagedawn."
               )}
             </p>
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <div className="grid grid-cols-7 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5 pt-1">
               {last7Days.map((d) => (
                 <span
                   key={d.key}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                  className={`px-1 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold border text-center whitespace-nowrap ${
                     d.isLit
                       ? "bg-[#ffbf31] text-[#3a2202] border-[#e29f15]"
                       : "bg-white/75 text-[#64593e] border-white"
                   }`}
                 >
-                  {d.label}
+                  {d.key === 6 ? (
+                    <>
+                      <span className="sm:hidden">{t("Nay", "Now")}</span>
+                      <span className="hidden sm:inline">{d.label}</span>
+                    </>
+                  ) : (
+                    d.label
+                  )}
                 </span>
               ))}
             </div>
@@ -400,13 +407,14 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="dawn-grades" role="group" aria-label={t("Lọc khối lớp", "Grade filter")}>
+              <div className="dawn-grades max-w-full" role="group" aria-label={t("Lọc khối lớp", "Grade filter")}>
                 {(["all", 10, 11, 12] as const).map((g) => (
                   <button
                     key={String(g)}
                     type="button"
                     aria-pressed={lbGrade === g}
                     onClick={() => setLbGrade(g)}
+                    className="whitespace-nowrap !px-2.5 sm:!px-4 !py-1.5 sm:!py-2 !text-xs sm:!text-sm"
                   >
                     {g === "all" ? t("Toàn quốc", "All") : `Lớp ${g}`}
                   </button>
@@ -418,6 +426,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                   type="button"
                   aria-pressed={lbSort === "xp"}
                   onClick={() => setLbSort("xp")}
+                  className="whitespace-nowrap !py-1.5 !px-3"
                 >
                   XP
                 </button>
@@ -425,6 +434,7 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                   type="button"
                   aria-pressed={lbSort === "streak"}
                   onClick={() => setLbSort("streak")}
+                  className="whitespace-nowrap !py-1.5 !px-3"
                 >
                   <Flame size={13} />
                   Streak
@@ -507,12 +517,15 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-[#f5f7fe] text-[#455070] font-bold border-b border-[#222f5c16]">
                     <tr>
-                      <th className="py-3 px-4">{t("Hạng", "Rank")}</th>
-                      <th className="py-3 px-4">{t("Thành viên", "Member")}</th>
-                      <th className="py-3 px-4 hidden sm:table-cell">{t("Trường / Khối", "School")}</th>
-                      <th className="py-3 px-4 text-center">{t("Bài học", "Lessons")}</th>
-                      <th className="py-3 px-4 text-center">Streak</th>
-                      <th className="py-3 px-4 text-right">XP</th>
+                      <th className="py-2.5 px-2 sm:py-3 sm:px-4">
+                        <span className="sm:hidden">#</span>
+                        <span className="hidden sm:inline">{t("Hạng", "Rank")}</span>
+                      </th>
+                      <th className="py-2.5 px-1.5 sm:py-3 sm:px-4">{t("Thành viên", "Member")}</th>
+                      <th className="py-3 px-4 hidden md:table-cell">{t("Trường / Khối", "School")}</th>
+                      <th className="py-3 px-4 text-center hidden sm:table-cell">{t("Bài học", "Lessons")}</th>
+                      <th className="py-2.5 px-1.5 sm:py-3 sm:px-4 text-center">Streak</th>
+                      <th className="py-2.5 px-2 sm:py-3 sm:px-4 text-right">XP</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#222f5c10]">
@@ -525,36 +538,36 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
                             : "hover:bg-[#fafbff] transition-colors"
                         }
                       >
-                        <td className="py-3 px-4 font-mono-num font-bold text-[#52607a]">
+                        <td className="py-2.5 px-2 sm:py-3 sm:px-4 font-mono-num font-bold text-[#52607a] whitespace-nowrap">
                           #{entry.rank}
                         </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <UserAvatar entry={entry} sizeClass="w-8 h-8" textClass="text-[11px]" />
-                            <span className="font-bold text-[#182449] truncate">
+                        <td className="py-2.5 px-1.5 sm:py-3 sm:px-4">
+                          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                            <UserAvatar entry={entry} sizeClass="w-6 h-6 sm:w-8 sm:h-8" textClass="text-[9.5px] sm:text-[11px]" />
+                            <span className="font-bold text-[#182449] truncate max-w-[96px] sm:max-w-none">
                               {entry.full_name}
                               {entry.is_current_user && (
-                                <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-[#414ee8] text-white">
+                                <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-[#414ee8] text-white">
                                   {t("Bạn", "You")}
                                 </span>
                               )}
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-[#52607a] hidden sm:table-cell">
+                        <td className="py-3 px-4 text-[#52607a] hidden md:table-cell">
                           {entry.grade ? `Lớp ${entry.grade}` : "—"}
                           {entry.school ? ` · ${entry.school}` : ""}
                         </td>
-                        <td className="py-3 px-4 text-center font-mono-num text-[#455070]">
+                        <td className="py-3 px-4 text-center font-mono-num text-[#455070] hidden sm:table-cell">
                           {entry.completed_lessons}/{totalLessons}
                         </td>
-                        <td className="py-3 px-4 text-center">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fff4d4] text-[#8a5108] font-mono-num font-bold text-xs">
-                            <Flame size={12} />
+                        <td className="py-2.5 px-1.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-full bg-[#fff4d4] text-[#8a5108] font-mono-num font-bold text-[10.5px] sm:text-xs">
+                            <Flame size={10} />
                             {entry.current_streak}d
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-right font-mono-num font-extrabold text-[#414ee8]">
+                        <td className="py-2.5 px-2 sm:py-3 sm:px-4 text-right font-mono-num font-extrabold text-[#414ee8] whitespace-nowrap text-[11px] sm:text-sm">
                           {entry.xp.toLocaleString("vi-VN")} XP
                         </td>
                       </tr>

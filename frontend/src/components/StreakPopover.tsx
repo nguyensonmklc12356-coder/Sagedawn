@@ -237,13 +237,13 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
             {MILESTONES.map((m) => {
               const reached = currentStreak >= m.days;
               return (
                 <div
                   key={m.days}
-                  className={`rounded-xl px-2 py-1.5 text-center border text-[10.5px] font-bold ${
+                  className={`rounded-xl px-2.5 py-1.5 text-center border text-[11px] font-bold ${
                     reached
                       ? "bg-[#fff4d1] border-[#f0c050] text-[#7c4805]"
                       : "bg-[#fafbff] border-[#222f5c14] text-[#75809c]"
@@ -253,7 +253,7 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
                     {reached && <Check size={11} />}
                     {m.days}d
                   </div>
-                  <div className="truncate font-semibold">
+                  <div className="font-semibold">
                     {lang === "vi" ? m.labelVi : m.labelEn}
                   </div>
                 </div>
@@ -296,10 +296,10 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
             onClose();
             onOpenAchievements();
           }}
-          className="dp-btn-primary w-full"
+          className="dp-btn-primary w-full whitespace-nowrap text-[13px] sm:text-sm"
         >
           <Trophy size={16} />
-          {t("Xem bảng thành tích & xếp hạng", "View achievements & leaderboard")}
+          {t("Xem thành tích & xếp hạng", "View achievements & ranks")}
           <ArrowRight size={15} />
         </button>
       </div>

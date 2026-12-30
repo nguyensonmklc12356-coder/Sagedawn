@@ -477,15 +477,16 @@
 
   .dawn-settings-nav {
     position: static;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
 
   .dawn-settings-nav button {
-    width: auto;
-    padding: 9px 12px;
-    font-size: 13px;
+    width: 100%;
+    padding: 10px 10px;
+    font-size: 12.5px;
+    gap: 7px;
   }
 
   .dawn-podium-row {
