@@ -8,6 +8,7 @@ import {
 
 export type Step =
   | "welcome"
+  | "auth"
   | "subjects"
   | "lessons"
   | "practice_hub"
@@ -44,6 +45,7 @@ export const VALID_SUBJECT_IDS: readonly SubjectId[] = ["math", "physics", "chem
 
 export type ParsedRoute =
   | { kind: "welcome" }
+  | { kind: "auth" }
   | { kind: "exam"; slug: string | null }
   | { kind: "subjects" }
   | { kind: "lessons"; subject?: SubjectId }
@@ -143,6 +145,7 @@ export function parseLocationRoute(pathname: string, search: string): ParsedRout
   if (cleanPath === "/ho-so") return { kind: "profile" };
   if (cleanPath === "/tai-khoan") return { kind: "account" };
   if (cleanPath === "/cai-dat") return { kind: "settings" };
+  if (cleanPath === "/dang-nhap" || cleanPath === "/login") return { kind: "auth" };
   if (cleanPath === "/admin" || cleanPath === "/quan-tri") return { kind: "admin" };
   if (cleanPath === "/") return { kind: "welcome" };
 

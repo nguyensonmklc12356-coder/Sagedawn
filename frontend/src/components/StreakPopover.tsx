@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { ArrowRight, Flame, Shield, Sparkles, Trophy, X } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowRight, Check, Flame, Shield, Sparkles, Trophy, X } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { ModalFrame } from "./ModalFrame";
 
 interface StreakPopoverProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ interface StreakPopoverProps {
 
 export function getStreakTier(days: number): {
   title: string;
+  titleEn: string;
   badgeClass: string;
   glowBg: string;
   nextMilestone: number;
@@ -20,6 +22,7 @@ export function getStreakTier(days: number): {
   if (days >= 14) {
     return {
       title: "Huyền thoại STEM",
+      titleEn: "STEM Legend",
       badgeClass: "bg-cyan-100 text-cyan-800 border-cyan-300",
       glowBg: "from-[#0F172A] via-[#1E3A8A] to-[#06B6D4]",
       nextMilestone: 30,
@@ -28,6 +31,7 @@ export function getStreakTier(days: number): {
   if (days >= 7) {
     return {
       title: "Ngôi sao bền bỉ",
+      titleEn: "Steady Star",
       badgeClass: "bg-violet-100 text-violet-800 border-violet-300",
       glowBg: "from-[#312E81] via-[#4F46E5] to-[#7C3AED]",
       nextMilestone: 14,
@@ -35,7 +39,8 @@ export function getStreakTier(days: number): {
   }
   if (days >= 3) {
     return {
-      title: "Ngọn đuốc rực",
+      title: "Ngọn đuốc rực sáng",
+      titleEn: "Bright Torch",
       badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
       glowBg: "from-[#B45309] via-[#EA580C] to-[#F59E0B]",
       nextMilestone: 7,
@@ -43,19 +48,28 @@ export function getStreakTier(days: number): {
   }
   if (days >= 1) {
     return {
-      title: "Tia lửa nhỏ",
+      title: "Tia lửa bình minh",
+      titleEn: "Dawn Spark",
       badgeClass: "bg-orange-100 text-orange-800 border-orange-200",
       glowBg: "from-[#1E293B] via-[#334155] to-[#EA580C]",
       nextMilestone: 3,
     };
   }
   return {
-    title: "Chưa thắp lửa",
+    title: "Bắt đầu chuỗi học",
+    titleEn: "Start your streak",
     badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
     glowBg: "from-[#1E293B] via-[#334155] to-[#475569]",
     nextMilestone: 3,
   };
 }
+
+const MILESTONES = [
+  { days: 3, labelVi: "Tia lửa", labelEn: "Spark" },
+  { days: 7, labelVi: "Ngôi sao", labelEn: "Star" },
+  { days: 14, labelVi: "Huyền thoại", labelEn: "Legend" },
+  { days: 30, labelVi: "Bậc thầy", labelEn: "Master" },
+];
 
 export const StreakPopover: React.FC<StreakPopoverProps> = ({
   isOpen,
@@ -65,7 +79,7 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
   onClose,
   onOpenAchievements,
 }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [freezeActive, setFreezeActive] = useState<boolean>(() => {
     try {
       return localStorage.getItem("sagedawn_streak_freeze") === "1";
@@ -74,19 +88,11 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
     }
   });
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const tier = getStreakTier(currentStreak);
   const progressPct = Math.min(100, Math.round((currentStreak / tier.nextMilestone) * 100));
+  const remaining = Math.max(0, tier.nextMilestone - currentStreak);
 
   const today = new Date();
   const days7 = Array.from({ length: 7 }, (_, i) => {
@@ -110,147 +116,193 @@ export const StreakPopover: React.FC<StreakPopoverProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
+    <ModalFrame
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="dawn-streak-title"
+      backdropClassName="fixed inset-0 z-50 bg-[#182449]/45 backdrop-blur-xs flex items-center justify-center p-4"
+      panelClassName="dawn-streak-panel"
     >
-      <div
-        className="w-full max-w-md rounded-3xl bg-white border border-indigo-100 shadow-2xl overflow-hidden animate-slide-enter"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Top Flame Banner */}
-        <div className={`bg-gradient-to-br ${tier.glowBg} text-white p-5 relative overflow-hidden`}>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng bảng Streak"
-            className="absolute top-3.5 right-3.5 p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white"
-          >
-            <X className="w-4 h-4" />
-          </button>
+      {/* Warm Sunrise Dawn Header */}
+      <div className="dawn-streak-hero">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("Đóng bảng Streak", "Close streak dialog")}
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-[#455070] flex items-center justify-center border border-[#222f5c18] transition-colors"
+        >
+          <X size={16} />
+        </button>
 
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/18 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-inner shrink-0">
-              <Flame className="w-8 h-8 text-amber-300 fill-amber-300/30" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[10.5px] font-extrabold">
-                <Sparkles className="w-3 h-3 text-amber-300" />
-                {tier.title}
-              </div>
-              <div className="font-display font-extrabold text-2xl mt-1 leading-none">
-                {currentStreak} {t("ngày liên tiếp", "day streak")}
-              </div>
-              <div className="text-[11px] text-white/85 mt-1">
-                {t("Kỷ lục dài nhất:", "Best record:")}{" "}
-                <strong>{Math.max(longestStreak, currentStreak)} {t("ngày", "days")}</strong>
-              </div>
-            </div>
+        <div className="flex items-center gap-4 pr-8">
+          <div className="dawn-flame-orb" aria-hidden="true">
+            <Flame
+              size={30}
+              className={
+                currentStreak > 0
+                  ? "text-[#e58410] fill-[#ffbf31]"
+                  : "text-[#8e98b3] fill-[#e4e8f7]"
+              }
+            />
+          </div>
+
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/90 border border-[#eab43c66] text-[11px] font-bold text-[#8a5108]">
+              <Sparkles size={12} className="text-[#e59212]" />
+              {lang === "vi" ? tier.title : tier.titleEn}
+            </span>
+            <h2
+              id="dawn-streak-title"
+              className="font-extrabold text-2xl sm:text-[28px] tracking-tight text-[#182449] mt-1 leading-tight"
+            >
+              {currentStreak} {t("ngày liên tiếp", "day streak")}
+            </h2>
+            <p className="text-xs text-[#5d4e2d] mt-0.5">
+              {t("Kỷ lục dài nhất:", "Longest record:")}{" "}
+              <strong className="font-mono-num text-[#182449]">
+                {Math.max(longestStreak, currentStreak)} {t("ngày", "days")}
+              </strong>
+            </p>
           </div>
         </div>
+      </div>
 
-        {/* Body */}
-        <div className="p-5 space-y-4">
-          {/* 7-day calendar */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-              <span>{t("Lịch giữ lửa 7 ngày", "7-Day Streak Calendar")}</span>
-              <span className="text-[11px] text-indigo-600">
-                {t("Mục tiêu tiếp theo:", "Next milestone:")} {tier.nextMilestone} {t("ngày", "days")}
-              </span>
-            </div>
+      {/* Body */}
+      <div className="p-6 space-y-5">
+        {/* Encouraging note */}
+        <p className="text-xs sm:text-[13px] text-[#455070] leading-relaxed bg-[#fafbff] border border-[#222f5c14] rounded-2xl px-3.5 py-2.5">
+          {currentStreak === 0
+            ? t(
+                "Hoàn thành 1 bài học hoặc 1 bài tập hôm nay để thắp tia lửa đầu tiên!",
+                "Complete one lesson or practice set today to light your first flame!"
+              )
+            : t(
+                `Tuyệt vời! Chỉ còn ${remaining} ngày nữa để chạm mốc ${tier.nextMilestone} ngày.`,
+                `Great momentum! Just ${remaining} more days to reach the ${tier.nextMilestone}-day milestone.`
+              )}
+        </p>
 
-            <div className="grid grid-cols-7 gap-1.5">
-              {days7.map((d) => (
+        {/* 7-day Dawn Calendar */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-bold text-[#182449]">
+            <span>{t("Nhịp học 7 ngày gần nhất", "Last 7 days")}</span>
+            <span className="text-[11px] font-semibold text-[#414ee8]">
+              {t("Mốc kế tiếp:", "Next goal:")} {tier.nextMilestone} {t("ngày", "days")}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-7 gap-2">
+            {days7.map((d) => {
+              const frozen = !d.lit && d.isToday && freezeActive;
+              return (
                 <div
                   key={d.key}
-                  className={`rounded-2xl py-2 flex flex-col items-center justify-center gap-1 border text-[11px] font-bold ${
-                    d.lit
-                      ? "bg-amber-50 border-amber-300 text-amber-800 shadow-2xs"
-                      : d.isToday && freezeActive
-                      ? "bg-sky-50 border-sky-300 text-sky-700"
-                      : "bg-slate-50 border-slate-200 text-slate-400"
-                  }`}
+                  className="dawn-day-pill"
+                  data-lit={d.lit ? "true" : undefined}
+                  data-frozen={frozen ? "true" : undefined}
+                  data-today={d.isToday ? "true" : undefined}
                 >
                   <span>{d.weekday}</span>
                   {d.lit ? (
-                    <Flame className="w-4 h-4 text-amber-500 fill-amber-400" />
-                  ) : d.isToday && freezeActive ? (
-                    <Shield className="w-4 h-4 text-sky-500 fill-sky-200" />
+                    <Flame size={17} className="text-[#e58410] fill-[#ffbf31]" />
+                  ) : frozen ? (
+                    <Shield size={16} className="text-[#2371d6] fill-[#b9d8ff]" />
                   ) : (
-                    <span className="w-2 h-2 rounded-full bg-slate-300 my-1" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#dce1f2] my-1" />
                   )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Milestone Roadmap */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-[#455070]">
+              {t(`Tiến độ mốc ${tier.nextMilestone} ngày`, `${tier.nextMilestone}-day milestone`)}
+            </span>
+            <span className="font-mono-num font-extrabold text-[#414ee8]">
+              {currentStreak}/{tier.nextMilestone}
+            </span>
           </div>
 
-          {/* Milestone Progress Bar */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
-              <span>Tiến độ mốc {tier.nextMilestone} ngày</span>
-              <span className="font-mono-num text-indigo-700">
-                {currentStreak}/{tier.nextMilestone}
-              </span>
-            </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-indigo-600 transition-all duration-300"
-                style={{ width: `${Math.max(6, progressPct)}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-              <span>3d · Tia lửa</span>
-              <span>7d · Ngôi sao</span>
-              <span>14d · Huyền thoại</span>
-              <span>30d · Bậc thầy</span>
-            </div>
+          <div className="h-2.5 w-full rounded-full bg-[#eceefa] overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${Math.max(8, progressPct)}%`,
+                background: "linear-gradient(90deg, #ffbf31 0%, #414ee8 100%)",
+              }}
+            />
           </div>
 
-          {/* Streak Freeze Shield */}
-          <div className="rounded-2xl bg-sky-50/80 border border-sky-200 p-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-                <Shield className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-extrabold text-sky-950">
-                  {t("Khiên Đóng Băng Streak", "Streak Freeze Shield")}
+          <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+            {MILESTONES.map((m) => {
+              const reached = currentStreak >= m.days;
+              return (
+                <div
+                  key={m.days}
+                  className={`rounded-xl px-2 py-1.5 text-center border text-[10.5px] font-bold ${
+                    reached
+                      ? "bg-[#fff4d1] border-[#f0c050] text-[#7c4805]"
+                      : "bg-[#fafbff] border-[#222f5c14] text-[#75809c]"
+                  }`}
+                >
+                  <div className="inline-flex items-center gap-0.5 font-mono-num">
+                    {reached && <Check size={11} />}
+                    {m.days}d
+                  </div>
+                  <div className="truncate font-semibold">
+                    {lang === "vi" ? m.labelVi : m.labelEn}
+                  </div>
                 </div>
-                <div className="text-[11px] text-sky-700">
-                  {freezeActive
-                    ? t("Đang kích hoạt — Chuỗi của bạn được bảo vệ hôm nay", "Active — Your streak is protected today")
-                    : t("Bảo vệ chuỗi ngày học nếu hôm nay bạn bận", "Protect your streak if you miss a day")}
-                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Streak Freeze Shield */}
+        <div className="rounded-2xl bg-[#eef6ff] border border-[#bfd9fb] p-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white text-[#2371d6] border border-[#bfd9fb] flex items-center justify-center shrink-0">
+              <Shield size={19} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-[#163663]">
+                {t("Khiên bảo vệ chuỗi học", "Streak Freeze Shield")}
+              </div>
+              <div className="text-[11px] text-[#355f99] mt-0.5">
+                {freezeActive
+                  ? t("Đang bật — Chuỗi của bạn được bảo vệ hôm nay", "Active — Protected for today")
+                  : t("Giữ nguyên chuỗi nếu hôm nay bạn bận", "Keep your streak safe if you miss today")}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleToggleFreeze}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition-colors ${
-                freezeActive
-                  ? "bg-sky-600 text-white border-sky-600"
-                  : "bg-white text-sky-700 border-sky-300 hover:bg-sky-100"
-              }`}
-            >
-              {freezeActive ? t("Đã bật", "Active") : t("Kích hoạt", "Activate")}
-            </button>
           </div>
-
           <button
             type="button"
-            onClick={() => {
-              onClose();
-              onOpenAchievements();
-            }}
-            className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#5B4CE6] to-[#2563EB] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md"
-          >
-            <Trophy className="w-4 h-4 text-amber-300" />
-            {t("Xem Bảng vàng & Thành tích đầy đủ", "View Full Leaderboard & Achievements")}
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+            role="switch"
+            aria-checked={freezeActive}
+            aria-label={t("Bật hoặc tắt khiên bảo vệ chuỗi", "Toggle streak freeze shield")}
+            onClick={handleToggleFreeze}
+            className="dp-switch"
+          />
         </div>
+
+        {/* Footer CTA */}
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onOpenAchievements();
+          }}
+          className="dp-btn-primary w-full"
+        >
+          <Trophy size={16} />
+          {t("Xem bảng thành tích & xếp hạng", "View achievements & leaderboard")}
+          <ArrowRight size={15} />
+        </button>
       </div>
-    </div>
+    </ModalFrame>
   );
 };

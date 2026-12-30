@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import {
-  Bell, BookOpen, ChevronDown, ClipboardList, Flame, FolderHeart, Menu, Settings,
+  Bell, BookOpen, ChevronDown, ClipboardList, Flame, FolderHeart, LogOut, Menu, Settings,
   ShieldCheck, Store, Trophy, UserRound, X
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
@@ -24,6 +24,7 @@ interface DawnHeaderProps {
   onLibrary: () => void;
   onProfile: () => void;
   onAuth: () => void;
+  onLogout?: () => void;
   onStreak: () => void;
   onAchievements: () => void;
   onAdmin: () => void;
@@ -40,7 +41,7 @@ export function DawnBrand() {
 
 export function DawnHeader({
   search, user, initials, loading, unread, streak, onRead, onHome, activePage, onStudy, onExams,
-  onCommunity, onLibrary, onProfile, onAuth, onStreak, onAchievements, onAdmin
+  onCommunity, onLibrary, onProfile, onAuth, onLogout, onStreak, onAchievements, onAdmin
 }: DawnHeaderProps) {
   const { t } = useLanguage();
   const [panel, setPanel] = useState("");
@@ -71,12 +72,19 @@ export function DawnHeader({
     <button onClick={onLibrary}><FolderHeart />{t("Thư viện của tôi", "My library")}</button>
   </>;
   const account = <>
-    <button onClick={onProfile}><UserRound />{t("Hồ sơ", "Profile")}</button>
+    <button onClick={onProfile}><UserRound />{t("Hồ sơ cá nhân", "Profile")}</button>
     <button onClick={onAchievements}><Trophy />{t("Thành tích", "Achievements")}</button>
     <button onClick={onStreak}><Flame />{t("Chuỗi học", "Streak")} · {streak} {t("ngày", "days")}</button>
-    <button onClick={search.onOpenSettings}><Settings />{t("Cài đặt", "Settings")}</button>
+    <button onClick={search.onOpenSettings}><Settings />{t("Cài đặt & Tài khoản", "Settings & Account")}</button>
     {user?.role === "admin" && <button onClick={onAdmin}><ShieldCheck />{t("Quản trị", "Admin")}</button>}
-    <button onClick={onAuth}><UserRound />{user ? t("Tài khoản", "Account") : t("Đăng nhập", "Sign in")}</button>
+    {user && onLogout ? (
+      <>
+        <hr />
+        <button onClick={onLogout} className="text-[#c23346]"><LogOut />{t("Đăng xuất", "Sign out")}</button>
+      </>
+    ) : !user ? (
+      <button onClick={onAuth}><UserRound />{t("Đăng nhập", "Sign in")}</button>
+    ) : null}
   </>;
   return (
     <header className="dawn-header" ref={bar} onClick={event => {

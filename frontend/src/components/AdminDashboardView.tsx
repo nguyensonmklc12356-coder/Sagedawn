@@ -2,13 +2,17 @@ import React, { useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  Ban,
   BookOpen,
   CheckCircle2,
   Crown,
   FileText,
+  MessageSquare,
+  Plus,
   RefreshCw,
   ShieldAlert,
   Store,
+  UserPlus,
   Users,
   X,
 } from "lucide-react";
@@ -64,31 +68,23 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // Access guard
   if (!user || user.role !== "admin") {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="glass-card-3d rounded-3xl p-8 text-center space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
-            <ShieldAlert className="w-7 h-7" />
+      <div className="dawn-wrap dawn-inner flex items-center justify-center min-h-[65vh]">
+        <div className="dp-card max-w-lg w-full p-8 sm:p-10 text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#ffe5df] text-[#c23346] flex items-center justify-center">
+            <ShieldAlert size={26} />
           </div>
-          <h1 className="font-display font-extrabold text-2xl text-slate-900">
+          <h1 className="dp-h2 text-2xl">
             Khu vực dành riêng cho Quản trị viên (Admin)
           </h1>
-          <p className="text-sm text-slate-600">
-            Vui lòng đăng nhập bằng tài khoản Quản trị viên được cấp quyền để truy cập bảng điều khiển.
+          <p className="dp-subtitle">
+            Vui lòng đăng nhập bằng tài khoản Quản trị viên được cấp quyền để truy cập trung tâm công cụ quản trị.
           </p>
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onBack}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold inline-flex items-center gap-1.5"
-            >
-              <ArrowLeft className="w-4 h-4" />
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button type="button" onClick={onBack} className="dp-btn-ghost">
+              <ArrowLeft size={15} />
               Về trang chủ
             </button>
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-sm font-bold shadow-md hover:brightness-105"
-            >
+            <button type="button" onClick={onOpenAuth} className="dp-btn-primary">
               Đăng nhập Admin
             </button>
           </div>
@@ -97,48 +93,121 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     );
   }
 
+  const kpiCards = [
+    {
+      label: "Tổng tài khoản",
+      value: stats?.total_users ?? "—",
+      sub: `${stats?.admin_users ?? 0} admin · ${stats?.teacher_users ?? 0} GV`,
+      icon: <Users size={16} />,
+      tintBg: "#eceeff",
+      tintColor: "#414ee8",
+    },
+    {
+      label: "Đang bị khóa",
+      value: stats?.banned_users ?? "—",
+      sub: `${stats?.active_users ?? 0} đang hoạt động`,
+      icon: <Ban size={16} />,
+      tintBg: "#ffe8ec",
+      tintColor: "#c23346",
+    },
+    {
+      label: "Bài học SGK",
+      value: stats?.total_lessons ?? "—",
+      sub: "Toán · Vật lí · Hóa học",
+      icon: <BookOpen size={16} />,
+      tintBg: "#e0efff",
+      tintColor: "#1a5cb8",
+    },
+    {
+      label: "Đề thi THPTQG",
+      value: stats?.total_exams ?? "—",
+      sub: `${stats?.total_exam_attempts ?? 0} lượt thi`,
+      icon: <FileText size={16} />,
+      tintBg: "#efe8ff",
+      tintColor: "#6338c4",
+    },
+    {
+      label: "Chợ học liệu",
+      value: stats?.total_community_resources ?? "—",
+      sub: "Tài nguyên chia sẻ",
+      icon: <Store size={16} />,
+      tintBg: "#dcf7f2",
+      tintColor: "#0f7d71",
+    },
+    {
+      label: "Bình luận / Báo lỗi",
+      value: stats?.total_comments ?? "—",
+      sub: "Kiểm duyệt cộng đồng",
+      icon: <MessageSquare size={16} />,
+      tintBg: "#ffefc6",
+      tintColor: "#a86207",
+    },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-7 py-5 sm:py-6 space-y-5 min-w-0">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full pill-3d-glass text-xs font-bold text-[#0F2152]"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-indigo-600" />
+    <div className="dawn-wrap dawn-inner space-y-6" data-testid="admin-dashboard-view">
+      {/* Dawn Admin Hero */}
+      <section className="dawn-admin-hero space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={onBack} className="study-back !p-0">
+              <ArrowLeft size={16} />
               Trang chủ
             </button>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold">
-              <Crown className="w-3.5 h-3.5 text-amber-600" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fff4d1] border border-[#e9bc4f] text-[#7c4805] text-xs font-bold">
+              <Crown size={13} />
               Super Admin · {user.email}
             </span>
           </div>
-          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F2152] tracking-tight pt-1">
-            Bảng điều khiển Quản trị viên
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
-            Toàn quyền thêm, sửa, xóa, phân quyền, khóa/mở khóa (Ban/Unban) tài khoản và quản lý toàn bộ nội dung Sagedawn.
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadCurrentTab()}
+              disabled={loading}
+              className="dp-btn-ghost text-xs"
+            >
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+              Làm mới
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("users");
+                setShowAddUser(true);
+              }}
+              className="dp-btn-ghost text-xs"
+            >
+              <UserPlus size={14} className="text-[#414ee8]" />
+              Thêm tài khoản
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("lessons");
+                setEditingLesson(null);
+                setShowLessonModal(true);
+              }}
+              className="dp-btn-primary text-xs py-2.5 px-4"
+            >
+              <Plus size={14} />
+              Thêm bài học
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadCurrentTab()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 shadow-xs disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          Làm mới
-        </button>
-      </div>
+        <div className="space-y-1.5 max-w-2xl">
+          <h1 className="dp-title">Bảng điều khiển Quản trị viên</h1>
+          <p className="dp-subtitle">
+            Trung tâm công cụ quản trị toàn bộ tài khoản, phân quyền, nội dung bài học, đề thi và kiểm duyệt cộng đồng Sagedawn.
+          </p>
+        </div>
+      </section>
 
       {/* Toast */}
       {toast && (
         <div
-          className={`p-3.5 rounded-2xl border text-xs font-bold flex items-center justify-between gap-2 shadow-sm ${
+          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 ${
             toast.type === "ok"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-rose-50 border-rose-200 text-rose-700"
@@ -146,99 +215,73 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         >
           <div className="flex items-center gap-2">
             {toast.type === "ok" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
             ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+              <AlertTriangle size={16} className="shrink-0 text-rose-600" />
             )}
             <span>{toast.text}</span>
           </div>
-          <button type="button" onClick={dismissToast} className="p-1 hover:opacity-70">
-            <X className="w-3.5 h-3.5" />
+          <button
+            type="button"
+            onClick={dismissToast}
+            aria-label="Đóng thông báo"
+            className="p-1 hover:opacity-70"
+          >
+            <X size={15} />
           </button>
         </div>
       )}
 
-      {/* KPI Cards */}
+      {/* Calm 6-KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          {
-            label: "Tổng tài khoản",
-            value: stats?.total_users ?? "—",
-            sub: `${stats?.admin_users ?? 0} admin · ${stats?.teacher_users ?? 0} GV`,
-            color: "from-indigo-500 to-blue-600",
-          },
-          {
-            label: "Đang bị khóa (Ban)",
-            value: stats?.banned_users ?? "—",
-            sub: `${stats?.active_users ?? 0} đang hoạt động`,
-            color: "from-rose-500 to-pink-600",
-          },
-          {
-            label: "Bài học SGK",
-            value: stats?.total_lessons ?? "—",
-            sub: "Toán · Lý · Hóa",
-            color: "from-sky-500 to-cyan-600",
-          },
-          {
-            label: "Đề thi THPTQG",
-            value: stats?.total_exams ?? "—",
-            sub: `${stats?.total_exam_attempts ?? 0} lượt thi`,
-            color: "from-violet-500 to-purple-600",
-          },
-          {
-            label: "Chợ học liệu",
-            value: stats?.total_community_resources ?? "—",
-            sub: "Tài nguyên chia sẻ",
-            color: "from-emerald-500 to-teal-600",
-          },
-          {
-            label: "Bình luận / Báo lỗi",
-            value: stats?.total_comments ?? "—",
-            sub: "Kiểm duyệt cộng đồng",
-            color: "from-amber-500 to-orange-600",
-          },
-        ].map((kpi) => (
-          <div
-            key={kpi.label}
-            className="glass-card-3d rounded-2xl p-3.5 flex flex-col justify-between gap-1"
-          >
-            <div className="text-[11px] font-bold text-slate-500">{kpi.label}</div>
-            <div
-              className={`font-display font-extrabold text-2xl bg-gradient-to-r ${kpi.color} bg-clip-text text-transparent`}
-            >
-              {kpi.value}
+        {kpiCards.map((kpi) => (
+          <div key={kpi.label} className="dp-card p-4 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[#52607a] truncate">{kpi.label}</span>
+              <span
+                className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                style={{ background: kpi.tintBg, color: kpi.tintColor }}
+              >
+                {kpi.icon}
+              </span>
             </div>
-            <div className="text-[10.5px] font-medium text-slate-500 truncate">{kpi.sub}</div>
+            <div className="font-mono-num font-extrabold text-2xl text-[#182449]">{kpi.value}</div>
+            <div className="text-[11px] text-[#64708c] truncate">{kpi.sub}</div>
           </div>
         ))}
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-white/80 border border-indigo-100 shadow-xs">
-        {(
-          [
-            { id: "users", label: "Tài khoản & Phân quyền", icon: <Users className="w-4 h-4" /> },
-            { id: "lessons", label: "Quản lý Bài học", icon: <BookOpen className="w-4 h-4" /> },
-            { id: "exams", label: "Quản lý Đề thi", icon: <FileText className="w-4 h-4" /> },
-            { id: "community", label: "Cộng đồng & Bình luận", icon: <Store className="w-4 h-4" /> },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 min-w-[140px] py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
-              activeTab === tab.id
-                ? "bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md"
-                : "text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
-            }`}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-          </button>
-        ))}
+      {/* Dedicated Tool Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="dp-tabs" role="tablist" aria-label="Công cụ quản trị">
+          {(
+            [
+              { id: "users", label: "Tài khoản & Phân quyền", count: stats?.total_users, icon: <Users size={15} /> },
+              { id: "lessons", label: "Quản lý Bài học", count: stats?.total_lessons, icon: <BookOpen size={15} /> },
+              { id: "exams", label: "Quản lý Đề thi", count: stats?.total_exams, icon: <FileText size={15} /> },
+              { id: "community", label: "Cộng đồng & Bình luận", count: stats?.total_community_resources, icon: <Store size={15} /> },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {typeof tab.count === "number" && (
+                <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[#eceefa] text-[#455070] font-mono-num">
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {/* Active Admin Tool Panel */}
       {activeTab === "users" && (
         <AdminUsersTab
           currentUserId={user.id}

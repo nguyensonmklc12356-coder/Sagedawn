@@ -32,33 +32,33 @@ export const AdminLessonsTab: React.FC<AdminLessonsTabProps> = ({
   onEditLesson,
   onDeleteLesson,
 }) => (
-  <div className="glass-card-3d rounded-3xl p-4 sm:p-6 space-y-4">
+  <div className="dp-card p-5 sm:p-6 space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+      <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#64708c] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Tìm bài học, chương..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            className="dp-input !pl-10 text-xs sm:text-sm"
           />
         </div>
         <select
           value={subjectFilter}
           onChange={(e) => onSubjectFilterChange(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
+          className="dp-select !w-auto text-xs font-semibold"
         >
           <option value="all">Mọi môn</option>
           <option value="math">Toán học</option>
-          <option value="physics">Vật lý</option>
+          <option value="physics">Vật lí</option>
           <option value="chemistry">Hóa học</option>
         </select>
         <select
           value={gradeFilter}
           onChange={(e) => onGradeFilterChange(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
+          className="dp-select !w-auto text-xs font-semibold"
         >
           <option value="all">Mọi lớp</option>
           <option value="10">Lớp 10</option>
@@ -67,12 +67,8 @@ export const AdminLessonsTab: React.FC<AdminLessonsTabProps> = ({
         </select>
       </div>
 
-      <button
-        type="button"
-        onClick={onCreateLesson}
-        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs sm:text-sm font-bold shadow-md hover:brightness-105"
-      >
-        <Plus className="w-4 h-4" />
+      <button type="button" onClick={onCreateLesson} className="dp-btn-primary text-xs sm:text-sm">
+        <Plus size={15} />
         Thêm bài học
       </button>
     </div>
@@ -81,49 +77,49 @@ export const AdminLessonsTab: React.FC<AdminLessonsTabProps> = ({
       {lessons.map((ls) => (
         <div
           key={ls.id}
-          className="p-3.5 rounded-2xl bg-white/90 border border-slate-200 hover:border-indigo-300 flex flex-wrap items-center justify-between gap-3"
+          className="p-4 rounded-2xl bg-[#fafbff] border border-[#222f5c1a] hover:border-[#9da6ea] flex flex-wrap items-center justify-between gap-3 transition-colors"
         >
-          <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10.5px] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#eceeff] text-[#3542c8] text-[11px] font-bold">
                 {SUBJECT_LABELS[ls.subject_id] || ls.subject_id} · Lớp {ls.grade}
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10.5px] font-semibold">
+              <span className="px-2 py-0.5 rounded-full bg-white border border-[#222f5c1a] text-[#52607a] text-[11px] font-semibold">
                 {ls.book_series}
               </span>
               {ls.has_lab && (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10.5px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#dcf7f2] text-[#0f6d63] text-[11px] font-bold">
                   Lab: {ls.sim_type}
                 </span>
               )}
             </div>
-            <div className="font-bold text-sm text-slate-900">{ls.title}</div>
-            <div className="text-xs text-slate-500 truncate">{ls.chapter}</div>
+            <div className="font-bold text-sm text-[#182449]">{ls.title}</div>
+            <div className="text-xs text-[#52607a] truncate">{ls.chapter}</div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               disabled={busy}
               onClick={() => onEditLesson(ls)}
-              className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-[#eceeff] hover:bg-[#dfe3ff] text-[#3542c8] text-xs font-bold inline-flex items-center gap-1"
             >
-              <Edit3 className="w-3.5 h-3.5" />
+              <Edit3 size={13} />
               Sửa
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => onDeleteLesson(ls)}
-              className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold inline-flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-[#ffe8ec] hover:bg-[#ffd5dc] text-[#c23346] text-xs font-bold inline-flex items-center gap-1"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 size={13} />
               Xóa
             </button>
           </div>
         </div>
       ))}
       {!loading && lessons.length === 0 && (
-        <div className="py-8 text-center text-slate-400 text-sm">
+        <div className="py-10 text-center text-[#75809c] text-sm">
           Không có bài học nào khớp bộ lọc.
         </div>
       )}

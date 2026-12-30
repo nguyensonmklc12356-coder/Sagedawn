@@ -111,6 +111,8 @@ describe("route parsing and URL builders", () => {
       kind: "search",
       query: "dao động",
     });
+    expect(parseLocationRoute("/dang-nhap", "")).toEqual({ kind: "auth" });
+    expect(parseLocationRoute("/login", "")).toEqual({ kind: "auth" });
   });
 
   it("rejects traversal, null-byte, and overlong route segments and caps search q length", () => {
