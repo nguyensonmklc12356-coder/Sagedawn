@@ -199,10 +199,11 @@
 
 /* ── Minimalist Auth Page (/dang-nhap) ───────────────────── */
 .dawn-auth-page {
-  min-height: calc(100vh - 88px);
+  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: clamp(28px, 5vh, 64px) 20px;
+  padding: calc(clamp(28px, 5vh, 64px) + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(clamp(28px, 5vh, 64px) + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
   background:
     radial-gradient(640px 320px at 50% 0%, #e9ecff 0%, transparent 72%),
     var(--paper);

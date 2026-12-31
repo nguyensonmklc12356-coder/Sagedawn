@@ -7,11 +7,19 @@
   background: var(--paper);
   color: var(--ink);
   min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
   overflow-x: clip;
 }
 .dawn-wrap { width: min(86%, 1320px); margin: auto; }
 .dawn-shell :is(button,a):focus-visible { outline: 3px solid #d38a26; outline-offset: 3px; }
-.dawn-header { position: relative; z-index: 40; background: #ffffff; border-bottom: 1px solid var(--hair); }
+.dawn-header {
+  position: relative;
+  z-index: 40;
+  background: #ffffff;
+  border-bottom: 1px solid var(--hair);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
 .dawn-bar, .dawn-bar nav, .dawn-tools, .dawn-brand, .dawn-user, .dawn-heading, .dawn-footer,
 .dawn-grades, .dawn-actions, .dawn-actions button, .dawn-link, .dawn-tracker, .dawn-tracker button {
   display: flex;
@@ -200,8 +208,8 @@
   .dawn-bell { display:none !important; }
   .dawn-alert-link { display:flex !important; }
   .dawn-anchor:has(.dawn-bell) { position:static; }
-  .dawn-search:has(input[aria-expanded="true"]) > div { position:fixed; right:4vw; top:11px; width:92vw; max-width:none; }
-  .dawn-search [role=listbox] { position:fixed; top:58px; right:4%; left:4%; width:auto; }
+  .dawn-search:has(input[aria-expanded="true"]) > div { position:fixed; right:4vw; top:calc(11px + env(safe-area-inset-top)); width:92vw; max-width:none; }
+  .dawn-search [role=listbox] { position:fixed; top:calc(58px + env(safe-area-inset-top)); right:4%; left:4%; width:auto; }
   .dawn-scene { background:#eaebff; }
   .dawn-copy { width:100%; text-align:center; align-items:center; min-height:0; padding:34px 0 clamp(223px,61vw,389px); }
   .dawn-landscape { inset:auto 0 0 auto; width:100%; height:clamp(215px,60vw,378px); object-position:99% 50%; }

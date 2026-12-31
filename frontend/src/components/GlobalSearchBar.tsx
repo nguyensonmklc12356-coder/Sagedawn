@@ -371,7 +371,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
       {isOpen && (
         <div
           role="listbox"
-          className="fixed left-3 right-3 top-16 sm:absolute sm:top-auto sm:left-0 sm:right-auto sm:mt-2 sm:w-[560px] max-w-none sm:max-w-[92vw] rounded-2xl bg-white border border-indigo-100 shadow-[0_22px_50px_rgba(15,23,42,0.22)] overflow-hidden z-50"
+          className="fixed left-3 right-3 top-[calc(4rem+env(safe-area-inset-top))] sm:absolute sm:top-auto sm:left-0 sm:right-auto sm:mt-2 sm:w-[560px] max-w-none sm:max-w-[92vw] rounded-2xl bg-white border border-indigo-100 shadow-[0_22px_50px_rgba(15,23,42,0.22)] overflow-hidden z-50"
         >
           {/* Empty query state: Recent Searches + Featured Shortcuts */}
           {!trimmedValue ? (

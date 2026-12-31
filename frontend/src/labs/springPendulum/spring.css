@@ -12,7 +12,10 @@
   background: #fff;
   font-variant-numeric: tabular-nums;
 }
-.sp-lab.sp-full { position:fixed; inset:0; height:100dvh; overflow:auto; z-index:9999; overscroll-behavior:contain; }
+.sp-lab.sp-full {
+  position:fixed; inset:0; height:100dvh; overflow:auto; z-index:9999; overscroll-behavior:contain;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 .sp-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(275px,26%,345px); }
 .sp-stage { display:flex; flex-direction:column; min-width:0; padding:16px 22px 18px; gap:14px; }
 .sp-lab :is(button,summary,select,.sp-switch) { cursor:pointer; font-weight:650; }
